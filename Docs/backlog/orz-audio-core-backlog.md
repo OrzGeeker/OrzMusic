@@ -171,6 +171,10 @@
 
 ### P1-4 manifest 携带分组与标签，提供 JSON 能力接口
 
+> 状态（2026-11-30）：**SDK 侧完成**。`decoder-manifest.json` 每个格式带 `group`，
+> 通过 `orz_format_info.group` 暴露；三端绑定已透出。客户端删除手写映射表要等
+> SDK 1.5.0 发布并在 `clients/apple` 锁定后做（P4-5 一起）。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
 - 现状：`category → group`（`module/console/synth → modules/retro/synth`）映射在四处手写：Apple `NativeAudioCore.swift:42-70`、服务端 `AudioDecoder.swift:47-61`、Android `RuntimeDecoderManifest.kt`、Web 播放器脚本。新增格式要改四个仓库。
@@ -200,6 +204,9 @@
 - 风险：中。线程模型要写清楚（「同一 handle 串行访问」的约束必须由封装保证），并把 P3-3 多实例测试纳入验收。
 
 ### P1-6 解码统计接口（跨端压测可比）
+
+> 状态（2026-11-30）：**完成**。`orz_decoder_get_stats()` + conformance 记录 +
+> Swift/Kotlin/TS 绑定；OrzMusic 侧压测脚本可在锁定 1.5.0 后直接引用这些字段。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
