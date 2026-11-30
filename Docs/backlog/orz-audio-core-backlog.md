@@ -257,6 +257,12 @@
 
 ### P2-2 Fuzz 最小语料与入口
 
+> 状态（2026-11-30）：**完成**。`Tests/Fuzz/fuzz_decoder.c` 提供
+> `LLVMFuzzerTestOneInput`；默认构建是「同一入口 + 确定性变异 + ASan/UBSan」的
+> 可移植驱动（Xcode clang 没有 libFuzzer 运行时），`fuzz-libfuzzer` 预设在 Linux
+> 走覆盖率引导。种子直接取 conformance 夹具（ym/mid/bp），不额外提交音乐文件；
+> CI `fuzz-smoke` 跑 30s。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
 - 目标：建立 libFuzzer 或 AFL 可用的 `probe/create/render` fuzz 入口和最小 corpus。
@@ -340,6 +346,11 @@
 - 风险：中到高。第三方库和符号导出规则可能需要后续专项处理。
 
 ### P3-3 TSan 与多实例压力测试
+
+> 状态（2026-11-30）：**完成**。`Tests/SDK/multithread_stress.c` 校验同格式双实例
+> 交错渲染逐字节一致 + 12 线程各自 handle 与单线程一致，接入 ctest；
+> `sanitize-tsan` 预设 + CI `tsan` job（固定 Linux——较新 macOS 的 TSan 运行时在
+> pthread_join 会 CHECK 失败）。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
