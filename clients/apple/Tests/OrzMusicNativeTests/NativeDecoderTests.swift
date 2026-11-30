@@ -43,6 +43,29 @@ struct NativeDecoderTests {
         #expect(frames > 0)
     }
 
+    @Test func `Buffer reuse render matches the allocating path`() throws {
+        let decoder = try OrzNativeDecoder(data: midiFixture, format: "mid")
+        let frames = 512
+        let capacity = frames * decoder.info.channels
+        let scratch = UnsafeMutablePointer<Float>.allocate(capacity: capacity)
+        defer { scratch.deallocate() }
+
+        // Two handles over the same bytes must produce identical PCM; the
+        // reuse path must not change what is rendered.
+        let viaBuffer = try decoder.render(into: scratch, maxFrames: frames)
+        #expect(viaBuffer > 0)
+        let buffered = Array(UnsafeBufferPointer(start: scratch, count: viaBuffer * decoder.info.channels))
+
+        let fresh = try OrzNativeDecoder(data: midiFixture, format: "mid")
+        let allocating = try fresh.render(maxFrames: frames)
+        #expect(allocating.count == buffered.count)
+        #expect(allocating == buffered)
+
+        #expect(throws: (any Error).self) {
+            _ = try decoder.render(into: scratch, maxFrames: 0)
+        }
+    }
+
     @Test func `Rejects empty input`() {
         #expect(throws: (any Error).self) {
             _ = try OrzNativeDecoder(data: Data(), format: "mod")

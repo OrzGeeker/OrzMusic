@@ -30,6 +30,9 @@ public final class NativePCMPlayer: OrzAudioPlayer {
     private var ring: StreamingRing?
     private var scratch: UnsafeMutablePointer<Float>?
     private var scratchFrames = 0
+    /// Decode-side scratch: reused for every chunk so the hot path never allocates.
+    private var decodeScratch: UnsafeMutablePointer<Float>?
+    private var pauseGeneration = 0
     private var channels = 2
     private var sampleRate: Double = 48_000
     private var currentID: String?
@@ -131,7 +134,10 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         guard let engine else { return }
         let isPaused = stateLock.withLock { paused }
         if isPaused {
-            stateLock.withLock { paused = false }
+            stateLock.withLock {
+                paused = false
+                pauseGeneration &+= 1
+            }
             engine.mainMixerNode.outputVolume = volumeValue
             if !engine.isRunning {
                 do {
@@ -154,9 +160,23 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         guard wasPlaying else { return }
         // 不调用 AVAudioEngine.pause()：模拟器/真机在快速 seek 后可能阻塞主线程。
         // 保留 engine 运行，只静音并让 render 回调输出静音；位置与 ring 都不推进。
-        stateLock.withLock { paused = true }
+        let generation = stateLock.withLock { () -> Int in
+            paused = true
+            pauseGeneration &+= 1
+            return pauseGeneration
+        }
         engine.mainMixerNode.outputVolume = 0
         onPlayingChanged?(false)
+
+        // 立刻停 engine 会在快速 seek 后阻塞主线程（模拟器/真机都复现过），
+        // 所以先静音，暂停持续一小段时间后再从后台线程停掉音频线程；
+        // 这样点一下就继续播的场景不会重建引擎，长时间暂停也不白耗 CPU。
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self else { return }
+            let shouldPause = self.stateLock.withLock { self.paused && self.pauseGeneration == generation }
+            guard shouldPause else { return }
+            self.engine?.pause()
+        }
     }
 
     public func stop() {
@@ -220,6 +240,7 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         self.ring = ring
         scratchFrames = max(16_384, Int(sampleRate / 2))
         scratch = UnsafeMutablePointer<Float>.allocate(capacity: scratchFrames * channels)
+        decodeScratch = UnsafeMutablePointer<Float>.allocate(capacity: scratchFrames * channels)
 
         let engine = AVAudioEngine()
         let source = AVAudioSourceNode(format: format) { [weak self] isSilence, _, frameCount, audioBufferList -> OSStatus in
@@ -284,16 +305,18 @@ public final class NativePCMPlayer: OrzAudioPlayer {
                 continue
             }
 
+            guard let decodeScratch else { return }
             do {
-                let samples = try decoder.render(maxFrames: chunkFrames)
-                if samples.isEmpty {
+                let frames = try decoder.render(into: decodeScratch, maxFrames: chunkFrames)
+                if frames <= 0 {
                     stateLock.withLock { ended = true }
                     return
                 }
-                ringLock.withLock { ring.write(samples) }
+                let samples = frames * channels
+                ringLock.withLock { ring.write(decodeScratch, count: samples) }
                 let buffered = ringLock.withLock { ring.bufferedFrames }
                 stateLock.withLock {
-                    decodedFrames += Int64(samples.count / max(1, channels))
+                    decodedFrames += Int64(frames)
                     maxBufferedFrames = max(maxBufferedFrames, buffered)
                 }
             } catch {
@@ -388,12 +411,30 @@ public final class NativePCMPlayer: OrzAudioPlayer {
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            // 与 pause 一样不调用 engine.pause()（可能在音频线程切换时阻塞主线程）：
-            // 静音并让 render 输出静音，交给下一首的 stop/start 或用户操作。
             self.stateLock.withLock { self.paused = true }
             self.engine?.mainMixerNode.outputVolume = 0
             self.onPlayingChanged?(false)
+            // 播完就把音频线程和 AVAudioSession 还回去：整曲结束后继续跑 engine
+            // 会白耗电并占着会话。位置/时长保留，UI 仍能显示这一首的终点。
+            self.releaseEngine(keepPosition: true)
             self.onEnded?()
+        }
+    }
+
+    /// Stops and tears down the audio graph. Called on EOS and from `stop()`.
+    private func releaseEngine(keepPosition: Bool) {
+        engine?.stop()
+        if let sourceNode, let engine {
+            engine.detach(sourceNode)
+        }
+        engine = nil
+        sourceNode = nil
+        ring = nil
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
+        if !keepPosition {
+            stateLock.withLock { positionFrames = 0 }
         }
     }
 
@@ -411,6 +452,11 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         activeDecoder = nil
         generation &+= 1
 
+        // Wait for an in-flight decode iteration before the scratch buffers are
+        // released below; the loop exits from its cancellation checks between
+        // chunks, so this is bounded by one chunk (~50ms worst case).
+        decodeQueue.sync {}
+
         engine?.stop()
         if let sourceNode, let engine {
             engine.detach(sourceNode)
@@ -421,6 +467,10 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         if let scratch {
             scratch.deallocate()
             self.scratch = nil
+        }
+        if let decodeScratch {
+            decodeScratch.deallocate()
+            self.decodeScratch = nil
         }
         scratchFrames = 0
         stateLock.withLock {
@@ -480,10 +530,10 @@ private final class StreamingRing {
         }
     }
 
-    func write(_ samples: [Float]) {
-        guard !samples.isEmpty else { return }
+    func write(_ samples: UnsafePointer<Float>, count sampleCount: Int) {
+        guard sampleCount > 0 else { return }
         lock.withLock {
-            let writable = min(samples.count, capacityFloats - count)
+            let writable = min(sampleCount, capacityFloats - count)
             guard writable > 0 else { return }
             for i in 0..<writable {
                 storage[writeIndex] = samples[i]

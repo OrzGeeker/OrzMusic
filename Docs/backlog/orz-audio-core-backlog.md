@@ -390,6 +390,11 @@
 
 ### P4-6 绑定层热路径与 Apple 播放器生命周期
 
+> 状态（2026-11-30）：**部分完成**。`clients/apple` 已改为
+> `OrzNativeDecoder.render(into:maxFrames:)` 复用 scratch、暂停 1.5s 后停 engine、
+> EOS 释放 engine 与 `AVAudioSession`；剩 Swift/Kotlin/TS 绑定的 render 重载与
+> Android 侧同类改动（等 SDK 1.5.0 发布后一起做）。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore（绑定层）+ OrzMusic（`clients/apple`、`clients/android`）。
 - 现状：
