@@ -287,6 +287,11 @@
 
 ### P2-4 iOS Simulator 消费验证
 
+> 状态（2026-11-30）：**完成**。`script/smoke-apple-simulator.sh` 用 iphonesimulator
+> SDK 链接 xcframework 的 simulator slice，并 `simctl spawn` 运行两个可执行文件：
+> C ABI 全链路与 `OrzAudioCoreStream` source target。CI `apple-simulator-smoke`
+> 在 macos-15 上跑；本机 iPhone 18 Pro / iOS 27.2 模拟器已实测通过。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
 - 目标：补齐 iOS simulator 下 Swift Package 或 XCFramework 消费 smoke。
