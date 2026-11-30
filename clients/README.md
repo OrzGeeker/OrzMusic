@@ -7,7 +7,7 @@
 |---|---|---|---|
 | [`android/`](android/README.md) | Android(手机 / 平板 / TV / VR 2D 面板) | ✅ 可用 | Gradle(`./gradlew` 在 `android/` 下) |
 | `web/` | 浏览器 | 仍在 `Resources/Public` + `Resources/Views` | 与 Vapor 同进程、同镜像、服务端渲染 —— **不做目录拆分**,理由见 [Docs/backlog/web-client-split-evaluation.md](../Docs/backlog/web-client-split-evaluation.md) |
-| `apple/` | iOS / macOS(预留包名 `com.jokerhub.orzmusic.apple`) | 计划中 | — |
+| [`apple/`](apple/README.md) | iOS / macOS(`com.jokerhub.orzmusic.apple`) | ✅ 可用 | SwiftPM(`swift build` / `swift test` 在 `apple/` 下) |
 
 ## 单一事实来源
 
@@ -26,13 +26,17 @@
 
 - **服务端**:根目录 `VERSION` + `vX.Y.Z` tag → `.github/workflows/release.yml`。
 - **Android**:`android/version.properties` + `android-vX.Y.Z` tag →
-  `.github/workflows/android-release.yml`。两条线独立推进,互不阻塞。
+  `.github/workflows/android-release.yml`。
+- **Apple**:`apple/version.properties` + `apple-vX.Y.Z` tag →
+  `.github/workflows/apple.yml` / `apple-release.yml`。三条线独立推进。
 - 变更日志也分开:服务端 `CHANGELOG.md`,Android `android/CHANGELOG.md`。
 
 ## CI
 
 - `.github/workflows/android.yml` —— 每次 PR / main 推送都跑 Android 单元测试、
   JVM 截图断言、debug 打包和生成物一致性检查(刻意不设 `paths` 过滤,原因见文件内注释)。
+- `.github/workflows/apple.yml` —— 每次 PR / main 推送在 Xcode 27 runner 上跑
+  Swift Testing、iOS 模拟器单测和 macOS/iOSSimulator 打包(同样不设 paths 过滤)。
 - `.github/workflows/android-release.yml` —— 推 `android-v*` 时出签名 APK/AAB 并建 Release。
 
 ## 工具边界

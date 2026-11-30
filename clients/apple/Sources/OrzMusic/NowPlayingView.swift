@@ -1,0 +1,322 @@
+import SwiftUI
+import OrzMusicCore
+
+struct NowPlayingView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var scrubValue: Double?
+
+    var body: some View {
+        GeometryReader { proxy in
+            let wide = proxy.size.width >= 760
+
+            ZStack {
+                #if os(macOS)
+                ambientBackground
+                #endif
+
+                if let song = model.queue.current {
+                    if wide {
+                        HStack(alignment: .center, spacing: 44) {
+                            artwork(song, side: artworkSide(proxy: proxy, wide: true))
+                            VStack(spacing: 8) {
+                                HStack {
+                                    Eyebrow(text: "正在播放")
+                                    Spacer()
+                                    closeButton
+                                }
+                                controls(song)
+                                    .frame(maxWidth: 440)
+                            }
+                        }
+                        .padding(44)
+                    } else {
+                        VStack(spacing: 18) {
+                            HStack(spacing: 8) {
+                                Eyebrow(text: "正在播放")
+                                Spacer()
+                                closeButton
+                            }
+                            artwork(song, side: artworkSide(proxy: proxy, wide: false))
+                            controls(song)
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.top, 10)
+                        .padding(.bottom, 24)
+                    }
+                } else {
+                    ContentUnavailableView {
+                        Label("还没有在播放的曲目", systemImage: "music.note")
+                    } description: {
+                        Text("从曲库或搜索里选一首。")
+                    }
+                    .foregroundStyle(OrzTheme.text)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationDragIndicator(.hidden)
+        #if os(iOS)
+        .presentationDetents([.large])
+        .presentationBackground { ambientBackground }
+        #else
+        .frame(minWidth: 760, minHeight: 620)
+        #endif
+    }
+
+    private var closeButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .bold))
+                .frame(width: 36, height: 36)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.glass)
+        .accessibilityLabel("关闭正在播放")
+    }
+
+    // MARK: - 背景
+
+    private var ambientBackground: some View {
+        let tint = model.queue.current.map { OrzTheme.formatColor(format: $0.fileFormat) } ?? OrzTheme.accent
+        return ZStack {
+            OrzTheme.bg
+            RadialGradient(
+                colors: [OrzTheme.accent.opacity(0.10), .clear],
+                center: .top,
+                startRadius: 0,
+                endRadius: 520
+            )
+            RadialGradient(
+                colors: [tint.opacity(0.16), .clear],
+                center: .bottomTrailing,
+                startRadius: 0,
+                endRadius: 620
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    // MARK: - 封面
+
+    private func artworkSide(proxy: GeometryProxy, wide: Bool) -> CGFloat {
+        if wide {
+            return min(proxy.size.height - 110, 420)
+        }
+        return min(proxy.size.width - 72, proxy.size.height * 0.42, 340)
+    }
+
+    private func artwork(_ song: Song, side: CGFloat) -> some View {
+        let tint = OrzTheme.formatColor(format: song.fileFormat)
+        return RoundedRectangle(cornerRadius: side * 0.08, style: .continuous)
+            .fill(OrzTheme.panel)
+            .overlay {
+                RadialGradient(
+                    colors: [tint.opacity(0.22), .clear],
+                    center: glowCenter(for: song.id),
+                    startRadius: 0,
+                    endRadius: side * 0.72
+                )
+            }
+            .overlay {
+                OrzMark(size: side * 0.42, ringColor: OrzTheme.text.opacity(0.94))
+            }
+            .overlay(alignment: .bottomLeading) {
+                HStack(spacing: 8) {
+                    Text(FormatCatalog.meta(format: song.fileFormat).label.uppercased())
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(0.6)
+                        .foregroundStyle(tint)
+                    Text(strategyLabel(song))
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(OrzTheme.muted)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(OrzTheme.panel3.opacity(0.92), in: .capsule)
+                .overlay(Capsule().strokeBorder(OrzTheme.line, lineWidth: 1))
+                .padding(side * 0.055)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: side * 0.08, style: .continuous)
+                    .strokeBorder(OrzTheme.lineStrong.opacity(0.7), lineWidth: 1)
+            }
+            .frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.55), radius: 34, y: 18)
+            .accessibilityHidden(true)
+    }
+
+    private func glowCenter(for seed: String) -> UnitPoint {
+        let value = seed.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
+        switch value % 4 {
+        case 0: return UnitPoint(x: 0.25, y: 0.2)
+        case 1: return UnitPoint(x: 0.78, y: 0.22)
+        case 2: return UnitPoint(x: 0.22, y: 0.78)
+        default: return UnitPoint(x: 0.8, y: 0.78)
+        }
+    }
+
+    // MARK: - 控制区
+
+    private func controls(_ song: Song) -> some View {
+        @Bindable var model = model
+
+        return VStack(spacing: 18) {
+            VStack(spacing: 4) {
+                Text(song.title)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(OrzTheme.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                Text(song.artistName)
+                    .font(.system(size: 14))
+                    .foregroundStyle(OrzTheme.muted)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+
+            progressSection
+
+            GlassEffectContainer(spacing: 14) {
+                HStack(spacing: 14) {
+                    circleControl("gobackward.15", size: 42, label: "后退 15 秒") {
+                        model.skip(by: -15)
+                    }
+                    .disabled(!model.canSeek)
+
+                    circleControl("backward.fill", size: 46, label: "上一首") {
+                        model.playPrevious()
+                    }
+                    .disabled(!model.queue.hasPrevious)
+
+                    mainPlayButton
+
+                    circleControl("forward.fill", size: 46, label: "下一首") {
+                        model.playNext()
+                    }
+                    .disabled(!model.queue.hasNext)
+
+                    circleControl("goforward.15", size: 42, label: "前进 15 秒") {
+                        model.skip(by: 15)
+                    }
+                    .disabled(!model.canSeek)
+                }
+            }
+            .sensoryFeedback(.impact(weight: .medium), trigger: model.isPlaying)
+
+            HStack(spacing: 10) {
+                Image(systemName: "speaker.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(OrzTheme.mutedDim)
+                Slider(value: $model.volume, in: 0...1)
+                    .tint(OrzTheme.accent)
+                    .accessibilityLabel("音量")
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(OrzTheme.mutedDim)
+            }
+
+            if let error = model.errorText {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(OrzTheme.danger)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+        }
+    }
+
+    private var mainPlayButton: some View {
+        Button {
+            model.togglePlayback()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(OrzTheme.bg.opacity(0.55))
+                Circle()
+                    .strokeBorder(OrzTheme.accent, lineWidth: 2)
+                if model.isPreparing {
+                    ProgressView()
+                        .controlSize(.regular)
+                        .tint(OrzTheme.text)
+                } else {
+                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 27, weight: .bold))
+                        .foregroundStyle(OrzTheme.text)
+                }
+            }
+            .frame(width: 76, height: 76)
+            .shadow(color: OrzTheme.accent.opacity(0.30), radius: 20)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isPreparing)
+        .accessibilityLabel(model.isPreparing ? "正在解码" : (model.isPlaying ? "暂停" : "播放"))
+    }
+
+    private var progressSection: some View {
+        VStack(spacing: 2) {
+            Slider(
+                value: Binding(
+                    get: { scrubValue ?? model.position },
+                    set: { scrubValue = $0 }
+                ),
+                in: 0...max(model.duration, 1),
+                onEditingChanged: { editing in
+                    if !editing, let value = scrubValue {
+                        model.seek(to: value)
+                        scrubValue = nil
+                    }
+                }
+            )
+            .tint(OrzTheme.accent)
+            .disabled(model.duration <= 0 || !model.canSeek)
+            .accessibilityLabel("播放进度")
+            .accessibilityHint(model.canSeek ? "" : "该格式不支持定位")
+            .accessibilityValue("\(timeText(scrubValue ?? model.position)) / \(timeText(model.duration))")
+
+            HStack {
+                Text(timeText(scrubValue ?? model.position))
+                Spacer()
+                Text(timeText(model.duration))
+            }
+            .font(.system(size: 10).monospacedDigit())
+            .foregroundStyle(OrzTheme.mutedDim)
+        }
+    }
+
+    private func circleControl(
+        _ systemName: String,
+        size: CGFloat,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: size * 0.34, weight: .semibold))
+                .foregroundStyle(OrzTheme.text)
+                .frame(width: size, height: size)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(label)
+    }
+
+    private func strategyLabel(_ song: Song) -> String {
+        switch song.strategy {
+        case .directFile: return "DIRECT"
+        case .serverDecode: return "SERVER DECODE"
+        case .wasmDecode: return "NATIVE"
+        }
+    }
+
+    private func timeText(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds > 0 else { return "0:00" }
+        let total = Int(seconds)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}

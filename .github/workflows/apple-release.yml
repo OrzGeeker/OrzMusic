@@ -1,0 +1,65 @@
+name: Apple Release
+
+# Apple 客户端独立 tag 线：apple-vX.Y.Z。
+# server 用 vX.Y.Z，Android 用 android-vX.Y.Z，互不阻塞。
+#
+# 当前只产出 ad-hoc macOS .app + GPLv3 对应源码；Developer ID / 公证 /
+# iOS 分发签名与 GPLv3/App Store 合规方案确定后再接入 EasyRelease。
+on:
+  push:
+    tags:
+      - "apple-v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate tag and version
+        id: meta
+        run: |
+          set -euo pipefail
+          V="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' clients/apple/version.properties | tr -d '[:space:]')"
+          T="${GITHUB_REF_NAME#apple-v}"
+          [ "$V" = "$T" ] || { echo "tag $GITHUB_REF_NAME != clients/apple/version.properties $V" >&2; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build macOS app
+        working-directory: clients/apple
+        run: ./scripts/bundle.sh --platform macOS
+
+      - name: Package artifacts (GPLv3 source included)
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ditto -c -k --keepParent "clients/apple/.build/bundle/OrzMusic.app" \
+            "dist/OrzMusic-apple-$VERSION-macos.zip"
+          git archive --format=tar.gz \
+            --prefix="OrzMusic-apple-$VERSION/" \
+            -o "dist/OrzMusic-apple-$VERSION-source.tar.gz" HEAD
+          shasum -a 256 dist/* > "dist/SHA256SUMS"
+          ls -lh dist
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: OrzMusic Apple ${{ steps.meta.outputs.version }}
+          body: |
+            ## OrzMusic Apple ${{ steps.meta.outputs.version }}
+
+            - `OrzMusic-apple-${{ steps.meta.outputs.version }}-macos.zip` —— ad-hoc macOS 开发构建
+            - `OrzMusic-apple-${{ steps.meta.outputs.version }}-source.tar.gz` —— 对应源码（GPLv3 §6）
+
+            当前未做 Developer ID / 公证 / iOS 分发签名；GPLv3 与 App Store
+            合规方案确定前不发布商店版本。Git Commit: `${{ github.sha }}`
+          files: dist/*
+          draft: false
+          prerelease: false
+          generate_release_notes: true
