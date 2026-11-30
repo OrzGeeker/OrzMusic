@@ -6,7 +6,7 @@
 #   - 首 8192 帧 PCM 的 float / int16 SHA-256
 #   - seek 后 1024 帧（MO3 跳过 seek，SID 用 0.001 checkpoint 容差）
 #
-# 用法：tools/conformance-apple.sh [--format mod] [--refresh]
+# 用法：./scripts/conformance.sh [--format mod] [--refresh]
 set -euo pipefail
 
 APPLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

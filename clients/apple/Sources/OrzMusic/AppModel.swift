@@ -169,7 +169,7 @@ final class AppModel {
         await applyAutomationArgumentsIfNeeded()
     }
 
-    /// CLI/CI 验收钩子（`tools/run-sim.sh` 无法注入触摸事件时用）。
+    /// CLI/CI 验收钩子（`scripts/run-sim.sh` 无法注入触摸事件时用）。
     ///
     ///   -OrzAutoPlayFormat mp3   先按格式筛选，再播放第一条结果
     ///   -OrzOpenNowPlaying       由 RootView 读取，启动后直接打开「正在播放」

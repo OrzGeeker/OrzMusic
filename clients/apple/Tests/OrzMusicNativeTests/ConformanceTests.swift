@@ -5,7 +5,7 @@ import Testing
 @testable import OrzMusicNative
 
 /// 手动跨端 conformance 门禁：用 upstream v1.4.0 的 macOS 报告比对 Apple 二进制的
-/// **逐字节 PCM 哈希**。fixture 不提交仓库；默认跳过，见 `tools/conformance-apple.sh`。
+/// **逐字节 PCM 哈希**。fixture 不提交仓库；默认跳过，见 `scripts/conformance.sh`。
 struct ConformanceTests {
     private static let fixtures = ProcessInfo.processInfo.environment["ORZ_CONFORMANCE_FIXTURES"]
     private static let expected = ProcessInfo.processInfo.environment["ORZ_CONFORMANCE_EXPECTED"]
