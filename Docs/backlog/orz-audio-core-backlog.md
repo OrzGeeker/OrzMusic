@@ -189,6 +189,12 @@
 
 ### P1-5 官方流式封装（ring buffer + 解码泵）
 
+> 状态（2026-11-30）：**Apple 侧完成**。OrzAudioCore 新增 `OrzAudioCoreStream`
+> （SwiftPM 产品 + Apple 制品内的 source target）：单解码线程 + 有界 ring、
+> 非阻塞 `read(into:frames:)`、入队式 seek/subsong、pause 保留缓冲、诊断计数。
+> Android AAR 已有 `PcmStream`；剩 Web worker/worklet 与三端规格对齐文档。
+> `clients/apple` 的 `NativePCMPlayer` 收缩到 sink + 生命周期，等锁定 1.5.0 后做。
+
 - 建议模型：5.5 轻度（建议先做 Apple，Android 复用同一份规格）。
 - 仓库：OrzAudioCore（绑定层发布物）。
 - 现状：`clients/apple/Sources/OrzMusicNative/NativePCMPlayer.swift` 与 `clients/android/audio-kit/.../PcmStream.kt` 是同一套骨架各写一遍：有界 ring、解码线程、chunk 2048/4096、seek 清空缓冲、暂停/恢复、EOS、控制超时。差异已经开始漂移（Android 手工抄了 `CAP_SEEK = 1 shl 2`）。
