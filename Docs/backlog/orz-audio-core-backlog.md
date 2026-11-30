@@ -371,6 +371,10 @@
 
 ### P4-1 OrzMusic SDK 升级流程演练
 
+> 状态（2026-11-30）：**完成**（runbook 落地）。`Docs/sdk-upgrade.md` 覆盖锁定
+> 版本 → 三端制品校验 → 文档/断言同步 → 验证 → 缓存观察 → 回滚 → 检查清单，
+> 并指向 `make check-sdk-docs`。真正的演练在 1.5.0 发布后按该文档走一遍。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic。
 - 目标：把 SDK 升级、校验、回滚和缓存失效流程整理成可重复 runbook。
@@ -382,6 +386,10 @@
 
 ### P4-2 OrzMusic Web 回归样本清单
 
+> 状态（2026-11-30）：**完成**。`Docs/web-regression-samples.md` 覆盖三条策略的
+> 最小验证集、历史问题样本（YM 连切 / V2M 有声 / SC68 缓存 / AdPlug HSC / 大 XM）、
+> 无自动化的交互项与 PR 记录模板；样本指向 conformance 夹具，不提交音频。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic。
 - 目标：把 directFile、wasmDecode、serverDecode 的代表曲目和预期行为固化到文档或测试夹具索引。
@@ -392,6 +400,12 @@
 - 风险：低。注意不要提交大型音频文件。
 
 ### P4-3 文档同步检查
+
+> 状态（2026-11-30）：**完成**。OrzMusic 侧新增 `script/check-sdk-docs.mjs` +
+> `make check-sdk-docs`（已并入 `make test`）：锁文件版本必须出现在 AGENTS/README/
+> Docs/orz-audio-core.md/format-support、Apple Package.swift 与断言、Android gradle
+> 版本与 `DecoderManifest.kt` 中；缺一处就报文件。OrzAudioCore 侧由
+> `check-release-readiness.mjs` 覆盖。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic 与 OrzAudioCore。

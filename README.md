@@ -15,7 +15,8 @@ OrzMusic 使用圆角近黑底、暖白圆环与薄荷绿五柱音频波形作�
 
 ## 架构概览
 
-解码能力由外置 **OrzAudioCore SDK** 提供。OrzMusic 只消费已发布并校验锁定的 SDK，不再内嵌第三方 C/C++ decoder 源码。
+解码能力由外置 **OrzAudioCore SDK**（当前锁定 `1.4.0`，见 `audio-core-sdk.lock.json`）提供。
+OrzMusic 只消费已发布并校验锁定的 SDK，不再内嵌第三方 C/C++ decoder 源码。
 
 ```
 OrzAudioCore SDK
