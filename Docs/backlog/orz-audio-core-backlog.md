@@ -239,6 +239,12 @@
 
 ### P2-1 性能基线与回退阈值
 
+> 状态（2026-11-30）：**报告部分完成**。`orz_benchmark` + `script/benchmark.mjs`
+> 输出每格式 create/首块/实时倍速/seek 的 JSON+Markdown，首个快照在
+> `benchmarks/macos-arm64.md`（SID 24x、AdPlug ~110–130x、sc68 create 73ms 等）。
+> CI 只上传报告；回归阈值通过 `--baseline ... --fail-on-regression` 在稳定机器上
+> 显式启用，暂不阻断普通开发。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore，必要时同步 OrzMusic 文档。
 - 目标：记录每类 decoder 的加载时间、首帧延迟、实时倍速和峰值内存，先报告，后续再设阻断阈值。
