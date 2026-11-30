@@ -107,6 +107,13 @@ App (Vapor) → OrzAudioKit (Swift) → OrzAudioCoreSDK (C system library)
 
 数据库只存 `sha256` + `fileFormat`（不存路径）。`CasStorageService.swift` 负责 store/resolve/delete。
 
+### 客户端原始文件缓存键
+
+- `/api/songs` 的 `SongResponse.sha256` 是 CAS 内容哈希；客户端 raw 缓存键 =
+  `raw/<sha256|id>/<sdk fingerprint>.<format>`（`id` 只作为老服务端的回退）。
+- SDK fingerprint 来自 `orz_build_info()`，解码器修复/升级后旧 raw 自动失效。
+- 服务端 PCM WAV 缓存仍按 `fingerprint + sha256` 组合；两侧互不影响。
+
 ### Audio Fingerprints
 
 - 音频指纹只在扫描/上传创建新 `Song` 时尝试生成；二次扫描遇到相同 SHA-256 会跳过，不会补生成。

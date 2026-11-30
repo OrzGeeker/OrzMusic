@@ -404,6 +404,11 @@
 
 ### P4-4 raw 缓存键改为内容哈希 + SDK fingerprint
 
+> 状态（2026-11-30）：**完成**（服务端 + Apple + Android 三端）。
+> `SongResponse.sha256` 已暴露；客户端键统一为
+> `raw/<sha256|id>/<sdk fingerprint>.<format>`，旧 `<id>.<format>` 不再读取。
+> 容量上限/剔除仍未做（需要产品定策略，单列在 P4-4 风险里）。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic（App / API）+ 三个客户端。
 - 现状：Apple `NativePlayback.rawCacheURL()` 用 `\(song.id).\(format)`，Android `MediaCache` 用 `CacheKey.raw(song)` 同构；`cacheNamespace` 字段只写注释说「用于诊断」，没有进键。结果是 SDK 升级（decoder 修复）或同 id 内容变化时旧 raw 仍被复用。仓库口径是 CAS 只认 sha256。

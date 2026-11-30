@@ -116,6 +116,9 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
     public var artist: Artist?
     public var album: Album?
     public var fileFormat: String
+    /// CAS content hash. Empty when talking to an older server; clients then
+    /// fall back to `id` for cache keys.
+    public var sha256: String
     public var fileSize: Int64
     public var duration: Double?
     public var streamUrl: String
@@ -128,6 +131,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         artist: Artist? = nil,
         album: Album? = nil,
         fileFormat: String = "",
+        sha256: String = "",
         fileSize: Int64 = 0,
         duration: Double? = nil,
         streamUrl: String = "",
@@ -139,6 +143,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         self.artist = artist
         self.album = album
         self.fileFormat = fileFormat
+        self.sha256 = sha256
         self.fileSize = fileSize
         self.duration = duration
         self.streamUrl = streamUrl
@@ -153,6 +158,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         artist = try c.decodeIfPresent(Artist.self, forKey: .artist)
         album = try c.decodeIfPresent(Album.self, forKey: .album)
         fileFormat = try c.decodeIfPresent(String.self, forKey: .fileFormat) ?? ""
+        sha256 = try c.decodeIfPresent(String.self, forKey: .sha256) ?? ""
         fileSize = try c.decodeIfPresent(Int64.self, forKey: .fileSize) ?? 0
         duration = try c.decodeIfPresent(Double.self, forKey: .duration)
         streamUrl = try c.decodeIfPresent(String.self, forKey: .streamUrl) ?? ""

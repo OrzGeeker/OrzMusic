@@ -3,6 +3,7 @@ package com.jokerhub.orzmusic.android.player
 import android.content.Context
 import com.jokerhub.orzmusic.core.model.Song
 import com.jokerhub.orzmusic.core.util.CacheKey
+import com.jokerhub.orzmusic.audiokit.OrzAudioCore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -13,7 +14,7 @@ import java.util.concurrent.TimeUnit
 /**
  * wasmDecode / 本地可解曲目的原始文件缓存:
  *
- *   下载原始模块文件 → cache/raw/<id>.<format> → 交给 `PcmStream` 流式解码
+ *   下载原始模块文件 → cache/raw/<sha256|id>/<sdk fingerprint>.<format> → 交给 `PcmStream` 流式解码
  *
  * 0.8.1 之前这里还会把整首曲解成 WAV（`cache/pcm/`，一首十几 MB），流式播放上线后
  * 那条路径就没有调用者了，已随 0.8.13 一并删除。
@@ -38,7 +39,12 @@ class MediaCache(context: Context) {
      * [PcmAudioSink]，避免“整首曲解成 WAV”的首播延迟与磁盘占用。
      */
     suspend fun rawFor(song: Song, rawUrl: String): File = withContext(Dispatchers.IO) {
-        val raw = File(root, CacheKey.raw(song))
+        // key = raw/<sha256|id>/<sdk fingerprint>.<format>：内容或解码器版本变化
+        // 都不会复用旧文件。
+        val components = CacheKey.rawPathSegments(song, OrzAudioCore.cacheFingerprint)
+        val raw = components.drop(1).fold(File(root, components.first())) { parent, part ->
+            File(parent, part)
+        }
         if (!raw.isFile || raw.length() < 32L) {
             raw.parentFile?.mkdirs()
             download(rawUrl, raw)

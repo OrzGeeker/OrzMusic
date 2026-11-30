@@ -240,7 +240,9 @@ v1.4.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
 - 平台适配：`OrzMusicNative` 封装 C ABI（create/render/seek/cancel/destroy）。
 - 播放：`NativePCMPlayer` 后台 2048 frames/chunk 解码 → 约 2 秒 ring buffer →
   `AVAudioSourceNode` / `AVAudioEngine`；不再写整曲 WAV。
-- raw 文件缓存在 `Caches/OrzMusic/raw/`；`cacheNamespace` 来自 `orz_build_info()`。
+- raw 文件缓存在 `Caches/OrzMusic/raw/<sha256|id>/<fingerprint>.<format>`：身份是
+  CAS 内容哈希（老服务端回退 `id`），带 `orz_build_info()` fingerprint，解码器升级后
+  旧文件自动失效；旧的 `<id>.<format>` 键不再读取，可手动清理。
 - seek：仅当 `ORZ_CAP_SEEK` 存在时清空 ring + 解码器 seek；SC68/NSF 等禁用 UI 定位，不会误触发 fallback。
 - 暂停：先静音，暂停持续 1.5s 后从后台线程 `engine.pause()`，期间位置/ring 保留；
   快速「点一下就继续」仍走原来的静音路径，不会重建引擎。

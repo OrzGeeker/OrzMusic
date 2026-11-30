@@ -238,14 +238,16 @@ public enum NativePlayback {
 
     public static func rawCacheURL(for song: Song) throws -> URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let directory = base
-            .appendingPathComponent("OrzMusic", isDirectory: true)
-            .appendingPathComponent("raw", isDirectory: true)
+        let components = CacheKey.rawPathComponents(
+            song,
+            fingerprint: NativeDecoderSupport.buildInfo.fingerprint
+        ).map(Self.safe)
+        var directory = base.appendingPathComponent("OrzMusic", isDirectory: true)
+        for component in components.dropLast() {
+            directory.appendPathComponent(component, isDirectory: true)
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-
-        let format = safe(song.fileFormat.lowercased())
-        let id = safe(song.id)
-        return directory.appendingPathComponent("\(id).\(format.isEmpty ? "bin" : format)")
+        return directory.appendingPathComponent(components.last ?? "raw.bin")
     }
 
     private static func safe(_ value: String) -> String {

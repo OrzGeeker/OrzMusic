@@ -7,6 +7,10 @@ struct SongResponse: Content {
     let artist: ArtistResponse?
     let album: AlbumResponse?
     let fileFormat: String
+    /// Content hash of the CAS object. Clients key their raw-file cache by it
+    /// (plus the decoder fingerprint) so re-scans and SDK upgrades cannot serve
+    /// stale audio.
+    let sha256: String
     let fileSize: Int
     let duration: Double?
     let streamUrl: String
@@ -27,6 +31,7 @@ struct SongResponse: Content {
             self.album = nil
         }
         self.fileFormat = song.fileFormat
+        self.sha256 = song.sha256
         self.fileSize = song.fileSize
         self.duration = song.duration
         let songId = song.id?.uuidString ?? ""
