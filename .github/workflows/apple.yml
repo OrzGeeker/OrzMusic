@@ -1,0 +1,36 @@
+name: Apple client
+
+# 和 orzmusic.yml / android.yml 一样刻意不设 paths 过滤：
+# required status check 与 paths 同时存在时，未触达路径的 PR 会永远停在 Expected。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  apple-client:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Host tests (Swift Testing)
+        working-directory: clients/apple
+        run: ./scripts/test.sh
+
+      - name: iOS Simulator tests
+        working-directory: clients/apple
+        run: ./scripts/test-ios.sh --device "iPhone 17"
+
+      - name: Build iOS Simulator app
+        working-directory: clients/apple
+        run: ./scripts/bundle.sh --platform iOSSimulator --config debug
+
+      - name: Build macOS app
+        working-directory: clients/apple
+        run: ./scripts/bundle.sh --platform macOS --config debug

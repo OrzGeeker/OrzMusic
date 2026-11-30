@@ -48,3 +48,9 @@ keystore.properties
 # OrzAudioCore Android SDK 资产(script/update-audio-core-android.sh 安装,校验 sha256)
 clients/android/audio-kit/native/.sdk/
 clients/android/audio-kit/native/.build/
+
+# ---- Apple 客户端(clients/apple)----
+clients/apple/.tmp/
+*.xcresult
+*.mobileprovision
+*.p12

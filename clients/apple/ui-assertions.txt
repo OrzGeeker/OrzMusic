@@ -1,0 +1,10 @@
+# apps/OrzMusic/ui-assertions.txt — OCR 文本断言(docs/06)
+#
+# 只写启动后必现、OCR 不易认错的 ASCII 串:
+#   · 曲库大标题(品牌名)
+#   · 曲库列表标题
+#   · 品牌副标题（CHIP AUDIO）
+# 不写服务器返回的曲目名,也不写中文。
++Orz
++Tracks
++CHIP

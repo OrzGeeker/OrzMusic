@@ -67,6 +67,12 @@ help:
 	@echo "  make android-test   Run core/unit tests + JVM screenshot assertions"
 	@echo "  make android-release Release the Android client (android-v* tag; VERSION=x.y.z optional)"
 	@echo ""
+	@echo "Apple client:"
+	@echo "  make apple-build    Build the macOS/iOS SwiftPM client (clients/apple)"
+	@echo "  make apple-test     Run Apple host tests"
+	@echo "  make apple-test-ios Run Apple tests in an iOS simulator"
+	@echo "  make apple-release  Prepare an Apple release (apple-v* tag)"
+	@echo ""
 	@echo "Cleanup:"
 	@echo "  make clean          Remove local Swift build artifacts"
 
@@ -290,7 +296,7 @@ release-rollback:
 package-deploy:
 	./script/package-deploy.sh
 
-.PHONY: android-build android-test android-release
+.PHONY: android-build android-test android-release apple-build apple-test apple-test-ios apple-release
 android-build:
 	cd clients/android && ./gradlew --no-daemon --console=plain :app:assembleDebug
 
@@ -301,6 +307,18 @@ android-test:
 # 发版只做一件事:调用客户端自己的脚本(版本推导 / CHANGELOG / tag / push 都在那里)
 android-release:
 	cd clients/android && bash scripts/android-release.sh $(if $(VERSION),--version $(VERSION),)
+
+apple-build:
+	cd clients/apple && ./scripts/build.sh
+
+apple-test:
+	cd clients/apple && ./scripts/test.sh
+
+apple-test-ios:
+	cd clients/apple && ./scripts/test-ios.sh $(if $(DEVICE),--device "$(DEVICE)",)
+
+apple-release:
+	cd clients/apple && bash scripts/apple-release.sh $(if $(VERSION),--version $(VERSION),)
 
 .PHONY: release-scan
 release-scan:
