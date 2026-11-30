@@ -261,7 +261,14 @@ v1.4.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
    耳机线控 / CarPlay 仍需人工点验。
 4. **分发**：GPL-3.0-or-later 的源码提供、许可证页面、App Store 合规方案；
    未解决前只做自建分发 / 内测。
+5. **与 Android 拉平的能力缺口**：本端现在缺 `seek` 快进与 `subsong` 切换，根因不在
+   Apple 实现，而是 SDK 只给能力位、不给兜底与元数据。已登记到根目录
+   [`Docs/backlog/orz-audio-core-backlog.md`](../../../Docs/backlog/orz-audio-core-backlog.md)：
+   `P0-1`（SDK 内部渲染快进）、`P0-4`（subsong 元数据）、`P0-5`（ABI v1.1 发布），
+   本端接收任务为 `P4-5`。2026-11-30 上游已实现（OrzAudioCore 1.5.0 / ABI 1.1），
+   本端等发版后锁新版 checksum 再接入；在此之前的 1.4.0 下，`ORZ_CAP_SEEK` 缺失的格式仍不开放进度条。
 
+> 下沉边界与三端重复实现清单在同文件 `§下沉边界`；本目录不再单独维护第二份。
 > v1.4.0 已覆盖 issue #6–#12 的主要诉求（apple-full、制品元数据、conformance、
 > Android AAR、Web worker、build info/lockfile、Apple/Web 文档与许可证）。后续以
 > upstream release 为准，不在本仓库重复维护解码构建。

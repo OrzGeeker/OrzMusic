@@ -60,6 +60,12 @@ OrzMusic 目前有三条播放路径：
 > 编进了对应 decoder，就下 `/raw` 自己解（native-first），不再请求服务端转 WAV。
 > 契约与打包方式见 [`android-decoder-packaging.md`](android-decoder-packaging.md)。
 
+> **定位能力**（OrzAudioCore 1.5.0 起）：`xm/mod/it/s3m/mo3/mtm/fc13/fc14`（openmpt）、
+> `sc68`（物化 PCM 索引）、`sap`（ASAP_Seek）、`spc`（gme_seek）是原生 seek；
+> `nsf`、`ym`、`bp` 走 SDK 内部的「重建 + 渲染丢弃」快进，交互可用；
+> `sid`、`v2m`、`mid`、`ahx`、`thx`、`rad/d00/hsc/amd` 不快进（模拟太慢），客户端不显示进度条。
+> 当前 OrzMusic 仍固定 SDK 1.4.0，上述行为在锁定 1.5.0 后才生效。
+
 > `AudioFormat.playStrategy` 中 `wav` 的默认值是 `serverDecode`，但 `AudioEngine.resolveStreamStrategy()` 会读取 WAV 头：PCM/IEEE float 会被优化为 `directFile`，ADPCM/GSM 等压缩 WAV 才走 `serverDecode`。
 
 ## SDK 与应用层边界

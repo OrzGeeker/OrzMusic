@@ -56,6 +56,11 @@ docker compose up --build -d
 ./script/update-audio-core-web.sh
 ```
 
+SDK 与应用层的边界、三端重复实现清单和待下沉任务在
+[`Docs/backlog/orz-audio-core-backlog.md`](Docs/backlog/orz-audio-core-backlog.md) 的 `§下沉边界` 与 `优先级 P0`。
+改 Apple / Android 播放器或格式清单前先读那一节：seek 兜底、subsong 元数据、hint→probe、
+文件/mmap 创建属于 SDK 工作，不要在客户端重复实现。
+
 ## Agent Collaboration
 
 `AGENTS.md` 是本仓库跨智能体共享的项目知识源。Claude Code 通过 `CLAUDE.md` 的 `@AGENTS.md` 导入复用这些内容；不要在多个 agent 配置文件里复制同一段架构、命令或策略说明。

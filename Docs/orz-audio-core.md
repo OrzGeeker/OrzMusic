@@ -45,3 +45,25 @@ swift build --product OrzAudioCore
 ## 后续任务
 
 不阻塞 OrzMusic 当前功能的 SDK 独立发布增强项，已拆分到 [OrzAudioCore 后续任务清单](backlog/orz-audio-core-backlog.md)。这些任务可逐项交给 5.5 轻度模型推进，主要覆盖 ABI 报告、消费者示例、安全测试、性能基线、SBOM、iOS/Android/Windows 平台验证和 OrzMusic 升级流程文档。
+
+2026-11-30 Apple 客户端迁入后做了三端对照，该清单新增了 `下沉边界` 与 `优先级 P0`：
+
+- `P0-1` seek 快进兜底、`P0-2` 文件/mmap 创建入口、`P0-3` `stream_info.format_id` + probe 回退、`P0-4` subsong 元数据，
+  打包成一次 ABI v1.1 minor 发布（`P0-5`）。
+- 这些不再是「不阻塞当前功能」的增强项：Apple 端缺 seek 与 subsong 就是 SDK 数据/语义缺口造成的。
+- 仍不在下沉范围：播放策略、队列、HTTP、CAS、格式分组呈现、平台音频 sink 与 UI。
+
+### ABI 1.1（OrzAudioCore 1.5.0，待本仓库锁定）
+
+已在上游实现并通过本地验证，OrzMusic 仍固定 1.4.0，等发布后再消费：
+
+- `orz_decoder_create_file_v1()`：直接从文件/mmap 创建，客户端不必整文件进内存。
+- `orz_stream_info.format_id`：报告实际打开用的格式；`format_hint` 变成提示，猜错会自动 probe。
+- `orz_get_subsong_info()`：子歌标题/时长/是否默认；NSF/SPC/SID/SAP/SC68 已有数据。
+- `ORZ_CAP_SEEK_FAST_FORWARD`：`orz_decoder_seek()` 对无原生 seek 的格式改用「重建 + 渲染丢弃」，
+  超出时长的目标钳到末尾。SID / V2M / MIDI / AHX / AdPlug 声明为不可用（渲染慢，进度条会卡），
+  Apple 端因此仍不显示这些格式的定位控件。
+- `stream_info` 结构追加字段，旧 `struct_size` 调用端继续可用。
+
+消费口径：定位控件用 `ORZ_CAP_SEEK | ORZ_CAP_SEEK_FAST_FORWARD` 判断，不要只看 `SEEK`；
+子歌默认项以 `ORZ_SUBSONG_FLAG_DEFAULT` 为准，不要假设索引 0。
