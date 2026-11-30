@@ -136,6 +136,11 @@
 
 ### P1-1 建立 SDK ABI 兼容性报告
 
+> 状态（2026-11-30）：**完成**。`script/abi-report.mjs` 输出 17 个 `ORZ_API`
+> 函数 + 6 个公共结构的布局；`abi/abi-baseline.json` 作为基线，CI 用
+> `--check` 阻断未声明的 ABI 变化；每个 native 制品的 `metadata/abi-report.json`
+> 由 `package-sdk.sh` 一并产出。WASM 只比符号与字段顺序。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
 - 目标：在 CI 中生成公共 `orz_*` 符号和 `orz_audio_core.h` 结构布局报告，作为 release artifact 保存。
@@ -192,8 +197,9 @@
 > 状态（2026-11-30）：**Apple 侧完成**。OrzAudioCore 新增 `OrzAudioCoreStream`
 > （SwiftPM 产品 + Apple 制品内的 source target）：单解码线程 + 有界 ring、
 > 非阻塞 `read(into:frames:)`、入队式 seek/subsong、pause 保留缓冲、诊断计数。
-> Android AAR 已有 `PcmStream`；剩 Web worker/worklet 与三端规格对齐文档。
-> `clients/apple` 的 `NativePCMPlayer` 收缩到 sink + 生命周期，等锁定 1.5.0 后做。
+> Android AAR 已有 `PcmStream`，三端规格文档 `Docs/streaming.md` 已落地（解码线程、
+> 消费端不阻塞、seek 清空 ring、EOS/pause/close 语义与参数对照表）。
+> 剩 `clients/apple` 的 `NativePCMPlayer` 收缩到 sink + 生命周期，等锁定 1.5.0 后做。
 
 - 建议模型：5.5 轻度（建议先做 Apple，Android 复用同一份规格）。
 - 仓库：OrzAudioCore（绑定层发布物）。
