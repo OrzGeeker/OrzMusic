@@ -240,9 +240,16 @@ v1.4.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
 - 平台适配：`OrzMusicNative` 封装 C ABI（create/render/seek/cancel/destroy）。
 - 播放：`NativePCMPlayer` 后台 2048 frames/chunk 解码 → 约 2 秒 ring buffer →
   `AVAudioSourceNode` / `AVAudioEngine`；不再写整曲 WAV。
-- raw 文件缓存在 `Caches/OrzMusic/raw/`；`cacheNamespace` 来自 `orz_build_info()`。
+- raw 文件缓存在 `Caches/OrzMusic/raw/<sha256|id>/<fingerprint>.<format>`：身份是
+  CAS 内容哈希（老服务端回退 `id`），带 `orz_build_info()` fingerprint，解码器升级后
+  旧文件自动失效；旧的 `<id>.<format>` 键不再读取，可手动清理。
 - seek：仅当 `ORZ_CAP_SEEK` 存在时清空 ring + 解码器 seek；SC68/NSF 等禁用 UI 定位，不会误触发 fallback。
-- 暂停：只把 engine 静音，render 输出静音，ring/位置保留；EOS 后回调 `onEnded`。
+- 暂停：先静音，暂停持续 1.5s 后从后台线程 `engine.pause()`，期间位置/ring 保留；
+  快速「点一下就继续」仍走原来的静音路径，不会重建引擎。
+- EOS：`releaseEngine(keepPosition: true)` 停掉音频线程并 `AVAudioSession.setActive(false)`，
+  位置/时长保留给 UI；整曲结束后不再空转 engine。
+- 解码热路径：`OrzNativeDecoder.render(into:maxFrames:)` 复用 `NativePCMPlayer` 的 scratch，
+  每个 chunk 不再分配 `[Float]`（`render(maxFrames:)` 保留给测试/一次性用途）。
 - 兜底：`serverDecode` 原生失败回落到 `/stream`；`wasmDecode` 失败明确提示。
 - 实测：MOD raw 15,630 B、SC68 raw 16,758 B；首块后进度递增，无整曲 WAV 生成。
 
@@ -261,7 +268,17 @@ v1.4.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
    耳机线控 / CarPlay 仍需人工点验。
 4. **分发**：GPL-3.0-or-later 的源码提供、许可证页面、App Store 合规方案；
    未解决前只做自建分发 / 内测。
+5. **与 Android 拉平的能力缺口**：本端现在缺 `seek` 快进与 `subsong` 切换，根因不在
+   Apple 实现，而是 SDK 只给能力位、不给兜底与元数据。已登记到根目录
+   [`Docs/backlog/orz-audio-core-backlog.md`](../../../Docs/backlog/orz-audio-core-backlog.md)：
+   `P0-1`（SDK 内部渲染快进）、`P0-4`（subsong 元数据）、`P0-5`（ABI v1.1 发布），
+   本端接收任务为 `P4-5`。2026-11-30 上游已实现（OrzAudioCore 1.5.0 / ABI 1.1），
+   本端等发版后锁新版 checksum 再接入；在此之前的 1.4.0 下，`ORZ_CAP_SEEK` 缺失的格式仍不开放进度条。
+6. **播放器生命周期（已落地，P4-6 前半）**：暂停静音 1.5s 后停 engine、EOS 释放 engine 与
+   audio session、解码 chunk 复用 scratch 缓冲区；后续等 SDK 1.5.0 的官方流式封装再收缩
+   `NativePCMPlayer` 的 ring/解码泵骨架。
 
+> 下沉边界与三端重复实现清单在同文件 `§下沉边界`；本目录不再单独维护第二份。
 > v1.4.0 已覆盖 issue #6–#12 的主要诉求（apple-full、制品元数据、conformance、
 > Android AAR、Web worker、build info/lockfile、Apple/Web 文档与许可证）。后续以
 > upstream release 为准，不在本仓库重复维护解码构建。

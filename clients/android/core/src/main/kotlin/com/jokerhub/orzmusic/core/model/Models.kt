@@ -51,6 +51,8 @@ data class Song(
     val artist: Artist? = null,
     val album: Album? = null,
     val fileFormat: String = "",
+    /** CAS content hash; empty for older servers (clients then key the cache by id). */
+    val sha256: String = "",
     val fileSize: Long = 0,
     val duration: Double? = null,
     val streamUrl: String = "",

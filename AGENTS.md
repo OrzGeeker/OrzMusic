@@ -56,6 +56,11 @@ docker compose up --build -d
 ./script/update-audio-core-web.sh
 ```
 
+SDK 与应用层的边界、三端重复实现清单和待下沉任务在
+[`Docs/backlog/orz-audio-core-backlog.md`](Docs/backlog/orz-audio-core-backlog.md) 的 `§下沉边界` 与 `优先级 P0`。
+改 Apple / Android 播放器或格式清单前先读那一节：seek 兜底、subsong 元数据、hint→probe、
+文件/mmap 创建属于 SDK 工作，不要在客户端重复实现。
+
 ## Agent Collaboration
 
 `AGENTS.md` 是本仓库跨智能体共享的项目知识源。Claude Code 通过 `CLAUDE.md` 的 `@AGENTS.md` 导入复用这些内容；不要在多个 agent 配置文件里复制同一段架构、命令或策略说明。
@@ -101,6 +106,13 @@ App (Vapor) → OrzAudioKit (Swift) → OrzAudioCoreSDK (C system library)
 文件按 SHA-256 哈希存储：`{CAS_ROOT}/{sha256[:2]}/{sha256}.{ext}`（默认 `./data/music/`）。
 
 数据库只存 `sha256` + `fileFormat`（不存路径）。`CasStorageService.swift` 负责 store/resolve/delete。
+
+### 客户端原始文件缓存键
+
+- `/api/songs` 的 `SongResponse.sha256` 是 CAS 内容哈希；客户端 raw 缓存键 =
+  `raw/<sha256|id>/<sdk fingerprint>.<format>`（`id` 只作为老服务端的回退）。
+- SDK fingerprint 来自 `orz_build_info()`，解码器修复/升级后旧 raw 自动失效。
+- 服务端 PCM WAV 缓存仍按 `fingerprint + sha256` 组合；两侧互不影响。
 
 ### Audio Fingerprints
 

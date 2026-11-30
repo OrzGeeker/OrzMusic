@@ -57,7 +57,7 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 ```jsonc
 // SongResponse
 {"id":"…","title":"…","artist":{"id":"…","name":"…","songCount":0},
- "fileFormat":"mod","fileSize":15630,"duration":76.8,
+ "fileFormat":"mod","sha256":"9f2c…（CAS 内容哈希）","fileSize":15630,"duration":76.8,
  "streamUrl":"/api/songs/…/stream","rawUrl":"/api/songs/…/raw",
  "playStrategy":"wasmDecode"}
 
@@ -66,6 +66,10 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 ```
 
 `streamUrl` / `rawUrl` 是**相对路径**,客户端要自己拼服务器地址。
+
+`sha256` 是 CAS 对象的内容哈希，客户端原始文件缓存应当用它（而不是 `id`）做键，
+并叠加 `orz_build_info()` 的 `fingerprint`：解码器修复或升级后旧缓存自然失效。
+老服务端没有这个字段时客户端回退到 `id`。
 
 Android 的「保存当前队列」调用 `POST /api/playlists`,「定位当前曲目」调用
 `GET /api/songs/{id}/location`。这两个接口在 Web 端也在用,但后端 OpenAPI

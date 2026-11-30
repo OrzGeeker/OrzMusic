@@ -16,7 +16,7 @@ import androidx.media3.common.MediaItem
  *
  * 所以格式 id 以 `MediaMetadata.extras`（Bundle，能过 Binder）为准，
  * `tag` 只当同进程的快捷路径，最后用缓存文件名里的扩展名兜底
- * （`MediaCache` 落盘是 `raw/<songId>.<format>`）。
+ * （`MediaCache` 落盘是 `raw/<sha256|id>/<sdk fingerprint>.<format>`）。
  */
 internal const val MEDIA_EXTRA_FORMAT = "com.jokerhub.orzmusic.extra.FORMAT"
 

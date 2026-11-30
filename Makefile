@@ -35,6 +35,7 @@ help:
 	@echo "  make stop           Stop local OrzMusic services and Docker services"
 	@echo "  make restart        Stop then run the local Vapor service"
 	@echo "  make scan-local     Trigger configured local scan root (ADMIN_API_TOKEN=...)"
+	@echo "  make check-sdk-docs Verify docs/clients mention the locked OrzAudioCore version"
 	@echo "  make audit-fingerprints Validate production fingerprint policy (ALL=1 for eligible full scan)"
 	@echo "  make backfill-durations Repair missing song durations (DRY_RUN=1 for preview)"
 	@echo "  make warm-decode-cache Pre-generate selected server-decode WAV caches"
@@ -177,6 +178,10 @@ scan-local:
 	curl -fsS -X POST "http://127.0.0.1:$(APP_PORT)/api/scan" \
 		-H "Authorization: Bearer $(ADMIN_API_TOKEN)"
 
+.PHONY: check-sdk-docs
+check-sdk-docs:
+	node script/check-sdk-docs.mjs --strict
+
 .PHONY: audit-fingerprints
 audit-fingerprints:
 	@args='--source "$(MUSIC_DIR)"'; \
@@ -223,7 +228,7 @@ maintain-decode-cache:
 	eval swift run OrzDecodeCacheMaintenance "$$args"
 
 .PHONY: test
-test: swift-test browser-test script-test docker-config
+test: swift-test browser-test script-test docker-config check-sdk-docs
 
 .PHONY: swift-test
 swift-test:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Apple 端跨端 conformance 手动门禁（不进入常规 CI：fixture 是外部音乐文件）。
 #
-# 用 OrzAudioCore v1.4.0 的 macOS arm64 报告比对 Apple XCFramework：
+# 用 Package.swift 锁定的 OrzAudioCore 版本的 macOS arm64 报告比对 Apple XCFramework：
 #   - 23 个 full 格式（thx 在 pinned corpus 无 fixture，upstream 也是 skipped）
 #   - 首 8192 帧 PCM 的 float / int16 SHA-256
 #   - seek 后 1024 帧（MO3 跳过 seek，SID 用 0.001 checkpoint 容差）
@@ -12,7 +12,10 @@ set -euo pipefail
 APPLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$APPLE_DIR"
 CACHE="$APPLE_DIR/.tmp/orz-conformance"
-VERSION="1.4.0"
+# 版本从 Package.swift 的 binaryTarget URL 解析：升级 SDK 只需改一处，
+# conformance 门禁自动跟着换，不会再出现「包锁了 A 版本、门禁比 B 版本」。
+VERSION="$(sed -n 's|.*OrzAudioCore/releases/download/v\([0-9][0-9.]*\)/.*|\1|p' "$APPLE_DIR/Package.swift" | head -1)"
+[[ -n "$VERSION" ]] || { echo "无法从 clients/apple/Package.swift 解析 OrzAudioCore 版本" >&2; exit 2; }
 SHA_FILE="$CACHE/conformance-$VERSION.tar.gz.sha256"
 FIXTURES="$CACHE/fixtures"
 EXPECTED="$CACHE/expected"

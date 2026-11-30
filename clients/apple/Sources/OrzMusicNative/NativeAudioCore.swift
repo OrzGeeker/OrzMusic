@@ -160,17 +160,33 @@ public final class OrzNativeDecoder {
     }
 
     /// 返回 interleaved float32；EOS 时返回空数组。
+    ///
+    /// 便利接口，每次调用会分配缓冲区。播放热路径用
+    /// `render(into:maxFrames:)` 复用调用方内存。
     public func render(maxFrames: Int) throws -> [Float] {
-        guard let handle, maxFrames > 0 else {
-            throw NativeDecodeError.status(Int32(ORZ_ERROR_INVALID_ARGUMENT.rawValue), "无效的句柄或帧数")
+        guard maxFrames > 0 else {
+            throw NativeDecodeError.status(Int32(ORZ_ERROR_INVALID_ARGUMENT.rawValue), "无效的帧数")
         }
         var output = [Float](repeating: 0, count: maxFrames * info.channels)
-        var rendered: UInt32 = 0
-        let status = orz_decoder_render_f32(handle, &output, UInt32(clamping: maxFrames), &rendered)
-        if status == ORZ_END_OF_STREAM { return [] }
-        try Self.check(status)
-        output.removeSubrange(Int(rendered) * info.channels..<output.count)
+        let rendered = try output.withUnsafeMutableBufferPointer { buffer in
+            try render(into: buffer.baseAddress, maxFrames: maxFrames)
+        }
+        output.removeSubrange(rendered * info.channels..<output.count)
         return output
+    }
+
+    /// 渲染到调用方提供的 interleaved float32 缓冲区，返回帧数；EOS 返回 0。
+    /// 缓冲区至少要有 `maxFrames * info.channels` 个 Float。
+    @discardableResult
+    public func render(into output: UnsafeMutablePointer<Float>?, maxFrames: Int) throws -> Int {
+        guard let handle, let output, maxFrames > 0 else {
+            throw NativeDecodeError.status(Int32(ORZ_ERROR_INVALID_ARGUMENT.rawValue), "无效的句柄或帧数")
+        }
+        var rendered: UInt32 = 0
+        let status = orz_decoder_render_f32(handle, output, UInt32(clamping: maxFrames), &rendered)
+        if status == ORZ_END_OF_STREAM { return 0 }
+        try Self.check(status)
+        return Int(rendered)
     }
 
     public func seek(toMilliseconds milliseconds: UInt64) throws {
@@ -222,14 +238,16 @@ public enum NativePlayback {
 
     public static func rawCacheURL(for song: Song) throws -> URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        let directory = base
-            .appendingPathComponent("OrzMusic", isDirectory: true)
-            .appendingPathComponent("raw", isDirectory: true)
+        let components = CacheKey.rawPathComponents(
+            song,
+            fingerprint: NativeDecoderSupport.buildInfo.fingerprint
+        ).map(Self.safe)
+        var directory = base.appendingPathComponent("OrzMusic", isDirectory: true)
+        for component in components.dropLast() {
+            directory.appendPathComponent(component, isDirectory: true)
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-
-        let format = safe(song.fileFormat.lowercased())
-        let id = safe(song.id)
-        return directory.appendingPathComponent("\(id).\(format.isEmpty ? "bin" : format)")
+        return directory.appendingPathComponent(components.last ?? "raw.bin")
     }
 
     private static func safe(_ value: String) -> String {
