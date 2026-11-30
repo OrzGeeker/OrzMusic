@@ -165,6 +165,11 @@
 
 ### P1-3 安全构建：ASan 与 UBSan
 
+> 状态（2026-11-30）：**完成**。新增 `sanitize-asan` / `sanitize-ubsan` 预设；
+> CI 的 `sanitizer-lite` 改用 `RelWithDebInfo` + `abort_on_error`/`halt_on_error`，
+> 并补跑 ym/mid/bp 的 conformance（本机 macOS 与 CI 同 flags 均通过）。
+> 注意 LeakSanitizer 只在 Linux 生效，macOS 需 `ASAN_OPTIONS=detect_leaks=0`。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。
 - 目标：为核心 decoder conformance 增加 AddressSanitizer 和 UndefinedBehaviorSanitizer CI。
