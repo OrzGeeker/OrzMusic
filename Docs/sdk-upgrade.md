@@ -40,8 +40,8 @@ make check-sdk-docs      # 缺一处就报文件名
 | `Docs/format-support.md` | 定位能力、格式清单变化 |
 | `clients/apple/README.md`、`THIRD_PARTY_NOTICES.md`、`docs/architecture.md` | 制品版本、slice、许可 |
 | `clients/apple/Tests/OrzMusicNativeTests/NativeDecoderTests.swift` | `buildInfo.version` / `cacheNamespace` 断言 |
-| `clients/android/audio-kit/build.gradle.kts` | `orzAudioCoreVersion` |
-| `clients/android/core/.../DecoderManifest.kt` | `SDK_VERSION` / `CACHE_NAMESPACE` |
+| `clients/android/app/build.gradle.kts` | `orzAudioCoreVersion` |
+| `clients/android/core/.../DecoderManifest.kt` | `SDK_VERSION` / `CACHE_NAMESPACE`（`gen-core-manifest.py` 生成） |
 
 ## 3. 验证
 
