@@ -53,9 +53,10 @@ swift build --product OrzAudioCore
 - 这些不再是「不阻塞当前功能」的增强项：Apple 端缺 seek 与 subsong 就是 SDK 数据/语义缺口造成的。
 - 仍不在下沉范围：播放策略、队列、HTTP、CAS、格式分组呈现、平台音频 sink 与 UI。
 
-### ABI 1.1（OrzAudioCore 1.5.0，待本仓库锁定）
+### ABI 1.1（OrzAudioCore 1.5.0，已锁定）
 
-已在上游实现并通过本地验证，OrzMusic 仍固定 1.4.0，等发布后再消费：
+OrzAudioCore 1.5.0 已发布，OrzMusic 的 `audio-core-sdk.lock.json`、Apple `Package.swift`
+与 Android 产物都已锁到该版本：
 
 - `orz_decoder_create_file_v1()`：直接从文件/mmap 创建，客户端不必整文件进内存。
 - `orz_stream_info.format_id`：报告实际打开用的格式；`format_hint` 变成提示，猜错会自动 probe。

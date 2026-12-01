@@ -4,6 +4,18 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
+## [Unreleased]
+
+### 变更
+
+- 解码核心升级到 **OrzAudioCore 1.5.0（ABI 1.1）**：`Package.swift` 锁新 checksum，
+  `conformance.sh` 的比对版本改为从 `Package.swift` 派生，不再手写两份。
+- raw 文件缓存键改为 `raw/<sha256|id>/<sdk fingerprint>.<format>`（内容哈希 + 指纹），
+  旧 `<id>.<format>` 不再读取；解码器升级后旧缓存自动失效。
+- 原生播放器：解码块复用 scratch，不再每块分配 `[Float]`；暂停 1.5s 后停 `AVAudioEngine`，
+  EOS 释放 engine 与 `AVAudioSession`，位置/时长保留。
+- ABI 1.1 的 seek 快进与子歌元数据已可用，UI 接入见后续版本。
+
 ## [0.4.1] - 2026-11-30
 
 - 从 [EasyApple](https://github.com/EasyIndie/EasyApple) `1189810` 的

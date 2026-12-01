@@ -72,14 +72,15 @@ function renderV1(wasm, decoder, frames, channels = 2) {
 
 test('WASM exposes ABI v1 and owns decoder input memory', async () => {
     const wasm = await builtinModule();
-    assert.equal(wasm._orz_abi_version(), 0x10000);
+    // ABI major must stay 1; the minor tracks 1.x additions (1.5.0 ships 1.1).
+    assert.equal(wasm._orz_abi_version() >>> 16, 1);
     const tune = fs.readFileSync(path.join(root, 'keygenmusic/KEYGENMUSiC MusicPack/EDGE/EDGE - ChessTiger 2007 UCI kg.ym'));
     const decoder = createV1(wasm, tune, 'ym');
     try {
         const info = wasm._malloc(64);
         wasm.HEAPU8.fill(0, info, info + 64);
         wasm.HEAPU32[info >> 2] = 64;
-        wasm.HEAPU32[(info + 4) >> 2] = 0x10000;
+        wasm.HEAPU32[(info + 4) >> 2] = wasm._orz_abi_version();
         assert.equal(wasm._orz_decoder_get_stream_info(decoder, info), 0);
         assert.equal(wasm.HEAPU32[(info + 12) >> 2], 2);
         wasm._free(info);

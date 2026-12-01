@@ -4,14 +4,14 @@ import Foundation
 import Testing
 @testable import OrzMusicNative
 
-/// 手动跨端 conformance 门禁：用 upstream v1.4.0 的 macOS 报告比对 Apple 二进制的
+/// 手动跨端 conformance 门禁：用 upstream v1.5.0 的 macOS 报告比对 Apple 二进制的
 /// **逐字节 PCM 哈希**。fixture 不提交仓库；默认跳过，见 `scripts/conformance.sh`。
 struct ConformanceTests {
     private static let fixtures = ProcessInfo.processInfo.environment["ORZ_CONFORMANCE_FIXTURES"]
     private static let expected = ProcessInfo.processInfo.environment["ORZ_CONFORMANCE_EXPECTED"]
 
     @Test(.enabled(if: fixtures != nil && expected != nil))
-    func `Apple PCM matches upstream v1.4.0 report`() throws {
+    func `Apple PCM matches upstream v1.5.0 report`() throws {
         let fixtureRoot = URL(fileURLWithPath: try #require(Self.fixtures))
         let expectedRoot = URL(fileURLWithPath: try #require(Self.expected))
         var reports = try FileManager.default.contentsOfDirectory(
