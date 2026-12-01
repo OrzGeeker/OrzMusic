@@ -47,7 +47,7 @@
 ## profile 与二进制的关系
 
 ```
-audio-kit/native/decoder-profile.json          ← 单一事实来源(23 格式)
+core/decoder-profile.json                      ← 单一事实来源(23 格式)
         ├── gen-manifest.py        → audio-kit/.../DecoderManifest.generated.kt
         └── gen-core-manifest.py   → core/.../DecoderManifest.kt
                                             ↓

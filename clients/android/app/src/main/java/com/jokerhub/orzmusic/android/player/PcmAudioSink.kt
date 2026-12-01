@@ -9,7 +9,7 @@ import kotlin.math.max
 /**
  * `AudioTrack` 的 float PCM 流式接收端。
  *
- * 配合 `audio-kit` 的 `PcmStream`：解码线程产 PCM → [write] 阻塞写入硬件缓冲。
+ * 配合官方 AAR（`com.orzgeeker.audiocore`）的 `PcmStream`：解码线程产 PCM → [write] 阻塞写入硬件缓冲。
  * 与旧路径（整曲转 WAV 再交给 ExoPlayer）相比，首播只等 2 秒缓冲、seek 走
  * `PcmStream.seekTo`、不再落盘。
  *

@@ -126,7 +126,7 @@ GPL-3.0-or-later:它静态链接了 `sidplayfp` / `sc68` / `asap` 等 GPL 解码
 
 规则:**业务语义写在 `core/`;不要在 UI/Player 里手写格式白名单或队列逻辑。**
 
-解码清单由 `audio-kit/native/decoder-profile.json` 生成:
+解码清单由 `core/decoder-profile.json` 生成:
 
 ```bash
 python3 clients/android/scripts/gen-core-manifest.py          # core 的策略清单

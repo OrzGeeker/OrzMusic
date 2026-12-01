@@ -28,7 +28,7 @@ HEADER = '''package com.jokerhub.orzmusic.core.playback
 /**
  * **自动生成,不要手改。**
  *
- * 单一事实来源:`clients/android/audio-kit/native/decoder-profile.json`
+ * 单一事实来源:`clients/android/core/decoder-profile.json`
  * 生成器:`clients/android/scripts/gen-core-manifest.py`
  *
  * 与 Web 端 `decoder-manifest.generated.js` 同一层职责:
