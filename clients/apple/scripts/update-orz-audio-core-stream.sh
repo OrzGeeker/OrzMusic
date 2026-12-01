@@ -44,7 +44,16 @@ unzip -q "$CACHE/$ASSET" 'Sources/OrzAudioCoreStream/*' -d "$STAGE"
 if [[ $CHECK -eq 1 ]]; then
   stale=0
   [[ -f "$MARKER" && "$(cat "$MARKER")" == "$VERSION" ]] || stale=1
-  if ! diff -qr "$STAGE/Sources/OrzAudioCoreStream" "$DEST" >/dev/null 2>&1; then stale=1; fi
+  # Compare every source file (the version marker lives only in DEST, so a
+  # whole-directory diff would always report it).
+  for file in "$STAGE/Sources/OrzAudioCoreStream"/*; do
+    name="$(basename "$file")"
+    cmp -s "$file" "$DEST/$name" || stale=1
+  done
+  for file in "$DEST"/*; do
+    name="$(basename "$file")"
+    [[ -f "$STAGE/Sources/OrzAudioCoreStream/$name" ]] || stale=1
+  done
   if [[ $stale -eq 1 ]]; then
     echo "clients/apple/Sources/OrzAudioCoreStream 与锁定的 v$VERSION 不一致;" >&2
     echo "运行 clients/apple/scripts/update-orz-audio-core-stream.sh 更新" >&2
