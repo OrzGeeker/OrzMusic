@@ -7,7 +7,7 @@ import PackageDescription
 //   OrzMusicCore（平台无关：DTO / Transport 契约 / 队列 / 策略 / 清单）
 //   OrzMusic（SwiftUI + URLSession + AVPlayer + AVAudioEngine）
 //
-// 解码核心 OrzAudioCore v1.4.0 full 已接入；原生格式走流式 PCM，见 README。
+// 解码核心 OrzAudioCore v1.5.0 full（ABI 1.1）已接入；原生格式走流式 PCM，见 README。
 let package = Package(
     name: "OrzMusic",
     platforms: [
@@ -23,11 +23,11 @@ let package = Package(
         .target(name: "OrzMusicCore"),
 
         // Apple full profile（23 格式）由 upstream 发布；zip 内含 modulemap + metadata + licenses。
-        // 锁 v1.4.0 的 SHA-256；升级时同时更新版本、checksum 与 THIRD_PARTY_NOTICES。
+        // 锁 v1.5.0 的 SHA-256；升级时同时更新版本、checksum 与 THIRD_PARTY_NOTICES。
         .binaryTarget(
             name: "OrzAudioCore",
-            url: "https://github.com/OrzGeeker/OrzAudioCore/releases/download/v1.4.0/OrzAudioCore-1.4.0-apple-full.xcframework.zip",
-            checksum: "91cdea0795ec911183f19671b7865ca45281f6902f11501620d2021b05cdcfa5"
+            url: "https://github.com/OrzGeeker/OrzAudioCore/releases/download/v1.5.0/OrzAudioCore-1.5.0-apple-full.xcframework.zip",
+            checksum: "d80343d5e496b54f8a7e643cd69fe25abbd247179a07e3bb53ba3453e1994fce"
         ),
 
         .target(

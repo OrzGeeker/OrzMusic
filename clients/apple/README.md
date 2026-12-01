@@ -8,7 +8,7 @@
 |---|---|
 | Bundle ID | `com.jokerhub.orzmusic.apple` |
 | 最低系统 | iOS 26 / macOS 26 |
-| 解码 SDK | OrzAudioCore v1.4.0 `apple-full`（23 格式） |
+| 解码 SDK | OrzAudioCore v1.5.0 `apple-full`（ABI 1.1，23 格式） |
 | 版本 | [`version.properties`](version.properties)（Apple 独立版本线） |
 | 许可证 | **GPL-3.0-or-later**（见 [`LICENSE`](LICENSE) / [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)） |
 
@@ -19,7 +19,7 @@
 - `directFile` / `serverDecode` 走 AVPlayer；模块/芯片格式走 OrzAudioCore 原生流式 PCM
 - `NativePCMPlayer`：后台解码 → ring buffer → `AVAudioEngine` / `AVAudioSourceNode`；不写整曲 WAV
 - `MediaSessionController`：锁屏 / 控制中心 / 耳机线控（真机安装已验，锁屏/线控待人工点验）
-- 跨端 conformance：和 upstream v1.4.0 macOS 报告比对 PCM / seek / lifecycle
+- 跨端 conformance：和 upstream v1.5.0 macOS 报告比对 PCM / seek / lifecycle
 
 ## 构建 / 测试
 
@@ -42,7 +42,7 @@
 ./scripts/conformance.sh
 ```
 
-第一次构建会从 GitHub Release 下载 `OrzAudioCore-1.4.0-apple-full.xcframework.zip`
+第一次构建会从 GitHub Release 下载 `OrzAudioCore-1.5.0-apple-full.xcframework.zip`
 （约 12MB，checksum 固定在 [`Package.swift`](Package.swift)）；之后走 SwiftPM 缓存。
 
 ## 真机
