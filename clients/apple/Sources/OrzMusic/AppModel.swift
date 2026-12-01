@@ -95,6 +95,13 @@ final class AppModel {
 
     var canSeek: Bool { activePlayer.canSeek }
 
+    /// 多曲文件（NSF/SID/SC68/D00…）的子歌列表；单曲或 AVPlayer 路径为空。
+    var subsongs: [SubsongInfo] { activePlayer.subsongs }
+
+    func selectSubsong(_ index: Int) {
+        activePlayer.selectSubsong(index)
+    }
+
     var statusLabel: String {
         if isLoading && health == nil { return "Connecting" }
         return isServerOnline ? "Online" : "Offline"

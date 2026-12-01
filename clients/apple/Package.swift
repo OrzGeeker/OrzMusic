@@ -30,9 +30,17 @@ let package = Package(
             checksum: "d80343d5e496b54f8a7e643cd69fe25abbd247179a07e3bb53ba3453e1994fce"
         ),
 
+        // Streaming wrapper vendored from the pinned OrzAudioCore artifact
+        // (Sources/OrzAudioCoreStream there; sync with
+        // scripts/update-orz-audio-core-stream.sh). It imports the C module.
+        .target(
+            name: "OrzAudioCoreStream",
+            dependencies: ["OrzAudioCore"]
+        ),
+
         .target(
             name: "OrzMusicNative",
-            dependencies: ["OrzMusicCore", "OrzAudioCore"]
+            dependencies: ["OrzMusicCore", "OrzAudioCore", "OrzAudioCoreStream"]
         ),
 
         .executableTarget(

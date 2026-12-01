@@ -442,6 +442,10 @@
 
 ### P4-5 Apple 端消费 P0：恢复 seek 与 subsong
 
+> 状态（2026-12-01）：**完成**（Apple）。进度条按 `SEEK | FAST_FORWARD` 判定，
+> BP/NSF/YM 可拖动；多曲文件接入子歌菜单（`orz_get_subsong_info`）。Android 侧
+> 的 seek 已统一交给 SDK（删掉客户端的重解码快进），子歌 UI 仍待做。
+
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic（`clients/apple`）。
 - 目标：SDK v1.5.0 锁入后，把 Apple 端缺的两项能力补齐，并与 Android 对齐。
@@ -459,10 +463,10 @@
 
 ### P4-6 绑定层热路径与 Apple 播放器生命周期
 
-> 状态（2026-11-30）：**部分完成**。`clients/apple` 已改为
-> `OrzNativeDecoder.render(into:maxFrames:)` 复用 scratch、暂停 1.5s 后停 engine、
-> EOS 释放 engine 与 `AVAudioSession`；剩 Swift/Kotlin/TS 绑定的 render 重载与
-> Android 侧同类改动（等 SDK 1.5.0 发布后一起做）。
+> 状态（2026-12-01）：**Apple 侧完成**。`NativePCMPlayer` 已换成官方
+> `OrzAudioCoreStream.PCMStream`（解码线程 + 有界 ring + 入队式 seek/subsong），
+> 本端只留 sink/生命周期；scratch 分配、暂停停 engine、EOS 释放 session 都随封装
+> 一起简化。剩 Swift/Kotlin/TS 绑定的 render 重载（非阻塞项）。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore（绑定层）+ OrzMusic（`clients/apple`、`clients/android`）。

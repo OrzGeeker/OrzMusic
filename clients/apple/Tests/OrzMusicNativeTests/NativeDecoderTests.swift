@@ -66,6 +66,22 @@ struct NativeDecoderTests {
         }
     }
 
+    @Test func `Subsong metadata and seek capability come from ABI 1.1`() throws {
+        let decoder = try OrzNativeDecoder(data: midiFixture, format: "mid")
+        // MIDI is single-song and declares neither native nor render-forward seek.
+        #expect(decoder.info.subsongCount == 1)
+        #expect(decoder.info.formatID == "mid")
+        #expect(!decoder.info.supportsSeek)
+        #expect(!decoder.info.supportsFastForwardSeek)
+
+        let subsongs = decoder.subsongs()
+        #expect(subsongs.count == 1)
+        #expect(subsongs.first?.index == 0)
+        #expect(subsongs.first?.isDefault == true)
+        #expect((subsongs.first?.durationMs ?? 0) > 0)
+        #expect(subsongs.first?.displayName == "Subsong 1")  // no title in MIDI
+    }
+
     @Test func `Rejects empty input`() {
         #expect(throws: (any Error).self) {
             _ = try OrzNativeDecoder(data: Data(), format: "mod")

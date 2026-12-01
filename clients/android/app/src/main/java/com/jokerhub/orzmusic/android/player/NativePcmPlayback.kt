@@ -28,8 +28,6 @@ class NativePcmPlayback(
     private val onSamples: (FloatArray, Int, Int) -> Unit,
     /** 状态变化回调(主线程不可保证，调用方自己切线程)。 */
     private val onState: (State, String?) -> Unit,
-    /** 测试用：强制走「重解码快进」，即使解码器自己支持 seek。 */
-    private val forceSkipSeek: Boolean = false
 ) {
 
     enum class State { BUFFERING, READY, ENDED, ERROR }
@@ -43,15 +41,6 @@ class NativePcmPlayback(
 
     @Volatile
     private var seekThread: Thread? = null
-
-    /** 原始文件字节：不支持的格式要靠重开解码器快进。 */
-    @Volatile
-    private var sourceBytes: ByteArray? = null
-
-    /** 上次切歌/seek 的结果，供日志判断走的是哪条路。 */
-    @Volatile
-    var lastSeekUsedSkip: Boolean = false
-        private set
 
     @Volatile
     private var sink: PcmAudioSink? = null
@@ -118,7 +107,6 @@ class NativePcmPlayback(
                 return
             }
             val bytes = file.readBytes()
-            sourceBytes = bytes
             val decoder = OrzAudioCore.createDecoder(bytes, format)
             val createdStream = PcmStream(decoder)
             val createdSink = PcmAudioSink(createdStream.sampleRate, createdStream.channels)
@@ -227,10 +215,7 @@ class NativePcmPlayback(
                 }
                 pendingSeekMs = Long.MIN_VALUE
                 val ok = runCatching { seekTo(target) }.getOrDefault(false)
-                Log.i(
-                    SEEK_TAG,
-                    "asyncSeek target=$target applied=$ok skipRender=$lastSeekUsedSkip now=$positionMs"
-                )
+                Log.i(SEEK_TAG, "asyncSeek target=$target applied=$ok now=$positionMs")
             }
         }, "orz-native-seek").apply {
             isDaemon = true
@@ -241,12 +226,9 @@ class NativePcmPlayback(
     /**
      * 跳到 [positionMs]。
      *
-     * 两条腿：
-     * - 解码器支持 `ORZ_CAP_SEEK`（openmpt 系）→ `orz_decoder_seek`，几乎零成本；
-     * - 不支持（sc68 / sid / gme 系…）→ 重开解码器把 PCM 渲染丢弃到目标位置。
-     *   这些解码器渲得极快（实测 sc68 跳 90 秒 ~22ms），所以照样秒跳。
-     *
-     * 任意一条失败都返回 `false`，此时位置不动（界面会退回原位置）。
+     * 统一交给 SDK：`orz_decoder_seek` 对原生可 seek 的格式直接跳，对只能
+     * “重建 + 渲染丢弃”的格式在 C 层完成（ABI 1.1 的 `ORZ_CAP_SEEK_FAST_FORWARD`）。
+     * 客户端不再自己重开解码器快进。
      */
     fun seekTo(positionMs: Long): Boolean {
         val createdStream = stream ?: return false
@@ -262,14 +244,7 @@ class NativePcmPlayback(
         createdSink.pause()
         createdSink.flush()
 
-        val ok = if (!forceSkipSeek && createdStream.isSeekable) {
-            lastSeekUsedSkip = false
-            createdStream.seekTo(target)
-        } else {
-            lastSeekUsedSkip = true
-            seekByRendering(target, createdSink)
-        }
-
+        val ok = createdStream.seekTo(target)
         if (ok) {
             positionBaseMs = target
         } else {
@@ -284,40 +259,8 @@ class NativePcmPlayback(
         return ok
     }
 
-    /**
-     * 不支持 seek 的解码器：换一个新句柄，把 PCM 直接渲染丢弃到 [targetMs]。
-     * 成功时把新的 [PcmStream] 装进 [stream]，写线程下一轮就会用上它。
-     */
-    private fun seekByRendering(targetMs: Long, createdSink: PcmAudioSink): Boolean {
-        val bytes = sourceBytes ?: return false
-        val old = stream
-        val sampleRate = createdSink.sampleRate
-        val skipFrames = targetMs * sampleRate / 1000
-        return try {
-            val decoder = OrzAudioCore.createDecoder(bytes, format)
-            val ch = decoder.info.channels.coerceAtLeast(1)
-            val buffer = FloatArray(4096 * ch)
-            var rendered = 0L
-            while (rendered < skipFrames) {
-                val want = minOf(4096L, skipFrames - rendered).toInt()
-                val n = decoder.renderF32(buffer, want)
-                if (n <= 0) break
-                rendered += n
-            }
-            val fresh = PcmStream(decoder)
-            fresh.start()
-            stream = fresh
-            old?.close()
-            true
-        } catch (t: Throwable) {
-            // 失败就保持原样：老流还在（只是缓冲被清空了），位置按老的算。
-            errorMessage = t.message ?: t.javaClass.simpleName
-            false
-        }
-    }
-
-    /** 当前解码器是否原生支持 seek（不支持时会走重解码快进，所以对外仍可 seek）。 */
-    val decoderSupportsSeek: Boolean get() = stream?.isSeekable == true
+    /** 该格式是否可定位（原生 seek 或 SDK 快进）。 */
+    val supportsSeek: Boolean get() = stream?.info?.supportsSeek == true
 
     fun selectSubsong(index: Int) {
         val createdStream = stream ?: return
