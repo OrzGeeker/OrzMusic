@@ -248,8 +248,14 @@ v1.5.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
   快速「点一下就继续」仍走原来的静音路径，不会重建引擎。
 - EOS：`releaseEngine(keepPosition: true)` 停掉音频线程并 `AVAudioSession.setActive(false)`，
   位置/时长保留给 UI；整曲结束后不再空转 engine。
-- 解码热路径：`OrzNativeDecoder.render(into:maxFrames:)` 复用 `NativePCMPlayer` 的 scratch，
-  每个 chunk 不再分配 `[Float]`（`render(maxFrames:)` 保留给测试/一次性用途）。
+- 播放器骨架：`NativePCMPlayer` 改为官方 `OrzAudioCoreStream.PCMStream`（解码线程 +
+  有界 ring + 入队式 seek/subsong），本端只留 `AVAudioSourceNode` sink、音量、
+  `AVAudioSession` 与 `OrzAudioPlayer` 契约；`Sources/OrzAudioCoreStream` 由
+  `scripts/update-orz-audio-core-stream.sh` 从锁定的 SDK 制品同步，CI 用 `--check` 防漂移。
+- 定位：进度条判据从 `ORZ_CAP_SEEK` 改为 `supportsNativeSeek || supportsFastForwardSeek`，
+  BP/NSF/YM 现在可拖动；SID/V2M/MIDI/AHX/AdPlug 仍不开放（manifest `fastForwardSeek:false`）。
+- 子歌：`OrzNativeDecoder.subsongs()` 读 `orz_get_subsong_info()`，正在播放页在多曲文件
+  （NSF/SID/SC68/D00…）显示子歌菜单，切换走 `PCMStream.selectSubsong`。
 - 兜底：`serverDecode` 原生失败回落到 `/stream`；`wasmDecode` 失败明确提示。
 - 实测：MOD raw 15,630 B、SC68 raw 16,758 B；首块后进度递增，无整曲 WAV 生成。
 
@@ -273,8 +279,8 @@ v1.5.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
    [`Docs/backlog/orz-audio-core-backlog.md`](../../../Docs/backlog/orz-audio-core-backlog.md)：
    `P0-1`（SDK 内部渲染快进）、`P0-4`（subsong 元数据）、`P0-5`（ABI v1.1 发布），
    本端接收任务为 `P4-5`。2026-11-30 上游已实现（OrzAudioCore 1.5.0 / ABI 1.1），
-   1.5.0 已发布并锁定（`Package.swift` 新 checksum），SDK 侧能力可用；但本端 UI 仍按
-   `ORZ_CAP_SEEK` 判断进度条，`P4-5` 接入后 BP/NSF/YM 才会出现定位控件。
+   1.5.0 已发布并锁定；`P4-5` 已完成：进度条按 `SEEK | FAST_FORWARD` 判定，
+   子歌菜单已接入（无法快进的格式仍然隐藏定位控件）。
 6. **播放器生命周期（已落地，P4-6 前半）**：暂停静音 1.5s 后停 engine、EOS 释放 engine 与
    audio session、解码 chunk 复用 scratch 缓冲区；后续等 SDK 1.5.0 的官方流式封装再收缩
    `NativePCMPlayer` 的 ring/解码泵骨架。

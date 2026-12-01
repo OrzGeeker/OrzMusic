@@ -19,6 +19,9 @@ jobs:
           xcodebuild -version
           xcrun swift --version
 
+      - name: OrzAudioCoreStream matches the pinned SDK
+        run: ./scripts/update-orz-audio-core-stream.sh --check
+
       - name: Host tests (Swift Testing)
         working-directory: clients/apple
         run: ./scripts/test.sh

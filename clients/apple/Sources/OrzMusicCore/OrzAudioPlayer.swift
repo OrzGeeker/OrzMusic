@@ -13,6 +13,32 @@ public enum AudioSource: Equatable, Sendable {
     }
 }
 
+/// 子歌（多曲模块/芯片音乐文件里的一首）。`index` 是 ABI 的 0-based 序号。
+public struct SubsongInfo: Equatable, Sendable, Identifiable {
+    public let index: Int
+    public let title: String?
+    /// 负值表示格式不提供时长。
+    public let durationMs: Int
+    public let isDefault: Bool
+
+    public var id: Int { index }
+
+    public init(index: Int, title: String?, durationMs: Int, isDefault: Bool) {
+        self.index = index
+        self.title = title
+        self.durationMs = durationMs
+        self.isDefault = isDefault
+    }
+
+    /// 界面用：有标题用标题，否则 "Subsong N"。
+    public var displayName: String {
+        if let title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return title
+        }
+        return "Subsong \(index + 1)"
+    }
+}
+
 /// 平台播放器抽象。
 ///
 /// Apple：`AVPlayer`（容器音频 / 服务端转码 WAV），后续接 `AVAudioEngine`
@@ -45,4 +71,14 @@ public protocol OrzAudioPlayer: AnyObject {
     func stop()
     func seek(toMs: Int)
     func release()
+
+    /// 子歌列表；单曲格式返回 1 项或空，播放器实现可以不支持。
+    var subsongs: [SubsongInfo] { get }
+    /// 切换到指定子歌（0-based）。不支持的播放器忽略。
+    func selectSubsong(_ index: Int)
+}
+
+public extension OrzAudioPlayer {
+    var subsongs: [SubsongInfo] { [] }
+    func selectSubsong(_ index: Int) {}
 }

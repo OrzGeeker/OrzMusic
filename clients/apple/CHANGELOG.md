@@ -14,7 +14,13 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
   旧 `<id>.<format>` 不再读取；解码器升级后旧缓存自动失效。
 - 原生播放器：解码块复用 scratch，不再每块分配 `[Float]`；暂停 1.5s 后停 `AVAudioEngine`，
   EOS 释放 engine 与 `AVAudioSession`，位置/时长保留。
-- ABI 1.1 的 seek 快进与子歌元数据已可用，UI 接入见后续版本。
+- 定位：进度条按 `ORZ_CAP_SEEK | ORZ_CAP_SEEK_FAST_FORWARD` 判定，BP/NSF/YM 可拖动；
+  SID/V2M/MIDI/AHX/AdPlug 仍隐藏（manifest 明确不快进）。
+- 子歌：多曲文件（NSF/SID/SC68/D00…）在正在播放页可切换子歌，标题/默认项来自
+  `orz_get_subsong_info()`。
+- 播放器实现换成官方 `OrzAudioCoreStream.PCMStream`（解码线程 + 有界 ring + 入队式
+  seek/subsong），`NativePCMPlayer` 只保留 AVFoundation sink 与生命周期；
+  `Sources/OrzAudioCoreStream` 从锁定的 SDK 制品同步，CI `--check` 防漂移。
 
 ## [0.4.1] - 2026-11-30
 

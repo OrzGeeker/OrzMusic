@@ -100,10 +100,13 @@ public final class OrzNativeDecoder {
         public let channels: Int
         public let duration: Double
         public let capabilities: UInt32
+        public let subsongCount: Int
+        public let formatID: String
 
-        public var supportsSeek: Bool {
-            capabilities & ORZ_CAP_SEEK.rawValue != 0
-        }
+        /// Native seek or the SDK's render-forward fallback (ABI 1.1).
+        public var supportsNativeSeek: Bool { capabilities & UInt32(ORZ_CAP_SEEK.rawValue) != 0 }
+        public var supportsFastForwardSeek: Bool { capabilities & UInt32(ORZ_CAP_SEEK_FAST_FORWARD.rawValue) != 0 }
+        public var supportsSeek: Bool { supportsNativeSeek || supportsFastForwardSeek }
     }
 
     private var handle: OpaquePointer?
@@ -143,7 +146,9 @@ public final class OrzNativeDecoder {
                 sampleRate: Int(value.sample_rate),
                 channels: Int(value.channels),
                 duration: value.duration_seconds,
-                capabilities: value.capabilities
+                capabilities: value.capabilities,
+                subsongCount: Int(max(1, value.subsong_count)),
+                formatID: value.format_id.map { String(cString: $0) } ?? format.lowercased()
             )
             guard info.sampleRate > 0, info.channels > 0 else {
                 throw NativeDecodeError.emptyStream
@@ -187,6 +192,26 @@ public final class OrzNativeDecoder {
         if status == ORZ_END_OF_STREAM { return 0 }
         try Self.check(status)
         return Int(rendered)
+    }
+
+    /// 子歌元数据（ABI 1.1）。标题指针只在句柄下一次调用前有效，这里立即拷贝。
+    public func subsongs() -> [SubsongInfo] {
+        guard let handle else { return [] }
+        var result: [SubsongInfo] = []
+        for index in 0..<max(1, info.subsongCount) {
+            var value = orz_subsong_info()
+            value.struct_size = UInt32(MemoryLayout<orz_subsong_info>.size)
+            value.abi_version = orz_abi_version()
+            guard orz_get_subsong_info(handle, UInt32(index), &value) == ORZ_OK else { continue }
+            let title = value.title.map { String(cString: $0) }
+            result.append(SubsongInfo(
+                index: Int(value.index),
+                title: (title?.isEmpty ?? true) ? nil : title,
+                durationMs: value.duration_seconds > 0 ? Int(value.duration_seconds * 1000) : -1,
+                isDefault: value.flags & UInt32(ORZ_SUBSONG_FLAG_DEFAULT) != 0
+            ))
+        }
+        return result
     }
 
     public func seek(toMilliseconds milliseconds: UInt64) throws {

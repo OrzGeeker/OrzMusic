@@ -175,6 +175,10 @@ struct NowPlayingView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(OrzTheme.muted)
                     .lineLimit(1)
+                if model.subsongs.count > 1 {
+                    subsongMenu
+                        .padding(.top, 2)
+                }
             }
             .accessibilityElement(children: .combine)
 
@@ -255,6 +259,44 @@ struct NowPlayingView: View {
         .buttonStyle(.plain)
         .disabled(model.isPreparing)
         .accessibilityLabel(model.isPreparing ? "正在解码" : (model.isPlaying ? "暂停" : "播放"))
+    }
+
+    /// 多曲文件的子歌选择（`orz_get_subsong_info` 的标题/默认项）。
+    private var subsongMenu: some View {
+        let current = model.subsongs.first(where: { $0.isDefault }) ?? model.subsongs.first
+        return Menu {
+            ForEach(model.subsongs) { subsong in
+                Button {
+                    model.selectSubsong(subsong.index)
+                } label: {
+                    if subsong.index == current?.index {
+                        Label(subsong.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(subsong.displayName)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 9, weight: .bold))
+                Text(current?.displayName ?? "Subsong")
+                    .font(.system(size: 10, weight: .semibold))
+                    .lineLimit(1)
+                Text("\(model.subsongs.count)")
+                    .font(.system(size: 9, weight: .bold).monospacedDigit())
+                    .foregroundStyle(OrzTheme.accent)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+            }
+            .foregroundStyle(OrzTheme.muted)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(OrzTheme.panel2, in: .capsule)
+            .overlay(Capsule().strokeBorder(OrzTheme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("选择子歌")
     }
 
     private var progressSection: some View {
