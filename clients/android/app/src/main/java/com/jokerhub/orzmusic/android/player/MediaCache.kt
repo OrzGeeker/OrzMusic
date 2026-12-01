@@ -3,7 +3,7 @@ package com.jokerhub.orzmusic.android.player
 import android.content.Context
 import com.jokerhub.orzmusic.core.model.Song
 import com.jokerhub.orzmusic.core.util.CacheKey
-import com.jokerhub.orzmusic.audiokit.OrzAudioCore
+import com.orzgeeker.audiocore.OrzAudioCore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient

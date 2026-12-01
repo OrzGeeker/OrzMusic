@@ -1,0 +1,11 @@
+{
+  "sdkVersion": "1.5.0",
+  "profile": "android-full",
+  "apiLevel": 29,
+  "ndk": "x64",
+  "abis": [
+    {"abi": "arm64-v8a", "soSha256": "3469ec70e5fe480da75616e5dba9cc4f5c58cdd01aab4de09c10cdc7512f2a68", "soBytes": 7537320},
+    {"abi": "armeabi-v7a", "soSha256": "a717740f7f50e614ef65064f1a9420655e5aa52cda6af44d069776ee42f3d032", "soBytes": 6537712},
+    {"abi": "x86_64", "soSha256": "ada83b5fc25d5863f7dfa71b5224e3e91bbdf1ba177c8151ae0aae3845460a51", "soBytes": 7370072}
+  ]
+}

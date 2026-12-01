@@ -45,6 +45,8 @@
 
 ## 优先级 P0
 
+> 2026-12-01：P0-5 已完成（v1.5.0 发布 + OrzMusic 锁定）。
+>
 > P0 全部属于同一次 `ABI v1.1` minor 发布（P0-5），必须一起锁定消费；拆开单独发布会让 Apple/Android 各卡在一个半成品 ABI 上。
 >
 > 2026-11-30 进展：P0-1 ~ P0-4 已在 OrzAudioCore 工作区实现并通过本地验证（`ctest` 5 例、
@@ -128,9 +130,11 @@
   - `make audit-fingerprints` 与 `swift test` 通过。
   - 文档中的 SDK 版本与 lock 文件一致（P4-3 的检查脚本应覆盖）。
 - 风险：中。四个制品任一个漏发布都会让某端卡在旧 ABI。
-- 状态（2026-11-30）：代码与文档已就绪（版本已 bump 到 `1.5.0` / ABI `1.1`，WASM 导出表已带
-  `_orz_get_subsong_info`），尚未执行 tag 与制品发布；因此 OrzMusic 的 `audio-core-sdk.lock.json`
-  仍固定 1.4.0，Apple 端暂时不能消费新能力。
+- 状态（2026-12-01）：**1.5.0 已发布并锁定**。OrzMusic 的 `audio-core-sdk.lock.json`、
+  Apple `Package.swift`、Android AAR 都已升到 1.5.0；ABI 1.1 的能力位/子歌/统计已在
+  三端可用。下一批 SDK 改动（d00 子歌、macOS Intel 通用 slice、Windows ARM64 lite、
+  全格式 fuzz 等）已攒在 OrzAudioCore `main` 的 1.6.0，见该仓库
+  `Docs/release-1.6.0.md`。
 
 ## 优先级 P1
 

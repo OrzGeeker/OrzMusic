@@ -2,8 +2,10 @@
 
 ## 本目录的整体许可证
 
-`clients/android/`（`app/`、`core/`、`audio-kit/`、`audio-kit/native/`）按
-**GNU GPL v3.0 或更新版本**分发，全文见 [`LICENSE`](LICENSE)。
+`clients/android/`（`app/`、`core/`）按 **GNU GPL v3.0 或更新版本**分发，
+全文见 [`LICENSE`](LICENSE)。解码器以官方 AAR
+`com.orzgeeker:audio-core-android` 的形式链接进来，不再在仓库内维护第二套
+JNI 包装或 vendored 解码器源码。
 
 原因：`liborzaudio.so` 静态链接了 GPL 系解码器（`sidplayfp`、`sc68`、`asap` 等），
 链接后的整体构成 GPLv3 作品。仓库根的 `LICENSE`（Apache-2.0）只覆盖服务端与 Web 端
@@ -18,17 +20,17 @@ GPLv3 要求分发二进制时提供**完整对应源码**，包括能重建同�
 | 内容 | 位置 |
 |---|---|
 | 客户端源码 | 本仓库，tag `android-v<version>`（与 APK 同一 tag） |
-| 解码 SDK 与适配层 | 本仓库 `clients/android/audio-kit/native/`（`orzaudio/`） |
-| 重新编译 `liborzaudio.so` | `clients/android/audio-kit/scripts/build-android.sh` |
-| 上游 OrzAudioCore | <https://github.com/OrzGeeker/OrzAudioCore>，版本见 [`../../audio-core-sdk.lock.json`](../../audio-core-sdk.lock.json) |
+| 解码 SDK 与适配层 | <https://github.com/OrzGeeker/OrzAudioCore>，版本见 [`../../audio-core-sdk.lock.json`](../../audio-core-sdk.lock.json) |
+| 重新编译 `liborzaudio.so` | `OrzAudioCore/SDK/Android/audio-core/src/main/cpp/` + `script/build-android-aar.sh`（该仓库 tag 与本项目 lock 文件一致） |
+| AAR 内附的许可证 | `clients/android/libs/audio-core-android-<ver>.aar` 的 `assets/orz/licenses/`（`script/update-audio-core-android.sh` 安装） |
 
 ## 静态链接进 `liborzaudio.so` 的组件
 
 | 组件 | 用途（格式） | 版本 | 许可证 | 源码 | 本仓库副本 |
 |---|---|---|---|---|---|
-| OrzAudioCore | C ABI、解码器注册表；builtin 解码器 `ym6`(`ym`) / `midi`(`mid`) / `soundmon`(`bp`) | 1.4.0 | Apache-2.0（核心源码；full 资产整体 GPL-3.0-or-later） | <https://github.com/OrzGeeker/OrzAudioCore> | `audio-kit/native/orzaudio/`（含 `LICENSE`） |
-| libopenmpt | `xm` `mod` `it` `s3m` `mo3` `mtm` `fc13` `fc14` | 0.8.0 | BSD-3-Clause | <https://lib.openmpt.org/> | `audio-kit/native/third_party/libopenmpt/` |
-| lhasa | YM6 文件的 LHA 解压 | 0.4.x | ISC | <https://github.com/fragglet/lhasa> | `audio-kit/native/orzaudio/Sources/OrzAudioKitCXX/ym6/lhasa/COPYING.md` |
+| OrzAudioCore | C ABI、解码器注册表；builtin 解码器 `ym6`(`ym`) / `midi`(`mid`) / `soundmon`(`bp`) | 见 `audio-core-sdk.lock.json` | Apache-2.0（核心源码；full 资产整体 GPL-3.0-or-later） | <https://github.com/OrzGeeker/OrzAudioCore> | AAR `assets/orz/licenses/` |
+| libopenmpt | `xm` `mod` `it` `s3m` `mo3` `mtm` `fc13` `fc14` | 0.8.0 | BSD-3-Clause | <https://lib.openmpt.org/> | AAR `assets/orz/licenses/` |
+| lhasa | YM6 文件的 LHA 解压 | 0.4.x | ISC | <https://github.com/fragglet/lhasa> | AAR `assets/orz/licenses/` |
 | Android NDK / libc++ | `c++_static` | NDK 27.0.12077973 | Apache-2.0 WITH LLVM-exception | — | Android NDK 自带 NOTICE |
 
 ## 随 `android-full` profile 编入的组件

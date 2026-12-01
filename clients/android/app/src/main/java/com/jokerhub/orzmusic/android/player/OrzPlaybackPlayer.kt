@@ -15,7 +15,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import com.jokerhub.orzmusic.audiokit.OrzAudioCore
+import com.orzgeeker.audiocore.OrzAudioCore
 import java.io.File
 import java.util.concurrent.TimeUnit
 import android.os.Handler

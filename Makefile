@@ -88,7 +88,7 @@ sdk-server:
 sdk-web:
 	./script/update-audio-core-web.sh
 
-# 可选:装上之后 audio-kit 的 build-android.sh 只编 JNI 胶水(秒级),
+# 可选:装上之后应用直接消费官方 AAR(Gradle 构建不再需要 NDK);
 # 不再本地编 9 个第三方库;没装则退回 vendored 源码(只有 13 个格式)。
 .PHONY: sdk-android
 sdk-android:

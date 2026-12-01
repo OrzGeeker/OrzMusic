@@ -1,8 +1,8 @@
 package com.jokerhub.orzmusic.android.player
 
 import android.util.Log
-import com.jokerhub.orzmusic.audiokit.OrzAudioCore
-import com.jokerhub.orzmusic.audiokit.PcmStream
+import com.orzgeeker.audiocore.OrzAudioCore
+import com.orzgeeker.audiocore.PcmStream
 import java.io.File
 
 /**

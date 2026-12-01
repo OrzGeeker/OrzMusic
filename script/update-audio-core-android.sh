@@ -8,21 +8,22 @@ set -euo pipefail
 #   OrzAudioCore-<ver>-android-full.tar.gz
 #
 # 装到哪:
-#   clients/android/audio-kit/native/.sdk/          (gitignored)
+#   clients/android/.sdk/                           (gitignored; 自编 JNI 时才用)
+#   clients/android/libs/audio-core-android-<ver>.aar  (app 直接消费的官方 AAR)
 #     android/<abi>/libOrzAudioCore.{a,so}
 #     native/include/orz_audio_core.h
 #     metadata/{decoder-manifest.json,android.json,sbom.cdx.json}
 #     licenses/*
 #
-# 装完再跑 clients/android/audio-kit/scripts/build-android.sh,
-# `native/cpp/CMakeLists.txt` 会自动走 ORZ_PREBUILT_CORE 分支(只编 JNI 胶水)。
+# 应用现在直接消费官方 AAR;只有你要自己重编 JNI 时才需要 tarball 里的静态库
+# (用 OrzAudioCore 的 script/build-android-aar.sh)。
 #
 # 前置:audio-core-sdk.lock.json(schema v1)的 assets[] 里要有
 #   {platform: "android", profile: "full"} 条目。
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCK="$ROOT/audio-core-sdk.lock.json"
-DEST="${ORZ_AUDIO_CORE_ANDROID_DIR:-$ROOT/clients/android/audio-kit/native/.sdk}"
+DEST="${ORZ_AUDIO_CORE_ANDROID_DIR:-$ROOT/clients/android/.sdk}"
 
 read_json_string() {
   sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$1" | head -n 1
@@ -124,7 +125,31 @@ mv "$DEST.new" "$DEST"
 
 printf '已安装 OrzAudioCore %s Android SDK(%s,sha256 %s…)\n' \
   "$version" "${abis[*]}" "${actual:0:12}"
+
+# The app consumes the published AAR (Gradle flatDir repo at clients/android/libs);
+# the tarball above is only needed if you want to build your own JNI bridge.
+aar_name="$(node -p "const a=require('$LOCK').assets.find(x=>x.platform==='android'&&x.profile==='full'&&x.name.endsWith('.aar')); a?a.name:''")"
+if [[ -n "$aar_name" ]]; then
+  aar_expected="$(node -p "const a=require('$LOCK').assets.find(x=>x.platform==='android'&&x.profile==='full'&&x.name.endsWith('.aar')); a?a.sha256:''")"
+  libs="$ROOT/clients/android/libs"
+  mkdir -p "$libs"
+  dest="$libs/audio-core-android-$version.aar"
+  if [[ ! -f "$dest" || "$(sha256_of "$dest")" != "$aar_expected" ]]; then
+    echo "下载 $aar_name"
+    curl -fsSL --retry 4 --retry-all-errors "$repo/releases/download/$tag/$aar_name" -o "$dest.part"
+    actual_aar="$(sha256_of "$dest.part")"
+    if [[ "$actual_aar" != "$aar_expected" ]]; then
+      echo "AAR 校验失败:期望 $aar_expected,实际 $actual_aar" >&2
+      rm -f "$dest.part"
+      exit 1
+    fi
+    mv "$dest.part" "$dest"
+  fi
+  printf '已安装 AAR:%s\n' "$dest"
+else
+  echo "warning: lock 里没有 Android AAR 资产;跳过 AAR 安装" >&2
+fi
 echo
 echo "下一步:"
-echo "  bash clients/android/audio-kit/scripts/build-android.sh     # 只编 JNI 胶水,链接上面的 .a"
 echo "  cd clients/android && ./gradlew assembleDebug"
+echo "  # 应用默认消费上面的 AAR;需要自己编 JNI 时用 OrzAudioCore 的 script/build-android-aar.sh"

@@ -1,7 +1,7 @@
 package com.jokerhub.orzmusic.android.player
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jokerhub.orzmusic.audiokit.OrzAudioCore
+import com.orzgeeker.audiocore.OrzAudioCore
 import com.jokerhub.orzmusic.core.playback.DecoderManifest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

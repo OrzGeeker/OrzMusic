@@ -44,7 +44,7 @@
 
 - `liborzaudio.so` 约 **2.7MB(arm64)/ 2.2MB(armv7)**,静态链接 `c++_static`,不额外带 `libc++_shared.so`
 - 链接时带 `-Wl,-z,max-page-size=16384`,已用 `readelf -l` 验证 LOAD 对齐 `0x4000`
-- 重编:`bash clients/android/audio-kit/scripts/build-android.sh`(需要 NDK 27 + CMake 3.22)
+- 重编 SDK:用 `OrzAudioCore` 的 `script/build-android-aar.sh`(需要 NDK 27 + CMake 3.22)
 
 ---
 
@@ -63,32 +63,31 @@ clients/android/
 │   │   ├── PlaybackQueue.kt      队列 / next / prev(对齐 Web 的 queue)
 │   │   ├── PlaybackPolicy.kt     策略选择(direct/server/native)
 │   │   ├── OrzAudioPlayer.kt     平台播放器抽象
-│   │   └── DecoderManifest.kt    由 audio-kit/native/decoder-profile.json 生成
+│   │   └── DecoderManifest.kt    profile 由上游 manifest 生成
 │   └── util/                     UrlResolver / CacheKey(含解码器指纹)
 ├── app/                          Android
 │   └── src/main/java/com/jokerhub/orzmusic/android/
 │       ├── data/                 Retrofit 实现 + ApiFactory
 │       ├── player/               PlaybackController(Media3)/MediaCache
-│       │                         (解码调用 :audio-kit 的 OrzAudioCore)
+│       │                         (解码调用官方 AAR 的 OrzAudioCore)
 │       └── ui/                   Compose / ViewModel / 自适应
-└── audio-kit/                   平台解码 SDK(OrzAudioCore / AudioDecoder)
+└── libs/audio-core-android-*.aar 官方解码 SDK(脚本安装,gitignored)
     ├── src/main/jniLibs/        liborzaudio.so
     └── native/                  C/JNI + OrzAudioCore 源码 + profile
 ```
 
-依赖方向:`:app → :core` + `:app → :audio-kit`;`:core` 不 import Android/Compose/Media3/Retrofit,
-`:audio-kit` 不依赖 core/Compose/Media3/Retrofit。
+依赖方向:`:app → :core` + `:app → 官方 AAR`;`:core` 不 import Android/Compose/Media3/Retrofit,
+官方 AAR 是独立发布的 SDK,不依赖本仓库任何模块。
 
-audio-kit 解码(平台 SDK):
+解码(官方 AAR,由 `script/update-audio-core-android.sh` 按 lock 安装):
 
 ```
-clients/android/audio-kit/native/
-├── cpp/                    CMakeLists.txt + orz_jni.c
-├── orzaudio/               OrzAudioCore lite 源码(Apache-2.0;13 格式回退)
-└── third_party/libopenmpt/ 0.8.0 头文件 + LICENSE
-clients/android/audio-kit/src/main/jniLibs/
-├── arm64-v8a/liborzaudio.so
-└── armeabi-v7a/liborzaudio.so
+clients/android/libs/audio-core-android-<ver>.aar
+├── classes.jar                     Kotlin: OrzAudioCore / AudioDecoder / PcmStream / WavFile
+├── jni/arm64-v8a/liborzaudio.so    JNI + 静态链接的解码器
+├── jni/armeabi-v7a/liborzaudio.so
+├── jni/x86_64/liborzaudio.so
+└── assets/orz/{metadata,licenses}
 ```
 
 测试:
@@ -132,12 +131,13 @@ cd clients/android
 ./gradlew assembleRelease bundleRelease   # 正式包 + AAB
 ```
 
-> `liborzaudio.so` 已提交在 `audio-kit/src/main/jniLibs/`,**普通构建不需要 NDK**。
-> 只有改了 `audio-kit/native/cpp/` 或升级 libopenmpt / OrzAudioCore 时才跑:
+> `liborzaudio.so` 来自官方 AAR(3 个 ABI 预编译),**普通构建不需要 NDK**。
+> 升级 SDK 只需改 `audio-core-sdk.lock.json` 后重跑 `./script/update-audio-core-android.sh`;
+> 只有自己要重编 JNI 时才跑:
 >
 > ```bash
 > sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
-> bash clients/android/audio-kit/scripts/build-android.sh
+> bash path/to/OrzAudioCore/script/build-android-aar.sh --abi arm64-v8a
 > ```
 
 真机:

@@ -122,9 +122,11 @@ jobs:
 
             ### 许可证(GPLv3)
             本客户端按 **GPL-3.0-or-later** 分发(`liborzaudio.so` 静态链接了 GPL 系
-            解码器)。对应源码就是上面的 `-source.tar.gz`(内含 native 重建脚本
-            `clients/android/audio-kit/scripts/build-android.sh`);第三方组件清单与
-            上游源码地址见压缩包里的 `clients/android/THIRD_PARTY_NOTICES.md`。
+            解码器)。对应源码就是上面的 `-source.tar.gz`,再加上
+            <https://github.com/OrzGeeker/OrzAudioCore> 中
+            `audio-core-sdk.lock.json` 锁定的 tag(AAR 重建脚本:
+            `SDK/Android/audio-core/src/main/cpp/` + `script/build-android-aar.sh`);
+            第三方组件清单见压缩包里的 `clients/android/THIRD_PARTY_NOTICES.md`。
 
             > applicationId `com.jokerhub.orzmusic.android` 与签名密钥自首次发布起不再变更,
             > 指纹见 `clients/android/signing-manifest.txt`。
