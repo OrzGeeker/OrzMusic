@@ -80,7 +80,7 @@ JNI 拿到 float PCM 后交给平台播放器。
 
 > 仓库里的 `.so` 已经是 `android-full` 构建(23 个格式,arm64 5.1MB / armv7 4.3MB),
 > 由上游 `OrzAudioCore-<ver>-android-full` 资产的静态库 + 本地 JNI 胶水链接而成:
-> `make sdk-android` 装资产 → `audio-kit/scripts/build-android.sh` 只编胶水。
+> `make sdk-android` 按 lock 下载官方 AAR 到 `clients/android/libs/`;应用直接消费该 AAR。
 >
 > 判断依据**只有运行时探测**:`OrzAudioCore.supportedFormats` 会拿
 > `orz_get_format_count()` / `orz_get_format_info()` 与生成的清单求交集,
@@ -88,15 +88,15 @@ JNI 拿到 float PCM 后交给平台播放器。
 
 ### 重新编译 native 库
 
-`.so` 已提交在 `audio-kit/src/main/jniLibs/`,**普通构建不需要 NDK**。
-只有改了 `audio-kit/native/cpp/` 或升级 libopenmpt/OrzAudioCore 时才需要:
+`.so` 来自官方 AAR(3 个 ABI 预编译),**普通构建不需要 NDK**。
+只有要自己重编 JNI 时才需要(正常升级 SDK 不需要):
 
 ```bash
 sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
-bash clients/android/audio-kit/scripts/build-android.sh          # 两个 ABI
+bash ../OrzAudioCore/script/build-android-aar.sh --abi arm64-v8a
 ```
 
-细节、版本约束、许可证见 [`audio-kit/native/README.md`](audio-kit/native/README.md)。
+细节、版本约束、许可证见 <https://github.com/OrzGeeker/OrzAudioCore> 的 `SDK/Android/README.md`。
 
 ## 许可证
 

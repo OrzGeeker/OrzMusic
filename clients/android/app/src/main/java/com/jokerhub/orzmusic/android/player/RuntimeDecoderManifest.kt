@@ -1,6 +1,6 @@
 package com.jokerhub.orzmusic.android.player
 
-import com.jokerhub.orzmusic.audiokit.OrzAudioCore
+import com.orzgeeker.audiocore.OrzAudioCore
 import com.jokerhub.orzmusic.core.playback.DecoderFormat
 import com.jokerhub.orzmusic.core.playback.DecoderManifest
 import com.jokerhub.orzmusic.core.playback.DecoderManifestSource

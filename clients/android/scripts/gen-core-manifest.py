@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 audio-kit/native/decoder-profile.json 生成 core/.../DecoderManifest.kt。
+"""从 core/decoder-profile.json 生成 core/.../DecoderManifest.kt。
 
 对齐 Web 端 `decoder-manifest.generated.js`:
 SDK 提供完整 manifest,客户端按自己编进来的 profile 取子集。
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent
-PROFILE = APP / "audio-kit/native/decoder-profile.json"
+PROFILE = APP / "core/decoder-profile.json"
 OUT = APP / "core/src/main/kotlin/com/jokerhub/orzmusic/core/playback/DecoderManifest.kt"
 
 HEADER = '''package com.jokerhub.orzmusic.core.playback

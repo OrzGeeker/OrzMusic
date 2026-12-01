@@ -22,6 +22,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLIENT="$(cd "$HERE/.." && pwd)"
+LOCK="$CLIENT/../../audio-core-sdk.lock.json"
 
 die(){ echo "!! $*" >&2; exit 1; }
 PASS=0; FAIL=0; WARN=0
@@ -199,18 +200,14 @@ fi
 
 # profile 里每个 decoder 都必须在声明里出现,否则就是"未声明的第三方组件"。
 if command -v python3 >/dev/null 2>&1; then
-  missing="$(python3 - "$CLIENT" <<'PY' 2>/dev/null
+  missing="$(python3 - "$CLIENT" "$LOCK" <<'PY' 2>/dev/null
 import json, sys, pathlib
 client = pathlib.Path(sys.argv[1])
-profile = json.loads((client / "audio-kit/native/decoder-profile.json").read_text(encoding="utf-8"))
-manifest = json.loads((client / "audio-kit/native/decoder-manifest.json").read_text(encoding="utf-8"))
+lock = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
 notices = (client / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8").lower()
-by_id = {f["id"]: f for f in manifest.get("formats", [])}
-decoders = []
-for fmt in profile.get("formats", []):
-    d = by_id.get(fmt["id"], {}).get("decoder")
-    if d and d not in decoders:
-        decoders.append(d)
+# Decoder set comes from the SDK lockfile now that the app consumes the
+# official AAR instead of vendoring decoder sources.
+decoders = [entry["id"] for entry in lock.get("profiles", {}).get("full", {}).get("decoders", [])]
 print(" ".join(d for d in decoders if d.lower() not in notices))
 PY
 )"
@@ -225,7 +222,7 @@ fi
 
 # GPLv3 §6 反锁定:不能用技术手段阻止安装修改版。
 hits="$(grep -rEl 'PlayIntegrity|playIntegrity|integrityManager|GET_SIGNATURES|apkContentsSigners|signingInfo' \
-  "$CLIENT/app/src" "$CLIENT/core/src" "$CLIENT/audio-kit/src" 2>/dev/null || true)"
+  "$CLIENT/app/src" "$CLIENT/core/src" 2>/dev/null || true)"
 if [ -z "$hits" ]; then
   ok "未发现签名校验 / Play Integrity(GPLv3 §6)"
 else

@@ -12,7 +12,7 @@
 - **客户端核心**:API 模型、Transport、播放队列、播放策略、缓存键。
 - **各端共享契约 + 语义 + 生成物**;UI / 音频输出 / HTTP 客户端 / 缓存位置各端实现。
 - **仓库按 `server/` + `clients/` + `sdk/` + `core/spec` 拆**,OrzAudioCore 仍是独立 SDK。
-- Android 当前:`:core`(纯 Kotlin)+ `:audio-kit`(平台解码 SDK)+ `:app`(UI/Media3)。
+- Android 当前:`:core`(纯 Kotlin)+ `:app`(UI/Media3)+ 官方 AAR `com.orzgeeker:audio-core-android`(平台解码 SDK)。
 
 ---
 
@@ -24,10 +24,10 @@
 |---|---|---|
 | `Resources/Public/audio/app.js` | UI 状态、`queue`/`queueIndex`/`activeList`、搜索、歌单 | `PlaybackQueue`(core)+ Compose 状态 |
 | `Resources/Public/audio/player.js` | `OrzAudioPlayer`:三种策略、WASM 初始化、播放/暂停/seek、Media Session、Wake Lock | `PlaybackPolicy`(core)+ `PlaybackController`(Media3) |
-| `Resources/Public/audio/orz-decoder-worker.js` | 加载 WASM、调 `orz_decoder_*`、渲染进 ring buffer | `OrzAudioCore`/`AudioDecoder`(audio-kit/JNI)+ `MediaCache` |
+| `Resources/Public/audio/orz-decoder-worker.js` | 加载 WASM、调 `orz_decoder_*`、渲染进 ring buffer | `OrzAudioCore`/`AudioDecoder`(官方 AAR)+ `MediaCache` |
 | `Resources/Public/audio/orz-audio-worklet.js` | 消费 ring buffer、重采样、输出 | `PcmStream`(ring buffer)+ `AudioTrack`(流式);当前实现仍是「整曲转 WAV 交给 Media3」 |
 | `Resources/Public/audio/decoder-manifest.generated.js` | 格式清单(id/label/group) | `DecoderManifest.kt`(生成) |
-| `Sources/OrzAudioKit/` | Swift 对 C ABI 的封装 + fallback | `audio-kit` + `OrzAudioCore`/`AudioDecoder` |
+| `Sources/OrzAudioKit/` | Swift 对 C ABI 的封装 + fallback | 官方 AAR + `OrzAudioCore`/`AudioDecoder` |
 | `Docs/orz-audio-core.md` | SDK 边界:只解码,不负责队列/HTTP/策略 | 同左 |
 
 > 关键点:Web 端的 `app.js` 拥有队列,`player.js` 不拥有;
@@ -77,7 +77,7 @@ serverDecode 的 URL。
 **硬约束**
 
 - `core` 不 import Android / Compose / Retrofit / Media3 / JNI。
-- `audio-kit`(平台 SDK)只做「解码 + WAV + 指纹」:不选策略、不拥队列、不拼 API URL、
+- 解码 SDK(官方 AAR)只做「解码 + WAV + 指纹」:不选策略、不拥队列、不拼 API URL、
   不决定缓存位置、不做 HTTP。
 - `app` 的播放适配只消费 SDK 的输出,不直接调 JNI。
 - `OrzAudioCore` 不做策略、队列、HTTP、缓存。SDK 文档已经这样定义。
@@ -167,7 +167,7 @@ Android:Media3;Apple:AVPlayer/AVAudioEngine;Web:`<audio>`/AudioWorklet。
 ### 3.5 `DecoderManifest`(生成)
 
 - 单一事实来源(正式):OrzAudioCore `decoder-manifest.json`(含每个格式的 `profiles`);
-- 当前 Android proto:`clients/android/audio-kit/native/decoder-profile.json`
+- 当前 Android proto:上游 `OrzAudioCore/decoder-manifest.json` + `SDK/Android` profile
   (`android-full`,23 个格式;资产由上游 Android job 产出,见
   `Docs/android-decoder-packaging.md`);
 - 生成器:`clients/android/scripts/gen-core-manifest.py`
@@ -207,7 +207,9 @@ SDK/Android/
 发布坐标:`com.orzgeeker:audio-core-android:<sdkVersion>`
 (当前 1.4.0;Android 绑定单独发版时用 `1.4.0-android.N`)。
 
-**当前 `clients/android/audio-kit` 已经具备正式 SDK 的核心形状**:
+**解码 SDK 已由上游 `OrzAudioCore` 的官方 AAR 提供**(`com.orzgeeker:audio-core-android`,
+由 `script/update-audio-core-android.sh` 按 lock 下载到 `clients/android/libs/`;应用通过
+`flatDir` 仓库直接依赖它,仓库内不再维护第二套 JNI 或 vendored 解码器源码):
 
 - ✅ AAR + sources + POM + checksums(`maven-publish` 已跑通)
 - ✅ JNI 流式 API:`createDecoder / renderF32 / seek / selectSubsong / destroy / probe`
@@ -221,7 +223,7 @@ SDK/Android/
 2. 把 `script/build-native-libs.sh` 扩成 Android 版,加 `package-sdk-android.sh` / CI;
 3. OrzMusic Android client 改为 Maven 坐标 + `audio-core-sdk.lock.json`。
 
-详见 [`audio-kit/README.md`](../audio-kit/README.md)。
+详见 <https://github.com/OrzGeeker/OrzAudioCore> 的 `SDK/Android/README.md`。
 
 ### 3.6 `CacheKey`(缓存 + 指纹)
 
@@ -253,8 +255,8 @@ clients/android/
 │   ├── player/                   PlaybackController(Media3)/MediaCache
 │   ├── ui/                       AppRoot / FormatCatalog / PlayerDock
 │   │                             QueueDrawer / ShortcutsDialog / screens
-│   └── (解码调用 :audio-kit)
-└── audio-kit/                   平台解码 SDK(AAR + JNI + native/)
+│   └── (解码调用 AAR)
+└── libs/audio-core-android-*.aar  官方解码 SDK(gitignored,由脚本安装)
     ├── src/main/jniLibs/         liborzaudio.so(arm64 + armv7)
     ├── native/                   OrzAudioCore 源码 + JNI + profile
     └── README.md                 发布 / 迁移到 OrzAudioCore 的说明
@@ -264,10 +266,10 @@ clients/android/
 
 ```
 :app → :core
-:app → :audio-kit → OrzAudioCore C ABI → libopenmpt
+:app → AAR(Kotlin+JNI) → OrzAudioCore C ABI → libopenmpt
 ```
 
-`:audio-kit` 可以发布成 `com.orzgeeker:audio-core-android:1.4.0`;
+应用消费的就是官方 `com.orzgeeker:audio-core-android`(版本见 `audio-core-sdk.lock.json`);
 之后 Android client 用 Maven 坐标 + `audio-core-sdk.lock.json` 锁定,不再用 project 依赖。
 
 `:core` 目前只依赖 `kotlinx.serialization-json`。它可以在下一步平移到
@@ -293,7 +295,7 @@ OrzMusic/
 │   ├── apple/                   ← SwiftUI(iOS/macOS)
 │   └── desktop/                 ← 可选
 ├── sdk/
-│   ├── audio-kit-android/       ← 当前 audio-kit(OrzAudioCore Kotlin/JNI)
+│   ├── audio-kit-android/       ← 上游 OrzAudioCore AAR(Kotlin/JNI)
 │   ├── audio-kit-swift/         ← Sources/OrzAudioKit
 │   └── audio-kit-web/           ← SDK/Web(@orzmusic/audio-core)
 ├── core/
@@ -317,13 +319,12 @@ OrzMusic/
 
 ### 迁移顺序
 
-1. **现在**:`clients/android` 里保持 `:core` + `:audio-kit` + `:app`;语义已在 core,
-   解码已在 audio-kit。
+1. **现在**:`clients/android` 里是 `:core` + `:app`,解码由官方 AAR 提供;语义已在 core。
 2. **第 1 步**:`Sources/App` → `server/`;`Resources/Public` + `Resources/Views` →
    `clients/web/`;`Sources/OrzAudioKit` → `sdk/audio-kit-swift/`;
    `SDK/Web` → `sdk/audio-kit-web/`。服务端和 Web 先独立可构建。
 3. **第 2 步**:`core/` → `core/kotlin`(KMP);
-   `audio-kit` → `sdk/audio-kit-android/`。Android 消费者改为依赖新坐标。
+   Android 已经直接依赖官方 AAR 坐标,不再需要搬目录。
 4. **第 3 步**:Apple 用 Swift 实现同一套 `OrzAudioPlayer` / `PlaybackQueue` /
    `PlaybackPolicy` 语义,依赖 `sdk/audio-kit-swift`;用 `core/spec` 做一致性验收。
 5. **第 4 步**:Web 保持 TS 实现,但 API/策略/队列语义和 `decoder-manifest` 与其他端对齐。
@@ -347,7 +348,7 @@ OrzMusic/
 | DTO 字段口径 | `core/model/Models.kt` | Android/Desktop;Apple 按同一 JSON |
 | 分页 `page`/`per` | [backend-api.md](backend-api.md) | 所有客户端 |
 | 播放策略表 | [backend-api.md](backend-api.md) / 本文 | 所有客户端 |
-| 解码器 manifest | `audio-kit/native/decoder-profile.json` → 各端生成 | Android/Apple/Web |
+| 解码器 manifest | 上游 `decoder-manifest.json` → 各端生成/复制 | Android/Apple/Web |
 | PCM 缓存指纹 | `orz_build_info()` / `CACHE_NAMESPACE` | Server + 所有客户端 |
 | 队列/policy 测试向量 | `core/src/test` | 各端 conformance |
 | 样例模块文件 | 后续放 `core/spec/fixtures` | 解码回归 |
@@ -360,7 +361,7 @@ OrzMusic/
 - **Android**:`decoder-profile.json` 的 `cacheNamespace` 写进 WAV 文件名。
 - **Apple/Desktop/Web**:同一规则;升级 SDK 后旧缓存自动失效。
 - 版本锁定:OrzAudioCore 1.4.0 / libopenmpt 0.8.0 / NDK 27(Android)。
-- 升级步骤:改 `decoder-profile.json` + `audio-kit/native/` 版本 → 重跑
+- 升级步骤:改 `audio-core-sdk.lock.json` → 重跑 `script/update-audio-core-android.sh` →
   `clients/android/scripts/gen-core-manifest.py` → 重编 `.so` → 旧缓存自然失效。
 
 ---
@@ -397,7 +398,7 @@ cd clients/android && ./gradlew :core:test
 python3 clients/android/scripts/gen-core-manifest.py --check
 
 # 平台 SDK + App 构建 + 截图
-./gradlew :audio-kit:assembleDebug :app:assembleDebug :app:testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest
 
 # 真机(MOD 原生解码)—— 设备脚本在 EasyAndroid 仓库
 EASYANDROID=/path/to/EasyAndroid

@@ -55,6 +55,11 @@ jobs:
           [ "$(stat -c%s "$jar")" -gt 10000000 ] || { echo "下载不完整:$jar" >&2; exit 1; }
           echo "已下载:$jar($(stat -c%s "$jar") 字节)"
 
+      # 官方 OrzAudioCore AAR（版本来自 audio-core-sdk.lock.json）；
+      # 应用不再在仓库内构建 JNI。
+      - name: 安装 OrzAudioCore AAR
+        run: ./script/update-audio-core-android.sh
+
       # 截图测试在 CI 上**只断言不出图**:出图是本地迭代用的,
       # 两种模式的开关在 app/build.gradle.kts 的 testOptions 里。
       - name: 单元测试 + 截图断言 + debug 包
@@ -69,12 +74,11 @@ jobs:
       - name: Android Lint(基线模式)
         run: cd clients/android && ./gradlew --no-daemon --console=plain --max-workers=2 :app:lintDebug
 
-      # 解码清单是生成物:上游 manifest + profile 变了却没重跑生成器,
+      # 解码清单是生成物:lockfile 里的 SDK 版本变了却没重跑生成器,
       # 这里就会红 —— 否则「格式白名单」会悄悄和 SDK 漂移。
+      # （AAR 自己的 Kotlin manifest 由 OrzAudioCore 的生成器负责。）
       - name: 生成物一致性
-        run: |
-          python3 clients/android/scripts/gen-core-manifest.py --check
-          python3 clients/android/audio-kit/scripts/gen-manifest.py --check
+        run: python3 clients/android/scripts/gen-core-manifest.py --check
 
       - name: 上传截图
         if: always()

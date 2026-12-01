@@ -31,8 +31,10 @@ const pinnedFiles = [
   'clients/apple/THIRD_PARTY_NOTICES.md',
   'clients/apple/docs/architecture.md',
   'clients/apple/Tests/OrzMusicNativeTests/NativeDecoderTests.swift',
-  'clients/android/audio-kit/build.gradle.kts',
-  'clients/android/audio-kit/native/decoder-profile.json',
+  // The Android app consumes the official AAR; the version lives in its
+  // gradle default and in the generated core manifest.
+  'clients/android/app/build.gradle.kts',
+  'clients/android/core/decoder-profile.json',
   'clients/android/core/src/main/kotlin/com/jokerhub/orzmusic/core/playback/DecoderManifest.kt',
   'Sources/OrzAudioKit/DecoderManifest.generated.swift',
 ];

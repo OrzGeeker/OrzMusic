@@ -1,0 +1,135 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "name": "OrzAudioCore",
+      "version": "1.5.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "openmpt",
+      "version": "0.8.0",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "xm,mod,it,s3m,mo3,mtm,fc13,fc14"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gme",
+      "version": "0.6.3",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "nsf,spc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sidplayfp",
+      "version": "3.0.2",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "sid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sc68",
+      "version": "embedded",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "sc68"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ym6",
+      "version": "1",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "ym"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "asap",
+      "version": "embedded",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "sap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ahx2play",
+      "version": "embedded",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "ahx,thx"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "midi",
+      "version": "1",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "mid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "v2m",
+      "version": "embedded",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "v2m"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "soundmon",
+      "version": "2",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "bp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "adplug",
+      "version": "2.4",
+      "properties": [
+        {
+          "name": "orz:formats",
+          "value": "rad,d00,hsc,amd"
+        }
+      ]
+    }
+  ]
+}

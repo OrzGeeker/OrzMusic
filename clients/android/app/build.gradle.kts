@@ -96,6 +96,10 @@ val copyLicenseAssets by tasks.registering(Copy::class) {
 
 tasks.named("preBuild") { dependsOn(copyLicenseAssets) }
 
+// Keep in sync with audio-core-sdk.lock.json; the update script downloads the
+// matching AAR into clients/android/libs/.
+val orzAudioCoreVersion = providers.gradleProperty("orzAudioCoreVersion").orElse("1.5.0").get()
+
 android {
     namespace = "com.jokerhub.orzmusic.android"
     // OrzMusic 是要上 Google Play 的正式应用;2026-08-31 起要求 target API 36。
@@ -210,8 +214,10 @@ dependencies {
     // 平台无关的核心层(模型 / API 契约 / 播放策略 / 队列 / 解码清单)
     implementation(project(":core"))
 
-    // 平台解码 SDK(OrzAudioCore JNI + WAV)
-    implementation(project(":audio-kit"))
+    // 官方 OrzAudioCore AAR（Kotlin + JNI + WAV）。版本由
+    // script/update-audio-core-android.sh 按 audio-core-sdk.lock.json 下载,
+    // 不再在仓库内维护第二套 JNI 包装。
+    implementation(group = "", name = "audio-core-android-$orzAudioCoreVersion", ext = "aar")
 
     // ── 网络 / JSON ──
     // OrzMusic 后端是 Vapor,返回 camelCase JSON;kotlinx.serialization 直接映射。
