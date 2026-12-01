@@ -2,7 +2,7 @@
 
 > **状态:当前阶段已在本机实测**（2026-11-24）：37 例 Swift Testing + 1 个手动 conformance、iOS/macOS 构建、
 > iOS 模拟器、OCR、品牌深色界面、队列/设置、AVPlayer 远程播放与原生流式解码。
-> 模块格式的原生解码**已接入** OrzAudioCore v1.5.0 apple-full（ABI 1.1，23 格式，D25）。
+> 模块格式的原生解码**已接入** OrzAudioCore v1.6.0 apple-full（ABI 1.1，23 格式，D25）。
 
 这一篇记录 `clients/apple` 的边界、与 `clients/android/` 的对齐方式、验证记录和路线图。
 目标仓库是 [`OrzGeeker/OrzMusic`](https://github.com/OrzGeeker/OrzMusic)。
@@ -44,7 +44,7 @@ OrzMusic（SwiftUI + URLSession + AVPlayer）
 | `core/playback/PlaybackQueue.kt` | `PlaybackQueue.swift` | Swift 用值类型；行为逐条对齐 |
 | `core/playback/PlaybackPolicy.kt` | `PlaybackPolicy.swift` | 策略选择在客户端核心，不在解码 SDK |
 | `core/playback/DecoderManifest.kt` | `DecoderManifest.swift` | 同一份 `decoder-profile.json` 格式集合 |
-| `audio-kit` + `OrzAudioCore` | `OrzMusicNative` + 1.5.0 apple-full | C ABI 封装 + 流式 PCM（AVAudioEngine） |
+| `audio-kit` + `OrzAudioCore` | `OrzMusicNative` + 1.6.0 apple-full | C ABI 封装 + 流式 PCM（AVAudioEngine） |
 | `data/OrzMusicApi.kt`（Retrofit） | `URLSessionTransport.swift` | 只做 HTTP + JSON |
 | `player/PlaybackController`（Media3） | `AVPlayerAudioPlayer.swift` | 只做播放/seek/报错，不拥有队列 |
 | Compose `AppRoot` / `AppViewModel` | `RootView` / `AppModel` | 视觉与交互按 iOS 习惯重做，不逐像素搬 |
@@ -62,7 +62,7 @@ OrzMusic（SwiftUI + URLSession + AVPlayer）
 | `wasmDecode` | 否 | `.unsupported(格式)`（引导网页播放器） |
 
 Apple 端 `RuntimeDecoderManifest` 现在直接读 `orz_get_format_count()` /
-`orz_get_format_info()`，报告 v1.5.0 full 的 23 个格式；`PlaybackPolicy` 与 UI
+`orz_get_format_info()`，报告 v1.6.0 full 的 23 个格式；`PlaybackPolicy` 与 UI
 不需要知道具体 decoder。清单仍是编译期描述，运行时才是「这台设备能解什么」。
 
 ### 2.2 队列语义
@@ -232,10 +232,10 @@ bundle_id=com.jokerhub.orzmusic.apple
 
 ### 7.1 已接入（D25 / D26）
 
-v1.5.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 三个静态 slice，
+v1.6.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS `arm64_x86_64` 通用 slice，
 `orz_get_format_count()` 在运行时报告 **23** 个格式，与 Android/Web/Server 的 full profile 一致。
 
-- 消费方式：`Package.swift` 的 `binaryTarget` 锁定 v1.5.0 + SHA-256
+- 消费方式：`Package.swift` 的 `binaryTarget` 锁定 v1.6.0 + SHA-256
   `d80343d5e496b54f8a7e643cd69fe25abbd247179a07e3bb53ba3453e1994fce`。
 - 平台适配：`OrzMusicNative` 封装 C ABI（create/render/seek/cancel/destroy）。
 - 播放：`NativePCMPlayer` 后台 2048 frames/chunk 解码 → 约 2 秒 ring buffer →
@@ -265,7 +265,7 @@ v1.5.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
    decoded 1,714,176 / rendered 764,416 / underruns 6 / maxBuffered 95,744 ≈ 2 秒；
    SC68 180 秒曲目 decoded 792,576 / rendered 705,599 / underruns 8 / seeks 0）；
    真机 underrun、后台切换、耳机线控仍需实测。
-2. **跨端 conformance（已落地）**：`scripts/conformance.sh` 拉取 upstream v1.5.0
+2. **跨端 conformance（已落地）**：`scripts/conformance.sh` 拉取 upstream v1.6.0
    的 23 格式 fixture 与 macOS arm64 报告，直接比对 Apple XCFramework 的 PCM
    float/int16 SHA-256、seek、lifecycle。22/22 fixture 通过；`thx` 在 pinned corpus
    无文件（upstream skipped）；SID 用 0.001 checkpoint 容差；MO3 的 seek 是 manifest
@@ -282,7 +282,7 @@ v1.5.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS arm64 
    1.5.0 已发布并锁定；`P4-5` 已完成：进度条按 `SEEK | FAST_FORWARD` 判定，
    子歌菜单已接入（无法快进的格式仍然隐藏定位控件）。
 6. **播放器生命周期（已落地，P4-6 前半）**：暂停静音 1.5s 后停 engine、EOS 释放 engine 与
-   audio session、解码 chunk 复用 scratch 缓冲区；后续等 SDK 1.5.0 的官方流式封装再收缩
+   audio session、解码 chunk 复用 scratch 缓冲区；现由 SDK 的官方流式封装（`PCMStream`）承担，本端已收缩
    `NativePCMPlayer` 的 ring/解码泵骨架。
 
 > 下沉边界与三端重复实现清单在同文件 `§下沉边界`；本目录不再单独维护第二份。

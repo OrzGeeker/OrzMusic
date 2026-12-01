@@ -1,8 +1,8 @@
 {
   "profile": "android-full",
-  "sdk": "OrzAudioCore 1.5.0",
+  "sdk": "OrzAudioCore 1.6.0",
   "libopenmpt": "0.8.0",
-  "cacheNamespace": "orzaudio-1.5.0-full-a107c62bbe34",
+  "cacheNamespace": "orzaudio-1.6.0-full-a107c62bbe34",
   "formats": [
     {
       "id": "xm",

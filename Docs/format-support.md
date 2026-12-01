@@ -8,7 +8,7 @@
 - **OrzMusic 应用层支持格式：27 种**，由 `Sources/OrzAudioKit/AudioFormat.swift` 决定。
 - **当前本地音乐库：5533 首**，来自 `/api/songs/formats` 的实时统计；这个数字随扫描源和数据库内容变化，不是固定能力上限。
 - **当前本地库中有曲目的格式：25 种**；`flac`、`m4a`、`aac` 已支持但当前库内数量为 0。
-- **OrzAudioCore SDK v1.5.0（ABI 1.1）是外置解码 SDK**，OrzMusic 不再直接编译内嵌 decoder 源码。
+- **OrzAudioCore SDK v1.6.0（ABI 1.1）是外置解码 SDK**，OrzMusic 不再直接编译内嵌 decoder 源码。
 - **SDK/Web manifest 目前包含 `thx`**，但 OrzMusic 后端 `AudioFormat` 尚未声明 `thx`，因此当前应用层扫描、上传、API 分类和播放策略不把 `thx` 视为已支持格式。
 
 ## 当前库内格式数量
@@ -60,18 +60,18 @@ OrzMusic 目前有三条播放路径：
 > 编进了对应 decoder，就下 `/raw` 自己解（native-first），不再请求服务端转 WAV。
 > 契约与打包方式见 [`android-decoder-packaging.md`](android-decoder-packaging.md)。
 
-> **定位能力**（OrzAudioCore 1.5.0 起）：`xm/mod/it/s3m/mo3/mtm/fc13/fc14`（openmpt）、
+> **定位能力**（OrzAudioCore 1.5.0 起，1.6.0 不变）：`xm/mod/it/s3m/mo3/mtm/fc13/fc14`（openmpt）、
 > `sc68`（物化 PCM 索引）、`sap`（ASAP_Seek）、`spc`（gme_seek）是原生 seek；
 > `nsf`、`ym`、`bp` 走 SDK 内部的「重建 + 渲染丢弃」快进，交互可用；
 > `sid`、`v2m`、`mid`、`ahx`、`thx`、`rad/d00/hsc/amd` 不快进（模拟太慢），客户端不显示进度条。
-> OrzMusic 已锁定 SDK 1.5.0，上述行为即当前口径。
+> OrzMusic 已锁定 SDK 1.6.0，上述行为即当前口径。
 
 > `AudioFormat.playStrategy` 中 `wav` 的默认值是 `serverDecode`，但 `AudioEngine.resolveStreamStrategy()` 会读取 WAV 头：PCM/IEEE float 会被优化为 `directFile`，ADPCM/GSM 等压缩 WAV 才走 `serverDecode`。
 
 ## SDK 与应用层边界
 
 ```
-OrzAudioCore SDK v1.5.0（外置 SDK，校验锁定）
+OrzAudioCore SDK v1.6.0（外置 SDK，校验锁定）
   ├── Native library（服务端）
   └── WASM bundle（浏览器）
               ↓

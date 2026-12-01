@@ -24,8 +24,8 @@ struct NativeDecoderTests {
         #expect(NativeDecoderSupport.supports(format: "XM"))
         #expect(NativeDecoderSupport.supports(format: "sc68"))
         #expect(NativeDecoderSupport.buildInfo.profile == "full")
-        #expect(NativeDecoderSupport.buildInfo.version == "1.5.0")
-        #expect(NativeDecoderSupport.buildInfo.cacheNamespace.contains("1.5.0"))
+        #expect(NativeDecoderSupport.buildInfo.version == "1.6.0")
+        #expect(NativeDecoderSupport.buildInfo.cacheNamespace.contains("1.6.0"))
     }
 
     @Test func `Decodes MIDI fixture to PCM`() throws {

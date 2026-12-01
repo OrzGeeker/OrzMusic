@@ -8,6 +8,8 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ### 变更
 
+- 解码核心升级到 **OrzAudioCore 1.6.0（ABI 1.1）**：`Package.swift` 锁新 checksum（`1817d745…`），
+  macOS slice 变成 `arm64_x86_64` 通用二进制，Intel Mac 可用。
 - 解码核心升级到 **OrzAudioCore 1.5.0（ABI 1.1）**：`Package.swift` 锁新 checksum，
   `conformance.sh` 的比对版本改为从 `Package.swift` 派生，不再手写两份。
 - raw 文件缓存键改为 `raw/<sha256|id>/<sdk fingerprint>.<format>`（内容哈希 + 指纹），

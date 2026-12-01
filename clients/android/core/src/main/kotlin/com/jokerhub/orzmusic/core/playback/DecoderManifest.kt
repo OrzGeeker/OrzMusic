@@ -3,7 +3,7 @@ package com.jokerhub.orzmusic.core.playback
 /**
  * **自动生成,不要手改。**
  *
- * 单一事实来源:`clients/android/audio-kit/native/decoder-profile.json`
+ * 单一事实来源:`clients/android/core/decoder-profile.json`
  * 生成器:`clients/android/scripts/gen-core-manifest.py`
  *
  * 与 Web 端 `decoder-manifest.generated.js` 同一层职责:
@@ -18,7 +18,7 @@ data class DecoderFormat(
 object DecoderManifest : DecoderManifestSource {
 
     const val PROFILE = "android-full"
-    const val SDK_VERSION = "OrzAudioCore 1.5.0"
+    const val SDK_VERSION = "OrzAudioCore 1.6.0"
     const val LIBOPENMPT_VERSION = "0.8.0"
 
     /**
@@ -26,7 +26,7 @@ object DecoderManifest : DecoderManifestSource {
      * 升级 OrzAudioCore / libopenmpt 后,旧 WAV 自动失效 ——
      * 与服务端把 `orz_build_info()` fingerprint 写进 PCM 缓存键是同一口径。
      */
-    const val CACHE_NAMESPACE = "orzaudio-1.5.0-full-a107c62bbe34"
+    const val CACHE_NAMESPACE = "orzaudio-1.6.0-full-a107c62bbe34"
 
     override val formats: List<DecoderFormat> = listOf(
         DecoderFormat("xm", "XM", "modules"),

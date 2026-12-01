@@ -98,7 +98,7 @@ tasks.named("preBuild") { dependsOn(copyLicenseAssets) }
 
 // Keep in sync with audio-core-sdk.lock.json; the update script downloads the
 // matching AAR into clients/android/libs/.
-val orzAudioCoreVersion = providers.gradleProperty("orzAudioCoreVersion").orElse("1.5.0").get()
+val orzAudioCoreVersion = providers.gradleProperty("orzAudioCoreVersion").orElse("1.6.0").get()
 
 android {
     namespace = "com.jokerhub.orzmusic.android"
