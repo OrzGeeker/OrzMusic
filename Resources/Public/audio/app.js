@@ -11,6 +11,8 @@ const ORZ_IMPORT_EXTENSIONS=new Set(ORZ_FORMATS.map(item=>item.id).filter(id=>id
 const ORZ_MAX_UPLOAD_BYTES=32*1024*1024;
 const ORZ_GROUPS=[['modules','模块音乐'],['retro','复古主机'],['synth','芯片与合成'],['standard','常规音频'],['other','其他格式']];
 const clamp=(value,min=0,max=1)=>Math.min(max,Math.max(min,Number(value)||0));
+// 进度条拖动：把指针位置换算成 0…1 的比例（时长/宽度为 0 时退回 0）。
+const seekFraction=(clientX,left,width)=>width>0?clamp((Number(clientX)-Number(left))/width):0;
 const formatClock=seconds=>{if(!Number.isFinite(Number(seconds))||Number(seconds)<0)return '0:00';const n=Math.floor(Number(seconds)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=String(n%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
 const formatDuration=seconds=>Number.isFinite(Number(seconds))&&Number(seconds)>0?formatClock(seconds):'—';
 // fetch has no upload progress events; XMLHttpRequest.upload.onprogress is the
@@ -38,7 +40,7 @@ const shortcutAction=(event,editable=isEditableTarget(event.target))=>{
 let player=null;
 function playerApp(){return{
     songs:[],page:1,perPage:50,hasMore:false,isLoading:false,totalResults:0,searchQuery:'',formatFilter:'',formatCounts:{},libraryTotal:0,
-    currentSong:null,selectedSong:null,queue:[],queueIndex:-1,isPlaying:false,isLoadingTrack:false,volume:.7,lastVolume:.7,progressPercent:0,currentTime:0,duration:0,seekPreview:null,
+    currentSong:null,selectedSong:null,queue:[],queueIndex:-1,isPlaying:false,isLoadingTrack:false,volume:.7,lastVolume:.7,progressPercent:0,currentTime:0,duration:0,seekPreview:null,seeking:false,seekTargetPercent:0,_seekPointerUp:null,
     sidebarOpen:false,playlistOpen:false,shortcutOpen:false,importOpen:false,adminEnabled:false,adminToken:'',importItems:[],importRunning:false,_importPromise:null,playlists:[],newPlaylistName:'',toasts:[],toastId:0,_playlistsLoaded:false,_playlistsRequest:null,
     locating:false,locatedSongId:null,visualizerOpen:true,visualizerMode:'holographic',_visualizer:null,_visualizerInited:false,
     _shortcuts:[{key:'Space',label:'播放 / 暂停'},{key:'← / →',label:'前后 5 秒'},{key:'Shift + ← / →',label:'前后 15 秒'},{key:'↑ / ↓',label:'调整音量'},{key:'M',label:'静音'},{key:'P / N',label:'上一首 / 下一首'},{key:'L',label:'定位当前曲目'},{key:'V',label:'展开 / 收起声场'},{key:'Shift + V',label:'切换声场类型'},{key:'⌘K 或 /',label:'搜索'},{key:'Q',label:'播放队列'},{key:'I',label:'导入本地目录'},{key:'? 或 H',label:'显示快捷键帮助'},{key:'Esc',label:'关闭面板 / 清空搜索'}],
@@ -51,7 +53,9 @@ function playerApp(){return{
         window.addEventListener('scroll',()=>this.onScroll(),{passive:true});
     },
     attachPlayerCallbacks(){
-        player.onTimeUpdate=(ct,dur)=>{this.currentTime=ct;this.duration=dur;this.isPlaying=player.isPlaying;this.progressPercent=dur>0?clamp(ct/dur)*100:0;if(dur>0&&this.currentSong&&!this.currentSong.duration)this.currentSong.duration=dur};
+        // 拖动进度条时 `currentTime/progressPercent` 由手指位置决定，这里只同步时长，
+        // 否则每帧 tick 都会把预览值弹回真实播放位置。
+        player.onTimeUpdate=(ct,dur)=>{this.duration=dur||this.duration;this.isPlaying=player.isPlaying;if(this.seeking)return;this.currentTime=ct;this.progressPercent=dur>0?clamp(ct/dur)*100:0;if(dur>0&&this.currentSong&&!this.currentSong.duration)this.currentSong.duration=dur};
         player.onEnded=()=>this.next(); player.onNext=()=>this.next(); player.onPrev=()=>this.prev();
         player.onPlaybackStateChange=value=>{this.isPlaying=value;this.isLoadingTrack=false;this._syncVisualizer()};
         player.onError=error=>{this.isLoadingTrack=false;this.notify(`无法播放：${error?.message||'未知错误'}`,'error')};
@@ -172,9 +176,60 @@ function playerApp(){return{
     prewarmSong(song){if(!player||song?.playStrategy!=='wasmDecode')return;const run=()=>{void player.prewarmWasm(song.fileFormat)};if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:750});else setTimeout(run,0)},
     async togglePlay(){if(player&&this.currentSong)this.isPlaying=await player.togglePlay()},
     prev(){if(this.canPrev)this.playSong(this.activeList[this.currentIndex-1])},next(){if(this.canNext)this.playSong(this.activeList[this.currentIndex+1])},
-    seek(event){if(!this.currentSong)return;const rect=event.currentTarget.getBoundingClientRect(),pct=clamp((event.clientX-rect.left)/rect.width);this.seekToPercent(pct)},
+    // 进度条：按下即进入“拖动预览”，移动只更新填充/时间/气泡，抬手才真正 seek。
+    // 对齐 Apple（Slider 的 scrubValue）与 Android（SeekBar 拖动中实时显示）。
+    seekPercentOf(event){const rect=event.currentTarget.getBoundingClientRect();return{x:clamp(event.clientX-rect.left,0,rect.width),pct:seekFraction(event.clientX,rect.left,rect.width)}},
     seekToPercent(pct){pct=clamp(pct);if(player?.seek(pct)){this.currentTime=pct*this.duration;this.progressPercent=pct*100;return true}return false},
-    previewSeek(event){if(!this.duration)return;const rect=event.currentTarget.getBoundingClientRect(),left=clamp(event.clientX-rect.left,0,rect.width);this.seekPreview={left,time:left/rect.width*this.duration}},
+    previewSeek(event){if(!this.duration)return;const{x,pct}=this.seekPercentOf(event);this.seekPreview={left:x,time:pct*this.duration}},
+    startSeek(event){
+        if(!this.currentSong||!this.duration)return;
+        this.seeking=true;
+        // 拖动到进度条外面也要能收到移动/抬手：优先 pointer capture，
+        // 不行就退回到 document 级 pointerup（Safari 旧版）。
+        try{event.currentTarget.setPointerCapture?.(event.pointerId)}catch(_){}
+        this._seekPointerUp=()=>this.finishSeek();
+        document.addEventListener('pointerup',this._seekPointerUp,{once:true});
+        document.addEventListener('pointercancel',this._seekPointerUp,{once:true});
+        this.applySeekPreview(event,true);
+    },
+    dragSeek(event){
+        if(!this.currentSong||!this.duration)return;
+        if(!this.seeking){this.previewSeek(event);return}
+        this.applySeekPreview(event,false);
+    },
+    applySeekPreview(event,force){
+        const{x,pct}=this.seekPercentOf(event);
+        this.seekTargetPercent=pct;
+        this.seekPreview={left:x,time:pct*this.duration};
+        // 第一下按下就跳到位；后续拖动同样跟手（`force` 只用于区分调用点的可读性）。
+        this.currentTime=pct*this.duration;
+        this.progressPercent=pct*100;
+        void force;
+    },
+    endSeek(){this.finishSeek()},
+    finishSeek(){
+        if(!this.seeking)return;
+        const pct=clamp(this.seekTargetPercent);
+        this.seeking=false;
+        this.seekPreview=null;
+        if(this._seekPointerUp){
+            document.removeEventListener('pointerup',this._seekPointerUp);
+            document.removeEventListener('pointercancel',this._seekPointerUp);
+            this._seekPointerUp=null;
+        }
+        this.seekToPercent(pct);
+    },
+    cancelSeek(){
+        if(!this.seeking)return;
+        this.seeking=false;
+        this.seekPreview=null;
+        if(this._seekPointerUp){
+            document.removeEventListener('pointerup',this._seekPointerUp);
+            document.removeEventListener('pointercancel',this._seekPointerUp);
+            this._seekPointerUp=null;
+        }
+    },
+    leaveSeek(){if(!this.seeking)this.seekPreview=null},
     setVolume(){this.volume=clamp(this.volume);if(this.volume>0)this.lastVolume=this.volume;player?.setVolume(this.volume)},
     adjustVolume(delta){this.volume=clamp(this.volume+delta);this.setVolume()},toggleMute(){if(this.volume>0){this.lastVolume=this.volume;this.volume=0}else this.volume=this.lastVolume||.7;this.setVolume()},
     seekRelative(seconds){if(!this.duration)return;this.seekToPercent((this.currentTime+seconds)/this.duration)},
@@ -193,6 +248,6 @@ function playerApp(){return{
     notify(message,type='success'){const id=++this.toastId;this.toasts.push({id,message,type});setTimeout(()=>this.dismissToast(id),3600)},dismissToast(id){this.toasts=this.toasts.filter(x=>x.id!==id)}
 }}
 
-globalThis.OrzUI={clamp,formatDuration,isEditableTarget,releaseShortcutFocus,shortcutAction,formats:ORZ_FORMATS};
+globalThis.OrzUI={clamp,formatDuration,isEditableTarget,releaseShortcutFocus,shortcutAction,seekFraction,formats:ORZ_FORMATS};
 globalThis.playerApp=playerApp;
 if(typeof module!=='undefined')module.exports=globalThis.OrzUI;

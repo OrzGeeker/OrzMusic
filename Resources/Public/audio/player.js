@@ -34,6 +34,7 @@ class OrzAudioPlayer {
         this._washProgressRAF = null;
         this._streamActive = false;
         this._streamGen = 0;
+        this._seekPending = null;
         this._playGen = 0;
         this._decoderWorker = null;
         this._workerPool = new Map();
@@ -326,6 +327,7 @@ class OrzAudioPlayer {
         this._setPlaying(false);
         this._usingWasm = false;
         this._audioBuffer = null;
+        this._seekPending = null;
     }
 
     /**
@@ -336,6 +338,9 @@ class OrzAudioPlayer {
         const target = position * this.duration;
         if (this._usingWasm) {
             if (this._decoderWorker) {
+                // 记住目标位置：解码线程确认前，进度条先停在这里，
+                // 否则 tick 会把进度弹回旧位置（拖动抬手后的“回弹”）。
+                this._seekPending = target;
                 this._decoderWorker.postMessage({ type: 'seek', generation: this._streamGen,
                     positionMs: Math.round(target * 1000) });
                 return true;
@@ -676,6 +681,7 @@ class OrzAudioPlayer {
                     this._markFirstFrame(playGen);
                     this._setPlaying(this.audioCtx.state === 'running');
                 } else if (message.type === 'seeked') {
+                    this._seekPending = null;
                     this.currentTime = message.positionMs / 1000;
                     this._workerTimeOffset = this.currentTime;
                     this._workerClockStart = this.audioCtx.currentTime;
@@ -714,8 +720,10 @@ class OrzAudioPlayer {
         this._workerTimeOffset = 0;
         const tick = () => {
             if (this._streamGen !== generation) return;
-            this.currentTime = Math.min(this._workerTimeOffset + this.audioCtx.currentTime - this._workerClockStart,
-                this.duration || Infinity);
+            this.currentTime = this._seekPending !== null
+                ? this._seekPending
+                : Math.min(this._workerTimeOffset + this.audioCtx.currentTime - this._workerClockStart,
+                    this.duration || Infinity);
             this.diagnostics.underruns = Atomics.load(control, 4);
             this._syncMediaSessionPosition();
             if (this.onTimeUpdate) this.onTimeUpdate(this.currentTime, this.duration);
