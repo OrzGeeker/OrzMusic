@@ -7,7 +7,7 @@
 
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
-| APP-01 | GPLv3 与 App Store 的冲突 | ⛔ | **决策 D-01** |
+| APP-01 | GPLv3 与 App Store 的冲突 | ⏳ 等三个上游回信 | LIC-01/02/03 |
 | APP-02 | Xcode 工程 + archive/export 管线 | ⬜ | APP-01 定路线后可并行 |
 | APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ⬜ | — |
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ⬜ | — |
@@ -30,9 +30,32 @@
 Apple 的 DRM 与使用限制被广泛认为与 GPLv3 不兼容。**Do not submit the full
 XCFramework to the App Store without a compliance plan.**
 
-**两条路线**
+### 进行中：向三个上游申请 GPL 例外（2026-12-02 起）
 
-### A. 换 builtin-lite（Apache-2.0）+ 服务端转码 —— 可以上架
+已经调研过"有没有宽松许可的平替库"，结论是 SID 没有、SAP 有、SC68 半有（详见下面「替代库调研」）。
+所以先走成本最低的一步：向三个版权持有人申请**仅限应用商店分发的书面额外许可**（GPLv3 §7）。
+
+| 请求 | 上游 | 联系人 | 状态 |
+|---|---|---|---|
+| LIC-01 | libsidplayfp 3.0.2 | Leandro Nini `drfiemost@users.sourceforge.net` | 📝 草稿就绪，待发 |
+| LIC-02 | asap 8.0.0 | Piotr Fusik（`pfusik/asap`） | 📝 草稿就绪，待发 |
+| LIC-03 | sc68 2.2.1（含本地改动） | Benjamin Gérard（`benjihan`） | 📝 草稿就绪，待发 |
+
+台账与邮件草稿：`Docs/compliance/license-exceptions.md`。**在回信之前不动架构**。
+
+### 替代库调研（"不砍格式"能不能靠换库实现）
+
+| 格式 | 结论 | 证据 |
+|---|---|---|
+| **SID**（48 首） | ❌ 没有可用的宽松许可平替 | `libsidplayfp` GPL-2.0 / `reSID` GPL / VICE GPL / **TinySID GPL-2+**（头注释：Christian Bauer SIDPlayer）/ `sidlite-sys` GPL-2.0 / `resid-rs` GPL。宽松许可的只有两个都不够用：`libsidplayfp/perfect6581`（MIT，但晶体管级、只模拟数字部分、比实时慢几个数量级）、`Breadbin466`（MIT，Rust 原创 6581R4AR 建模，但只有芯片没有播放器、非常新）。MAME 的 `mos6581.cpp` 头写 BSD-3，**实际调用 `residfp`（GPL）**，不干净 |
+| **SAP**（32 首） | ✅ 可以自己搭 | POKEY：`rlucencic/esp32xl` 的 `pokey.c`（**MIT**，2026 原创，按 Altirra 手册写）或 MAME `pokey.cpp`（**BSD-3**）；6502：MAME `m6502.cpp`（BSD-3）或自写；容器+初始化自写（~300-500 行）。工作量 1~2 周，风险低 |
+| **SC68**（120 首） | 🟡 芯片与 CPU 有 MIT 替代，**replay 层要重写** | `true-grue/ayumi`（**MIT**，AY-3-8910/YM2149）+ `kstenerud/Musashi`（**MIT**，68k）都够用；但 sc68 的 replay 引擎与 mini-OS 陷阱没有公开规范，只能读 GPL 源码理解再重写，4~8 周且冷门曲目易出差异 |
+
+结论：SID 是唯一的硬骨头。所以顺序是 **先要例外 → SAP 若被拒就自研 → SID/SC68 最后决定**。
+
+### 拿到结果后的两条路线
+
+#### A. 换 builtin-lite（Apache-2.0）+ 服务端转码 —— 可以上架
 
 - 依赖已经具备：
   - 服务端已有 WAV 转码 + 缓存（`Sources/App/Controllers/SongController.swift`，`audio/wav`）
@@ -42,7 +65,7 @@ XCFramework to the App Store without a compliance plan.**
 - 要做：`Package.swift` 换 lite 产物 + 重新生成 `DecoderManifest` + 去掉原生流路径（或按格式分流）
 - **前置验证**（建议先做）：拉 lite xcframework，跑一遍 23 个格式，量出哪些走服务端、首帧差多少
 
-### B. 不进 App Store
+#### B. 不进 App Store
 
 - macOS：Developer ID 签名 + **公证（notarytool）** + DMG 直发
 - iOS：Ad Hoc / TestFlight 内部。TestFlight 无 FairPlay DRM，GPL 风险显著低于正式上架，

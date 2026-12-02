@@ -1,0 +1,67 @@
+# GPL 例外请求（进行中）
+
+目标：让 `sidplayfp`（sid）、`asap`（sap）、`sc68`（sc68）三个 GPL 解码器可以随 iOS / macOS
+客户端二进制进 App Store，**不砍格式、不改架构**。
+
+思路：GPLv3 §7（GPLv2 对应 §4 之后）允许版权持有人**追加额外许可**。请求一份
+"仅限应用商店分发的书面额外许可"，不需要他们改仓库许可证，也不需要他们公开对第三方的承诺。
+
+## 请求台账
+
+| ID | 上游 | 版本 | 许可证 | 联系人 / 渠道 | 状态 | 发出日期 | 跟进 |
+|---|---|---|---|---|---|---|---|
+| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | Leandro Nini `drfiemost@users.sourceforge.net`（源码头注释里的地址）+ GitHub issue | 📝 草稿就绪，待发 | — | 2 周无回复 → 催一次；6 周仍无 → 关闭 |
+| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | Piotr Fusik（GitHub `pfusik/asap` issue / Discussions，或 asap.sourceforge.net 上的联系方式） | 📝 草稿就绪，待发 | — | 同上 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | Benjamin Gérard（`benjihan`）：SourceForge 项目 `sc68` 的工单/邮件，或 GitHub 镜像仓库 issue | 📝 草稿就绪，待发 | — | 同上 |
+
+状态取值：📝 待发 / 📤 已发 / 💬 有回复 / ✅ 获批 / ❌ 拒绝 / ⏳ 超时无回复。
+
+草稿（可直接复制发送）：
+
+- [`libsidplayfp.md`](license-exceptions/libsidplayfp.md)
+- [`asap.md`](license-exceptions/asap.md)
+- [`sc68.md`](license-exceptions/sc68.md)
+
+## 建议的许可条款文本（随信附上，供他们直接采用或改写）
+
+> **Additional permission under GNU GPL version 3 section 7**
+>
+> If you convey a binary of this Program as part of an application distributed
+> through the Apple App Store, Google Play, or the Microsoft Store, the
+> licensors of this Program grant you an additional permission to do so,
+> notwithstanding GPLv3 sections 6 and 11, provided that:
+>
+> (a) the complete corresponding source code of this Program — including any
+>     modifications you made — is made available under GPLv3 to every recipient
+>     of that binary;
+> (b) all copyright notices, license texts and attribution are preserved in the
+>     application and shown in an in-app "Licenses / 开源许可" screen;
+> (c) this permission is limited to distribution through the stores listed
+>     above. It does not permit relicensing this Program under any other terms,
+>     and it grants nothing for binaries distributed outside those stores.
+
+要点：
+
+- 只覆盖"商店分发的二进制"，不覆盖改名/relicense
+- 条件是我们继续履行 GPL（源码、声明、署名），不是豁免 GPL
+- 他们可以用邮件书面确认，不必动仓库里的 `COPYING`
+
+## 回复怎么处理
+
+| 结果 | 动作 |
+|---|---|
+| ✅ 书面同意 | 把许可原文存进 `Docs/compliance/license-exceptions/approvals/<project>.txt`；同步到 `Docs/licensing.md`、`clients/apple/THIRD_PARTY_NOTICES.md`、`clients/android/THIRD_PARTY_NOTICES.md` 的 GPL 小节；在 APP-01 里划掉对应格式的阻塞 |
+| ✅ 但要求特定措辞 | 按他们的措辞落盘，不要自己改写 |
+| ❌ 拒绝（坚持 GPLv3） | 该格式按 [APP-01](../apple.md#app-01-gplv3-与-app-store最大阻塞) 的路线 A 走服务端；先在台账里记原因与日期，避免以后重复问 |
+| ⏳ 超时 | 记为"无回复"，按拒绝处理；后续如果有版本升级可以再问一次 |
+| 💬 反问细节 | 回信要能立刻给：链接、版本、链接方式（静态）、补丁 diff、分发渠道、我们的许可证 |
+
+## 三个结果组合下客户端的样子
+
+| 结果 | 客户端原生 | 走服务端 |
+|---|---|---|
+| 3 个全批准 | 23 个格式 | 无 |
+| 只批 sid | 23 − sap/sc68 | sap、sc68 |
+| 全拒绝 | 20 个格式 | sid、sap、sc68（或按 [替代库调研](../compliance/apple.md) 换 SAP） |
+
+**在等回复期间不要动架构**：`store` profile 的方案已经写清楚，随时可以启动，不必提前付代价。
