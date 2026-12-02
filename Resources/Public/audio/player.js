@@ -148,7 +148,7 @@ class OrzAudioPlayer {
         if (this._workerPool.has(bundle)) return Promise.resolve(true);
         if (this._workerWarmups.has(bundle)) return this._workerWarmups.get(bundle);
         const promise = new Promise(resolve => {
-            const worker = new Worker('/audio/orz-decoder-worker.js?v=20260726-worker-reuse-v1');
+            const worker = new Worker('/audio/orz-decoder-worker.js?v=20261202-worker-seek-bigint-v1');
             worker._orzBundle = bundle;
             const timeout = setTimeout(() => {
                 worker.terminate();
@@ -743,7 +743,7 @@ class OrzAudioPlayer {
             this._workerPool.delete(bundle);
             return pooled;
         }
-        const worker = new Worker('/audio/orz-decoder-worker.js?v=20260726-worker-reuse-v1');
+        const worker = new Worker('/audio/orz-decoder-worker.js?v=20261202-worker-seek-bigint-v1');
         worker._orzBundle = bundle;
         return worker;
     }
