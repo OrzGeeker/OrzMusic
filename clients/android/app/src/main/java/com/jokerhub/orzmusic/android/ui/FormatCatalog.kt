@@ -23,7 +23,10 @@ data class FormatGroup(
     val id: String,
     val label: String,
     val items: List<FormatMeta>
-)
+) {
+    /** 组内曲目数：侧栏分组标题与窄屏 chip 都显示它。 */
+    val count: Int get() = items.sumOf { it.count }
+}
 
 object FormatCatalog {
 

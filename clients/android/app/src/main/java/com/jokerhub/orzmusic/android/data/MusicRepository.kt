@@ -39,11 +39,11 @@ class MusicRepository(initialBaseUrl: String) : OrzMusicTransport {
     override suspend fun health(): Health = api.health()
     override suspend fun formats(): FormatSummary = api.formats()
 
-    override suspend fun songs(page: Int, per: Int, format: String?): Page<Song> =
-        api.songs(page = page, per = per, format = format)
+    override suspend fun songs(page: Int, per: Int, format: String?, group: String?): Page<Song> =
+        api.songs(page = page, per = per, format = format, group = group)
 
-    override suspend fun search(query: String, format: String?): List<Song> =
-        api.search(query = query, format = format)
+    override suspend fun search(query: String, format: String?, group: String?): List<Song> =
+        api.search(query = query, format = format, group = group)
 
     override suspend fun songLocation(songId: String, per: Int): SongLocation =
         api.songLocation(songId = songId, per = per)

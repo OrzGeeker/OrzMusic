@@ -30,9 +30,18 @@ interface OrzMusicTransport {
     suspend fun health(): Health
     suspend fun formats(): FormatSummary
 
-    suspend fun songs(page: Int, per: Int = 50, format: String? = null): Page<Song>
+    /**
+     * [format] 与 [group] 二选一：`format` 更具体，服务端也以它为准。
+     * 客户端的取值规则见 `core/browse/BrowseFilter`（永远只发一个）。
+     */
+    suspend fun songs(
+        page: Int,
+        per: Int = 50,
+        format: String? = null,
+        group: String? = null,
+    ): Page<Song>
 
-    suspend fun search(query: String, format: String? = null): List<Song>
+    suspend fun search(query: String, format: String? = null, group: String? = null): List<Song>
 
     suspend fun artists(page: Int = 1, per: Int = 100): Page<Artist>
 

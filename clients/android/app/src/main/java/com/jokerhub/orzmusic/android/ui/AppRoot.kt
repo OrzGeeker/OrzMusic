@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -252,6 +253,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         vm.selectTab(Tab.Library)
                         vm.selectFormat(format)
                     },
+                    onGroup = { group ->
+                        vm.selectTab(Tab.Library)
+                        vm.selectGroup(group)
+                    },
                     onShortcuts = vm::toggleShortcuts,
                     initialFocus = initialFocus
                 )
@@ -408,6 +413,7 @@ private fun Sidebar(
     state: UiState,
     onTab: (Tab) -> Unit,
     onFormat: (String?) -> Unit,
+    onGroup: (String?) -> Unit,
     onShortcuts: () -> Unit,
     initialFocus: FocusRequester
 ) {
@@ -444,8 +450,12 @@ private fun Sidebar(
         item {
             NavItem(
                 label = "全部曲目",
-                selected = state.tab == Tab.Library && state.selectedFormat == null,
-                onClick = { onFormat(null) },
+                selected = state.tab == Tab.Library &&
+                    state.selectedFormat == null && state.selectedGroup == null,
+                onClick = {
+                    onFormat(null)
+                    onGroup(null)
+                },
                 modifier = Modifier.focusRequester(initialFocus),
                 trailing = state.stats?.totalSongs?.toString()
             )
@@ -463,13 +473,15 @@ private fun Sidebar(
         }
         groups.forEach { group ->
             item(key = "g-${group.id}") {
-                Text(
-                    text = group.label.uppercase(),
-                    modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 3.dp),
-                    color = OrzColors.MutedDim,
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                // 分组标题本身就是筛选项（模块音乐 / 复古主机 / 芯片与合成）。
+                // 以前它只是 Text 标签，用户点了没反应 —— 与 Apple 端同一个坑。
+                GroupNavItem(
+                    label = group.label,
+                    count = group.count,
+                    selected = state.tab == Tab.Library &&
+                        state.selectedGroup == group.id && state.selectedFormat == null,
+                    accent = FormatCatalog.groupColor(group.id),
+                    onClick = { onGroup(group.id) }
                 )
             }
             items(group.items, key = { "f-${it.id}" }) { meta ->
@@ -947,6 +959,7 @@ private fun ContentArea(state: UiState, vm: AppViewModel, wide: Boolean) {
             songs = state.visibleSongs,
             formats = state.formats,
             selectedFormat = state.selectedFormat,
+            selectedGroup = state.selectedGroup,
             totalSongs = state.songTotal.takeIf { it > 0 } ?: state.stats?.totalSongs ?: 0,
             totalArtists = state.stats?.totalArtists ?: 0,
             loading = state.loading,
@@ -956,6 +969,7 @@ private fun ContentArea(state: UiState, vm: AppViewModel, wide: Boolean) {
             isPlaying = state.isPlaying,
             locatedSongId = state.locatedSongId,
             onFormat = vm::selectFormat,
+            onGroup = vm::selectGroup,
             onSong = vm::play,
             onLoadMore = vm::loadMoreSongs,
             onClearSearch = vm::clearSearch,
@@ -1070,5 +1084,60 @@ private fun ContentArea(state: UiState, vm: AppViewModel, wide: Boolean) {
             onShortcuts = vm::toggleShortcuts,
             modifier = Modifier.fillMaxSize()
         )
+    }
+}
+
+/**
+ * 侧栏的分组标题行：可点、带曲目数与选中态。
+ *
+ * 以前这是纯 `Text` 标签，点了没反应 —— 与 Apple 端同一个坑（2026-12-02）。
+ * 视觉上比格式行更轻（小号大写 + 分组色），但点击目标一样大。
+ */
+@Composable
+private fun GroupNavItem(
+    label: String,
+    count: Int,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    val rowFocus = remember { FocusRequester() }
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .tapGesture(onClick)
+            .focusOnHover(rowFocus),
+        colors = orzCardColors(),
+        scale = orzCardScale(),
+        border = orzCardBorder(RoundedCornerShape(8.dp))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
+                    RoundedCornerShape(8.dp)
+                )
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                color = if (selected) accent else OrzColors.MutedDim,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = count.toString(),
+                color = if (selected) accent else OrzColors.MutedDim,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }

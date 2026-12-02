@@ -9,12 +9,12 @@
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
     <style>[x-cloak]{display:none!important}</style>
-    <link rel="stylesheet" href="/audio/app.css?v=20261202-legal-v1">
+    <link rel="stylesheet" href="/audio/app.css?v=20261203-groupfilter-v1">
     <script>window.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED = #(playbackDiagnosticsEnabled);</script>
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
     <script defer src="/audio/visualizer.js?v=20260723b"></script>
-    <script defer src="/audio/app.js?v=20261202-seek-drag-v1"></script>
+    <script defer src="/audio/app.js?v=20261203-groupfilter-v1"></script>
     <script defer src="/vendor/alpinejs/alpine-3.15.12.min.js"></script>
 </head>
 <body x-data="playerApp()" @keydown.window="handleShortcut($event)"
@@ -35,7 +35,16 @@
                 </button>
                 <template x-for="group in formatGroups" :key="group.id">
                     <section class="format-group" x-show="group.items.length">
-                        <h2 x-text="group.label"></h2>
+                        <!-- 分组标题本身就是筛选项：点它按整组过滤（?group=），
+                             以前只是 <h2> 文本，点了没反应。 -->
+                        <button type="button" class="format-group-head"
+                                :class="{'active': groupFilter===group.id && !formatFilter}"
+                                @click="selectGroup(group.id)"
+                                :aria-pressed="groupFilter===group.id && !formatFilter"
+                                :aria-label="`${group.label}分类，${group.count} 首`">
+                            <span x-text="group.label"></span>
+                            <strong x-text="group.count"></strong>
+                        </button>
                         <template x-for="item in group.items" :key="item.id">
                             <button class="format-link" :class="{'active': formatFilter===item.id}" @click="selectFormat(item.id)">
                                 <span class="format-dot" :style="`--dot:${item.color}`"></span>

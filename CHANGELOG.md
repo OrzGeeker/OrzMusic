@@ -8,6 +8,10 @@
 ## [0.1.3] — 2026-12-02
 
 ### 新增
+- **Web 侧栏支持按分类筛选**：分组标题（模块音乐 / 复古主机 / 芯片与合成 / 常规音频）
+  从 `<h2>` 文本变成按钮，点它发 `?group=…`、再点取消；与 `?format=` 互斥
+  （格式优先），顶栏标题同步。新增 `Tests/Browser/group-filter.test.mjs` 8 例，
+  钉住"点击到底发了什么请求"。
 - **按分类筛选**：`GET /api/songs` 与 `/api/songs/search` 支持 `group=modules|retro|synth|standard`，
   服务端把分组展开成格式集合做 `IN` 查询（`Sources/App/Services/SongGroupFilter.swift`）。
   `format` 比 `group` 具体，两个都给时以 `format` 为准；未知分组返回 400，不静默忽略。

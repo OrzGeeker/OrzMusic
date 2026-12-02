@@ -59,6 +59,9 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 | `format` | `xm`、`mod`、`mp3` … | 单个格式,**比 `group` 具体**;两个都给时以它为准 |
 | `group` | `modules` / `retro` / `synth` / `standard` | 浏览分组,展开成一组格式做 `IN` 查询 |
 
+三端行为一致：格式与分组二选一、格式优先，客户端永远只发一个
+（Apple `OrzMusicCore/BrowseFilter`、Android `core/browse/BrowseFilter`、Web `selectGroup`）。
+
 分组定义在 `Sources/App/Services/SongGroupFilter.swift`,必须与
 `decoder-manifest.json` 的 `group` 字段一致(`SongGroupFilterTests` 会拿生成的
 `decoder-manifest.generated.js` 校验)。未知 `group` 返回 **400**
