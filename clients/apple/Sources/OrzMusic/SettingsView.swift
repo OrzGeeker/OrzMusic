@@ -122,11 +122,16 @@ struct SettingsView: View {
                     .multilineTextAlignment(.trailing)
             }
             LabeledContent("容器音频", value: "AVPlayer")
-            LabeledContent("模块音频", value: "OrzAudioCore 1.4.0 full")
+            LabeledContent("模块音频", value: "OrzAudioCore 1.6.0 full")
+            Toggle("声场动画", isOn: Binding(
+                get: { model.visualizerEnabled },
+                set: { model.visualizerEnabled = $0 }
+            ))
+            .tint(OrzTheme.accent)
         } header: {
             Text("播放与解码")
         } footer: {
-            Text("directFile / serverDecode 直接交给 AVPlayer；模块/芯片格式由 OrzAudioCore 流式解码为 PCM，经 AVAudioEngine 输出。首次播放只需等首块解码。")
+            Text("directFile / serverDecode 直接交给 AVPlayer；模块/芯片格式由 OrzAudioCore 流式解码为 PCM，经 AVAudioEngine 输出。首次播放只需等首块解码。声场从播放管线取 PCM 算 FFT，关闭后不装音频 tap。")
         }
     }
 
@@ -138,8 +143,8 @@ struct SettingsView: View {
             if let stats = model.stats {
                 LabeledContent("艺术家", value: "\(stats.totalArtists)")
             }
-            Link(destination: URL(string: "https://github.com/OrzGeeker/OrzAudioCore/tree/v1.4.0")!) {
-                Label("OrzAudioCore 1.4.0（GPL-3.0-or-later）", systemImage: "arrow.up.right.square")
+            Link(destination: URL(string: "https://github.com/OrzGeeker/OrzAudioCore/tree/v1.6.0")!) {
+                Label("OrzAudioCore 1.6.0（GPL-3.0-or-later）", systemImage: "arrow.up.right.square")
             }
             Link(destination: URL(string: "https://github.com/OrzGeeker/OrzMusic")!) {
                 Label("OrzMusic 上游仓库", systemImage: "arrow.up.right.square")

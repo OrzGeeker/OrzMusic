@@ -18,7 +18,10 @@ struct NowPlayingView: View {
                 if let song = model.queue.current {
                     if wide {
                         HStack(alignment: .center, spacing: 44) {
-                            artwork(song, side: artworkSide(proxy: proxy, wide: true))
+                            VStack(spacing: 14) {
+                                artwork(song, side: artworkSide(proxy: proxy, wide: true))
+                                spectrum(wide: true, side: artworkSide(proxy: proxy, wide: true))
+                            }
                             VStack(spacing: 8) {
                                 HStack {
                                     Eyebrow(text: "正在播放")
@@ -37,7 +40,10 @@ struct NowPlayingView: View {
                                 Spacer()
                                 closeButton
                             }
-                            artwork(song, side: artworkSide(proxy: proxy, wide: false))
+                            VStack(spacing: 10) {
+                                artwork(song, side: artworkSide(proxy: proxy, wide: false))
+                                spectrum(wide: false, side: artworkSide(proxy: proxy, wide: false))
+                            }
                             controls(song)
                         }
                         .padding(.horizontal, 24)
@@ -106,6 +112,19 @@ struct NowPlayingView: View {
             return min(proxy.size.height - 110, 420)
         }
         return min(proxy.size.width - 72, proxy.size.height * 0.42, 340)
+    }
+
+    /// 封面正下方的镜像声场，和 Android `NowPlayingCover` 的柱状条同一位置。
+    @ViewBuilder
+    private func spectrum(wide: Bool, side: CGFloat) -> some View {
+        if model.visualizerEnabled {
+            SpectrumBars(
+                levels: model.spectrum.levels,
+                active: model.isPlaying,
+                maxBars: wide ? 24 : 16
+            )
+            .frame(width: side * 0.9, height: wide ? 56 : 34)
+        }
     }
 
     private func artwork(_ song: Song, side: CGFloat) -> some View {

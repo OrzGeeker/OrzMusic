@@ -24,6 +24,19 @@ public final class NativePCMPlayer: OrzAudioPlayer {
     public var onEnded: (() -> Void)?
     public var onError: ((String) -> Void)?
 
+    /// 声场数据（0…1 的 48 根柱子）。在主线程回调；没装 tap 时不会触发。
+    public var onSpectrum: (([Float]) -> Void)? {
+        didSet { syncSpectrumTap() }
+    }
+
+    private let spectrumAnalyzer = SpectrumAnalyzer()
+    private let spectrumQueue = DispatchQueue(label: "cn.jokerhub.orzmusic.spectrum", qos: .utility)
+    private var spectrumTapInstalled = false
+    private var lastSpectrumPublish: CFAbsoluteTime = 0
+    private var spectrumMono: [Float] = []
+    /// 反交织用的暂存区：只在音频线程上读写，避免实时回调里分配。
+    private var scratch: [Float] = []
+
     private let stateLock = UnfairLock()
     private var stream: PCMStream?
     private var engine: AVAudioEngine?
@@ -188,12 +201,16 @@ public final class NativePCMPlayer: OrzAudioPlayer {
 
     private func setUpEngine(stream: PCMStream) throws {
         let channels = AVAudioChannelCount(stream.info.channels)
+        // `AVAudioSourceNode` 只接受非交织 Float32：交织格式在 connect 时直接抛
+        // ObjC 异常（不是 Swift error），会 abort 整个 App。
         guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32,
                                          sampleRate: Double(stream.info.sampleRate),
                                          channels: channels,
-                                         interleaved: true) else {
+                                         interleaved: false) else {
             throw NativeDecodeError.invalidData
         }
+        let maxFrames = 4096
+        scratch = [Float](repeating: 0, count: maxFrames * Int(channels))
 
         let engine = AVAudioEngine()
         let source = AVAudioSourceNode(format: format) { [weak self] isSilence, _, frameCount, audioBufferList -> OSStatus in
@@ -217,31 +234,50 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         self.engine = engine
         self.sourceNode = source
         self.stream = stream
+        syncSpectrumTap()
     }
 
-    /// 实时回调：直接读进 interleaved 输出缓冲，拿不到数据就输出静音。
+    /// 实时回调：读一块交织 PCM，再分发到各声道缓冲；拿不到数据就输出静音。
     private func render(isSilence: UnsafeMutablePointer<ObjCBool>,
                         frameCount: AVAudioFrameCount,
                         audioBufferList: UnsafeMutablePointer<AudioBufferList>) -> OSStatus {
         let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
-        guard let buffer = buffers.first, let raw = buffer.mData else {
-            isSilence.pointee = ObjCBool(true)
-            return noErr
-        }
+        let channelCount = max(1, buffers.count)
+        let frameTotal = Int(frameCount)
+
         let paused = stateLock.withLock { self.paused }
         guard !paused, let stream else {
-            memset(raw, 0, Int(frameCount) * Int(buffer.mNumberChannels) * MemoryLayout<Float>.size)
+            for buffer in buffers {
+                if let raw = buffer.mData {
+                    memset(raw, 0, Int(buffer.mDataByteSize))
+                }
+            }
             isSilence.pointee = ObjCBool(true)
             return noErr
         }
 
-        let read = stream.read(into: raw.assumingMemoryBound(to: Float.self), frames: Int(frameCount))
-        if read < Int(frameCount) {
-            // Zero the tail so we never leak the previous block.
-            let channels = Int(buffer.mNumberChannels)
-            memset(raw.advanced(by: read * channels * MemoryLayout<Float>.size), 0,
-                   (Int(frameCount) - read) * channels * MemoryLayout<Float>.size)
+        if scratch.count < frameTotal * channelCount {
+            scratch = [Float](repeating: 0, count: frameTotal * channelCount)
         }
+        let read = scratch.withUnsafeMutableBufferPointer { target -> Int in
+            guard let base = target.baseAddress else { return 0 }
+            return stream.read(into: base, frames: frameTotal)
+        }
+
+        for (channel, buffer) in buffers.enumerated() {
+            guard let raw = buffer.mData else { continue }
+            let destination = raw.assumingMemoryBound(to: Float.self)
+            if read > 0 {
+                for frame in 0..<read {
+                    destination[frame] = scratch[frame * channelCount + min(channel, channelCount - 1)]
+                }
+            }
+            if read < frameTotal {
+                memset(raw.advanced(by: read * MemoryLayout<Float>.size), 0,
+                       (frameTotal - read) * MemoryLayout<Float>.size)
+            }
+        }
+
         isSilence.pointee = ObjCBool(read == 0)
         if read == 0, stream.isEnded, stream.bufferedFrames == 0 {
             finishOnce()
@@ -268,6 +304,7 @@ public final class NativePCMPlayer: OrzAudioPlayer {
     }
 
     private func releaseEngine() {
+        removeSpectrumTap()
         engine?.stop()
         if let sourceNode, let engine {
             engine.detach(sourceNode)
@@ -292,6 +329,80 @@ public final class NativePCMPlayer: OrzAudioPlayer {
             currentSubsong = 0
         }
         if notify { onPlayingChanged?(false) }
+    }
+}
+
+extension NativePCMPlayer {
+    /// 在 mixer 上装/卸 tap；`AVAudioEngine.installTap` 走主线程，重复调用是安全的。
+    fileprivate func syncSpectrumTap() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.syncSpectrumTap() }
+            return
+        }
+        guard onSpectrum != nil else { return removeSpectrumTap() }
+        installSpectrumTapIfNeeded()
+    }
+
+    fileprivate func installSpectrumTapIfNeeded() {
+        guard !spectrumTapInstalled, let engine else { return }
+        // 回调里要用的闭包在主线程取好，音频线程只管转发，避免跨线程读 `onSpectrum`。
+        let handler = onSpectrum
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: 2048, format: nil) { [weak self] buffer, _ in
+            self?.handleSpectrumTap(buffer, handler: handler)
+        }
+        spectrumTapInstalled = true
+        spectrumAnalyzer.reset()
+    }
+
+    fileprivate func removeSpectrumTap() {
+        guard spectrumTapInstalled, let engine else { return }
+        engine.mainMixerNode.removeTap(onBus: 0)
+        spectrumTapInstalled = false
+        spectrumAnalyzer.reset()
+    }
+
+    /// 音频线程只做拷贝，FFT 在串行队列里跑，30 Hz 上限。
+    private func handleSpectrumTap(_ buffer: AVAudioPCMBuffer, handler: (([Float]) -> Void)?) {
+        guard let channels = buffer.floatChannelData else { return }
+        let frames = Int(buffer.frameLength)
+        let channelCount = Int(buffer.format.channelCount)
+        guard frames > 0, channelCount > 0 else { return }
+
+        if spectrumMono.count < frames {
+            spectrumMono = [Float](repeating: 0, count: frames)
+        }
+        var monoSamples = spectrumMono
+        let rate = buffer.format.sampleRate
+        let isInterleaved = buffer.format.isInterleaved
+
+        spectrumQueue.async { [analyzer = spectrumAnalyzer] in
+            monoSamples.withUnsafeMutableBufferPointer { mono in
+                guard let base = mono.baseAddress else { return }
+                if isInterleaved {
+                    let interleaved = channels[0]
+                    for frame in 0..<frames {
+                        var sum: Float = 0
+                        for channel in 0..<channelCount {
+                            sum += interleaved[frame * channelCount + channel]
+                        }
+                        base[frame] = sum / Float(channelCount)
+                    }
+                } else {
+                    for frame in 0..<frames {
+                        var sum: Float = 0
+                        for channel in 0..<channelCount {
+                            sum += channels[channel][frame]
+                        }
+                        base[frame] = sum / Float(channelCount)
+                    }
+                }
+                let levels = analyzer.levels(mono: base, count: frames, sampleRate: rate)
+                let now = CFAbsoluteTimeGetCurrent()
+                guard now - self.lastSpectrumPublish >= 1.0 / 30.0 else { return }
+                self.lastSpectrumPublish = now
+                DispatchQueue.main.async { handler?(levels) }
+            }
+        }
     }
 }
 

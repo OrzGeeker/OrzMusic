@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var queueOpen = false
+    @State private var visualizerOpen = AppSettings.visualizerEnabled
     @State private var settingsOpen = false
     @State private var showNowPlaying = false
 
@@ -26,9 +27,12 @@ struct RootView: View {
         .task {
             await model.bootstrap()
             applyAutomationArguments()
-            if ProcessInfo.processInfo.arguments.contains("-OrzOpenNowPlaying"),
-               model.queue.current != nil {
-                showNowPlaying = true
+            if ProcessInfo.processInfo.arguments.contains("-OrzOpenNowPlaying") {
+                // 自动化起播是异步的（换筛选 / 下载 raw），等队列就位再打开。
+                for _ in 0..<40 where model.queue.current == nil {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                showNowPlaying = model.queue.current != nil
             }
         }
         .sheet(isPresented: $queueOpen) {
@@ -73,6 +77,7 @@ struct RootView: View {
                     onOpenQueue: { queueOpen = true },
                     onOpenSettings: { settingsOpen = true }
                 )
+                VisualizerSection(compact: false, open: $visualizerOpen)
                 PlayerDock(
                     wide: true,
                     onOpenQueue: { queueOpen = true },
@@ -92,6 +97,7 @@ struct RootView: View {
                 onOpenQueue: { queueOpen = true },
                 onOpenSettings: { settingsOpen = true }
             )
+            VisualizerSection(compact: true, open: $visualizerOpen)
             PlayerDock(
                 wide: false,
                 onOpenQueue: { queueOpen = true },
@@ -122,6 +128,34 @@ struct RootView: View {
 
     private var isUnsupportedNotice: Bool {
         (model.noticeText ?? "").contains("网页播放器")
+    }
+}
+
+/// 声场区：有曲目时显示面板或收起入口，没有曲目时让位给列表。
+private struct VisualizerSection: View {
+    @Environment(AppModel.self) private var model
+    let compact: Bool
+    @Binding var open: Bool
+
+    var body: some View {
+        if model.queue.current != nil, model.visualizerEnabled {
+            if open {
+                VisualizerPanel(compact: compact) {
+                    withAnimation(.snappy(duration: 0.2)) { open = false }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                HStack {
+                    VisualizerExpandButton {
+                        withAnimation(.snappy(duration: 0.2)) { open = true }
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(.ultraThinMaterial)
+            }
+        }
     }
 }
 
