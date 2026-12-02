@@ -1,6 +1,7 @@
 package com.jokerhub.orzmusic.android.player
 
 import android.util.Log
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import com.orzgeeker.audiocore.OrzAudioCore
 import com.orzgeeker.audiocore.PcmStream
 import java.io.File
@@ -64,6 +65,14 @@ class NativePcmPlayback(
     val durationMs: Long get() = stream?.durationMs ?: 0L
     val subsongCount: Int get() = stream?.subsongCount ?: 0
 
+    /**
+     * 子歌元数据。解码器句柄只在 [prepare] 里存在，所以这里在打开后拷一份，
+     * 之后即使 seek 换了新句柄（重解码快进）也还能用同一份标题。
+     */
+    @Volatile
+    var subsongs: List<SubsongInfo> = emptyList()
+        private set
+
     @Volatile
     private var positionBaseMs = 0L
 
@@ -108,6 +117,7 @@ class NativePcmPlayback(
             }
             val bytes = file.readBytes()
             val decoder = OrzAudioCore.createDecoder(bytes, format)
+            subsongs = readSubsongs(decoder)
             val createdStream = PcmStream(decoder)
             val createdSink = PcmAudioSink(createdStream.sampleRate, createdStream.channels)
             if (released) {
@@ -122,6 +132,19 @@ class NativePcmPlayback(
             startWriter()
         } catch (t: Throwable) {
             fail(t.message ?: t.javaClass.simpleName)
+        }
+    }
+
+    private fun readSubsongs(decoder: com.orzgeeker.audiocore.AudioDecoder): List<SubsongInfo> {
+        val count = decoder.info.subsongCount.coerceAtLeast(1)
+        return (0 until count).mapNotNull { index ->
+            val info = runCatching { decoder.subsongInfo(index) }.getOrNull() ?: return@mapNotNull null
+            SubsongInfo(
+                index = info.index,
+                title = info.title,
+                durationMs = info.durationMs,
+                isDefault = info.isDefault
+            )
         }
     }
 
@@ -262,14 +285,16 @@ class NativePcmPlayback(
     /** 该格式是否可定位（原生 seek 或 SDK 快进）。 */
     val supportsSeek: Boolean get() = stream?.info?.supportsSeek == true
 
-    fun selectSubsong(index: Int) {
-        val createdStream = stream ?: return
-        val createdSink = sink ?: return
+    /** 切子歌；位置回到 0，返回是否成功。 */
+    fun selectSubsong(index: Int): Boolean {
+        val createdStream = stream ?: return false
+        val createdSink = sink ?: return false
         val wasPlaying = playing
         playing = false
         createdSink.pause()
         createdSink.flush()
-        if (createdStream.selectSubsong(index)) {
+        val ok = createdStream.selectSubsong(index)
+        if (ok) {
             positionBaseMs = 0L
             headBaseFrames = createdSink.playedFrames
         }
@@ -277,6 +302,7 @@ class NativePcmPlayback(
             playing = true
             createdSink.play()
         }
+        return ok
     }
 
     fun setVolume(volume: Float) {

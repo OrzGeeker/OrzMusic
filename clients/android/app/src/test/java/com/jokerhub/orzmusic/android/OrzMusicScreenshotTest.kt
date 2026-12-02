@@ -20,6 +20,7 @@ import com.jokerhub.orzmusic.core.model.Artist
 import com.jokerhub.orzmusic.core.model.FormatCount
 import com.jokerhub.orzmusic.core.model.Playlist
 import com.jokerhub.orzmusic.core.model.Song
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,6 +178,11 @@ class OrzMusicScreenshotTest {
                     levels = FloatArray(48) { 0.25f + (it % 7) * 0.08f },
                     queueCount = 3,
                     serverUrl = "https://music.example.com/",
+                    subsongs = listOf(
+                        SubsongInfo(index = 0, title = "Title Theme", durationMs = 61_000, isDefault = true),
+                        SubsongInfo(index = 1, title = "Stage 1", durationMs = 48_000),
+                        SubsongInfo(index = 2, title = "Boss", durationMs = 33_000)
+                    ),
                     onBack = {},
                     onToggle = {},
                     onPrevious = {},

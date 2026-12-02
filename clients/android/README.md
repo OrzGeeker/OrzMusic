@@ -78,6 +78,11 @@ JNI 拿到 float PCM 后交给平台播放器。
 `MediaSession` 是同一个播放器，所以通知栏 / 锁屏 / 耳机线控 / 后台播放行为一致。
 首播不再等全曲解码，也不再往 `cache/pcm/` 写 WAV。
 
+多曲文件（NSF / SID / SC68 / D00）的子歌列表只在 service 里的解码器句柄上，
+`MediaController` 通过两条自定义命令取：
+`SUBSONGS`（返回 `SessionResult.extras` 里的四个数组）/ `PLAY_SUBSONG`（带 index）。
+「正在播放」页据此显示 `♪ 当前子歌 · 总数` 胶囊，点开选曲，位置回到 0。
+
 > 仓库里的 `.so` 已经是 `android-full` 构建(23 个格式,arm64 5.1MB / armv7 4.3MB),
 > 由上游 `OrzAudioCore-<ver>-android-full` 资产的静态库 + 本地 JNI 胶水链接而成:
 > `make sdk-android` 按 lock 下载官方 AAR 到 `clients/android/libs/`;应用直接消费该 AAR。
