@@ -52,6 +52,17 @@ else
   INFO="$BUNDLE/Info.plist"
 fi
 
+# 图标：Resources/AppIcon 由 scripts/make-icon.swift 生成并入库，
+# 这里只做拷贝 + Info.plist 声明（不带 asset catalog）。
+ICON_DIR="$APPLE_DIR/Resources/AppIcon"
+if [ -d "$ICON_DIR" ]; then
+  if [ "$PLATFORM" = "macOS" ]; then
+    cp "$ICON_DIR/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
+  else
+    cp "$ICON_DIR"/*.png "$BUNDLE/"
+  fi
+fi
+
 {
   cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -69,11 +80,24 @@ PLIST
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 PLIST
   else
     cat <<PLIST
 <key>MinimumOSVersion</key><string>26.0</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+<key>CFBundleIcons</key><dict>
+  <key>CFBundlePrimaryIcon</key><dict>
+    <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
+  </dict>
+</dict>
+<key>CFBundleIcons~ipad</key><dict>
+  <key>CFBundlePrimaryIcon</key><dict>
+    <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleIconFiles</key><array><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array>
+  </dict>
+</dict>
 <key>UILaunchScreen</key><dict/>
 <key>UIBackgroundModes</key><array><string>audio</string></array>
 PLIST

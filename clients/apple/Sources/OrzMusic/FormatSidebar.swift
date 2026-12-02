@@ -7,11 +7,26 @@ struct FormatSidebar: View {
     @Environment(AppModel.self) private var model
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
+    var onCollapseSidebar: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                OrzBrandLockup()
+                HStack(spacing: 8) {
+                    OrzBrandLockup()
+                    Spacer(minLength: 4)
+                    if let onCollapseSidebar {
+                        Button(action: onCollapseSidebar) {
+                            Image(systemName: "sidebar.left")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(OrzTheme.muted)
+                                .frame(width: 28, height: 28)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("收起格式侧栏")
+                    }
+                }
                 HStack(spacing: 6) {
                     Eyebrow(text: "音乐资料库")
                     Spacer(minLength: 4)

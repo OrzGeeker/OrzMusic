@@ -86,6 +86,9 @@ public final class SpectrumAnalyzer: @unchecked Sendable {
         guard maxHz > minHz, binHz > 0 else { return next }
         let ratio = maxHz / minHz
 
+        // 低频（前 1/4 根）单独算能量：底鼓/贝斯是“节奏感”的主要来源。
+        var bassEnergy: Float = 0
+
         for bar in 0..<bars {
             let low = minHz * pow(ratio, Float(bar) / Float(bars))
             let high = minHz * pow(ratio, Float(bar + 1) / Float(bars))
@@ -96,12 +99,27 @@ public final class SpectrumAnalyzer: @unchecked Sendable {
                 peak = magnitudes[bin]
             }
             let db = 20 * log10(peak + 1e-6)
-            // Android 的窗口是 -50…0 dB、gamma 1.55；手机尺寸下柱子偏矮，这里把窗口
-            // 放到 -58…0 dB 并略降 gamma，观感接近 Web 的 `normalizeBins()`。
-            let level = pow(min(max((db + 58) / 58, 0), 1), 1.45)
-            // 快起慢落：上升保留 0.30 旧值，回落保留 0.72，柱子在暂停后慢慢塌。
-            let keep: Float = level > smoothed[bar] ? 0.30 : 0.72
+            // 绝对电平只做一次映射（-58…-6 dB），靠“变化”出节奏：
+            // 之前用每柱 AGC 做相对归一化，稳态段落全被拉到顶，反而糊成一堵墙。
+            let absolute = min(max((db + 58) / 52, 0), 1)
+            // 瞬态增强：比上一帧明显变大时额外抬一截（鼓点/重音）。
+            let rise = max(0, absolute - smoothed[bar])
+            var level = min(1, absolute + rise * 1.8)
+            if bar < bars / 4 {
+                bassEnergy = max(bassEnergy, level)
+                level = min(1, level * 1.08)
+            }
+            // 快起慢落：上升保留 0.20 旧值（几乎立刻到位），回落留 0.72。
+            let keep: Float = level > smoothed[bar] ? 0.20 : 0.72
             next[bar] = min(max(smoothed[bar] * keep + level * (1 - keep), 0), 1)
+        }
+
+        // 强低频冲击时中高频轻轻跟一下，幅度克制，避免整排一起顶到 1。
+        if bassEnergy > 0.72 {
+            let punch = (bassEnergy - 0.72) * 0.18
+            for bar in (bars / 4)..<bars {
+                next[bar] = min(1, next[bar] + punch)
+            }
         }
         smoothed = next
         return next
