@@ -92,6 +92,7 @@ struct RootView: View {
             VStack(spacing: 0) {
                 LibraryScreen(
                     wide: true,
+                    showSecondaryColumns: width >= 1000,
                     onOpenQueue: { queueOpen = true },
                     onOpenSettings: { settingsOpen = true },
                     onShowSidebar: columnVisibility == .all ? nil : { columnVisibility = .all }
@@ -119,6 +120,7 @@ struct RootView: View {
             VStack(spacing: 0) {
                 LibraryScreen(
                     wide: false,
+                    showSecondaryColumns: false,
                     onOpenQueue: { queueOpen = true },
                     onOpenSettings: { settingsOpen = true },
                     onOpenSidebar: openDrawer

@@ -6,6 +6,8 @@ struct SongRow: View {
     let isCurrent: Bool
     let isPlaying: Bool
     let wide: Bool
+    /// 宽屏表格里是否显示专辑与大小两列（窗口 ≥1000pt，见 `Docs/responsive.md`）。
+    var showsAlbumAndSize: Bool = true
 
     var body: some View {
         HStack(spacing: 8) {
@@ -24,16 +26,18 @@ struct SongRow: View {
                     .lineLimit(1)
                     .frame(width: 160, alignment: .leading)
 
-                Text(song.album?.title ?? "—")
-                    .font(.system(size: 11))
-                    .foregroundStyle(OrzTheme.muted)
-                    .lineLimit(1)
-                    .frame(width: 120, alignment: .leading)
+                if showsAlbumAndSize {
+                    Text(song.album?.title ?? "—")
+                        .font(.system(size: 11))
+                        .foregroundStyle(OrzTheme.muted)
+                        .lineLimit(1)
+                        .frame(width: 120, alignment: .leading)
 
-                Text(song.sizeText)
-                    .font(.system(size: 10).monospacedDigit())
-                    .foregroundStyle(OrzTheme.mutedDim)
-                    .frame(width: 60, alignment: .trailing)
+                    Text(song.sizeText)
+                        .font(.system(size: 10).monospacedDigit())
+                        .foregroundStyle(OrzTheme.mutedDim)
+                        .frame(width: 60, alignment: .trailing)
+                }
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(song.title)

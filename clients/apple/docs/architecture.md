@@ -102,7 +102,7 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 
 | 平台 | 布局 |
 |---|---|
-| iPhone（<840pt） | 顶栏（汉堡 + 品牌 + 当前筛选 + 队列）+ 列表 + 底部播放坞；**分类走左侧抽屉**（同一个 `FormatSidebar`） |
+| iPhone（<840pt，见 [响应式口径](../../../Docs/responsive.md)） | 顶栏（汉堡 + 品牌 + 当前筛选 + 队列）+ 列表 + 底部播放坞；**分类走左侧抽屉**（同一个 `FormatSidebar`） |
 | iPad / Mac（≥840pt） | `NavigationSplitView`：左侧格式侧栏 + 右侧顶栏/六列表格/播放坞 |
 | 曲库 | 品牌顶栏 + `音乐资料库` eyebrow + 当前筛选标题 + 搜索 + 队列计数 + 刷新 |
 | 队列 / 设置 | 品牌顶栏 + eyebrow + 标题，原生 `List` / `Form`，sheet 呈现 |

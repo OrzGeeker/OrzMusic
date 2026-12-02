@@ -48,6 +48,7 @@ README 只保留项目入口信息。易变化或需要精确口径的内容维�
 | [Docs/deployment.md](Docs/deployment.md) | GitHub Release 镜像 + 轻量部署包的生产部署流程。 |
 | [Docs/migration.md](Docs/migration.md) | Docker/native 服务迁移流程与验收清单。 |
 | [Docs/performance.md](Docs/performance.md) | 首屏、API 与三类播放链路的测量口径、生产基线和运维参数。 |
+| [Docs/responsive.md](Docs/responsive.md) | 三端宽窄屏阈值与策略（外壳 840 / 列降级 1000 / 播放坞 840 / 正在播放 760）。 |
 | [Docs/compliance/](Docs/compliance/) | Web / Apple / Android 上线合规清单：按 ID 逐条推进，含外部依赖与决策项。 |
 | [Docs/backlog/](Docs/backlog/) | 待推进完成的计划、任务清单与可独立执行的实施项。 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更日志。 |
