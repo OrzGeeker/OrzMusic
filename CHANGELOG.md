@@ -3,14 +3,28 @@
 ## [Unreleased]
 
 ### 变更
-- 解码核心升级到 **OrzAudioCore 1.4.0**，`audio-core-sdk.lock.json` 迁移到 schema v1
-  （`assets[]` 按 platform/profile 锁定，`profiles.full.cacheNamespace` =
-  `orzaudio-1.4.0-full-a107c62bbe34`）。
-- 服务端/Web WASM 资产重新安装并提交；`orz_build_info()` 版本变为 `1.4.0`，
-  profile 与 cacheNamespace 现在由 SDK 明确返回，旧 PCM/WAV 缓存按需重建。
-- Android 两份 `liborzaudio.so` 用 v1.4.0 `android-full` 资产重建，
-  `DecoderManifest.generated.kt` / `DecoderManifest.kt` 的 SDK 版本与缓存命名空间同步；
-  设备端指纹断言改为直接对齐生成的 `CACHE_NAMESPACE`。
+- （下一批改动）
+
+## [0.1.0] — 2026-12-02
+
+### 新增
+- `GET /api/songs` 的 `SongResponse` 增加 **`sha256`**（CAS 内容哈希）。客户端原始文件
+  缓存用它（而不是 `id`）做键，重扫/换 CDN 不会命中旧文件；老客户端忽略该字段，
+  新客户端连老服务端时回退到 `id`，双向兼容（`Docs/api.md` 已同步）。
+- 服务端解码核心升到 **OrzAudioCore 1.6.0**（ABI 1.1）：`d00` 子歌枚举，
+  `ORZ_CAP_SEEK_FAST_FORWARD` 让 `nsf`/`ym`/`bp` 也能定位，`orz_get_subsong_info()`
+  返回标题/时长/默认项。`serverDecode` 的 WAV 输出因此覆盖更多格式的定位能力。
+
+### 变更
+- Web WASM 资产重新安装并提交：`Resources/Public/audio/orz_audio{,_builtin}.wasm|js`
+  现在都是 1.6.0（浏览器端同样拿到 ABI 1.1 的 seek/子歌能力）。
+- `audio-core-sdk.lock.json` 重新生成（15 个资产，含 `macos-x86_64` /
+  `linux-aarch64` / `windows-arm64`）；`CACHE_NAMESPACE` →
+  `orzaudio-1.6.0-full-a107c62bbe34`，服务端 PCM WAV 缓存与客户端 raw 缓存
+  都会按新命名空间重建（旧文件可留待 `make maintain-decode-cache` 清理）。
+- 依次跨过 1.4.0 / 1.5.0：lock schema v1、`orz_build_info()` 返回
+  profile/cacheNamespace、Apple/Android 客户端改为直接消费官方制品（AAR /
+  XCFramework + `OrzAudioCoreStream`）。
 - 格式集合不变：服务端/Web/Android 仍是 23 个解码格式，应用层仍是 27 种格式。
 
 ## [0.0.13] — 2026-11-22
