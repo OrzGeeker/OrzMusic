@@ -37,9 +37,9 @@ XCFramework to the App Store without a compliance plan.**
 
 | 请求 | 上游 | 联系人 | 状态 |
 |---|---|---|---|
-| LIC-01 | libsidplayfp 3.0.2 | Leandro Nini `drfiemost@users.sourceforge.net` | 📝 草稿就绪，待发 |
-| LIC-02 | asap 8.0.0 | Piotr Fusik（`pfusik/asap`） | 📝 草稿就绪，待发 |
-| LIC-03 | sc68 2.2.1（含本地改动） | Benjamin Gérard（`benjihan`） | 📝 草稿就绪，待发 |
+| LIC-01 | libsidplayfp 3.0.2 | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 |
+| LIC-02 | asap 8.0.0 | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 |
+| LIC-03 | sc68 2.2.1（含本地改动） | 无官方 GitHub 仓库 → SourceForge 工单/邮件 | ⬜ 未发（需账号） |
 
 台账与邮件草稿：`Docs/compliance/license-exceptions.md`。**在回信之前不动架构**。
 

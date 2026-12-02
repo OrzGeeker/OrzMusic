@@ -1,5 +1,8 @@
 # LIC-01 · libsidplayfp 例外请求草稿
 
+> ✅ 2026-12-02：已改用 GitHub issue 发出 —— https://github.com/libsidplayfp/libsidplayfp/issues/289
+> 下面的邮件正文与 issue 内容一致，保留作为存档。
+
 - **收件人**：Leandro Nini（`drfiemost@users.sourceforge.net`，源码头注释里的地址）；也可同步在
   GitHub issue（`libsidplayfp/libsidplayfp`）里公开提问
 - **主题**：`Request: App Store distribution exception for libsidplayfp 3.0.2 (GPLv3 §7)`
