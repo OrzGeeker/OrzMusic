@@ -170,6 +170,18 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 `-OrzOpenTab library|queue|settings` 直接切 tab；`-OrzStressSeek` 对当前原生流做 12 次
 seek/pause 并输出诊断。这只影响验收路径，不改变正常启动。
 
+> ⚠️ 验收跑完必须收尾。`-OrzAutoPlayFormat` 起播后**不会自己停**，而模拟器的音频输出
+> 走的是 Mac 扬声器 —— 2026-12-02 就出现过「Mac 后台一直有音乐，找不到来源」，实际是
+> 一个忘了关的模拟器实例（`OrzMusic -OrzAutoPlayFormat xm`）。每次截图/验收结束后执行：
+>
+> ```bash
+> xcrun simctl terminate <udid> com.jokerhub.orzmusic.apple
+> xcrun simctl shutdown all            # 或按需保留，但至少关掉正在播的那个
+> ```
+>
+> 真机上则是另一回事：App 带 `UIBackgroundModes: audio`，锁屏/切后台会继续播，
+> 验收完从多任务里划掉即可。
+
 ### 4.1 真机矩阵（2026-11-24 核验）
 
 | 设备 | 型号 / UDID | 系统 | 用途 |
