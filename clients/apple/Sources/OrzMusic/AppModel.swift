@@ -56,6 +56,15 @@ final class AppModel {
     @ObservationIgnored private let nativePlayer: NativePCMPlayer
     @ObservationIgnored private let mediaSession = MediaSessionController()
     @ObservationIgnored private var useNativePlayer = false
+    /// 声场数据：只有声场视图观察它，30 Hz 更新不会牵动列表。
+    let spectrum = SpectrumModel()
+    /// 设置里的「声场动画」开关（关闭后不装 tap，省一点解码线程开销）。
+    var visualizerEnabled: Bool = AppSettings.visualizerEnabled {
+        didSet {
+            AppSettings.visualizerEnabled = visualizerEnabled
+            applyVisualizerSetting()
+        }
+    }
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var nativePreparation: Task<URL, Error>?
@@ -168,6 +177,18 @@ final class AppModel {
     }
 
     // MARK: - 启动 / 刷新
+
+    /// 关闭声场就把 tap 拆掉；重新打开时下一次播放会自动装上。
+    private func applyVisualizerSetting() {
+        if visualizerEnabled {
+            player.onSpectrum = { [weak self] levels in self?.spectrum.update(levels) }
+            nativePlayer.onSpectrum = { [weak self] levels in self?.spectrum.update(levels) }
+        } else {
+            player.onSpectrum = nil
+            nativePlayer.onSpectrum = nil
+            spectrum.reset()
+        }
+    }
 
     func bootstrap() async {
         guard !didBootstrap else { return }
@@ -392,6 +413,7 @@ final class AppModel {
     }
 
     func pause() {
+        spectrum.decay()
         activePlayer.pause()
         syncPlayer()
         updateMediaSession()
@@ -659,6 +681,14 @@ final class AppModel {
     // MARK: - 播放器 / 媒体会话接线
 
     private func wirePlayers() {
+        player.onSpectrum = { [weak self] levels in
+            self?.spectrum.update(levels)
+        }
+        nativePlayer.onSpectrum = { [weak self] levels in
+            self?.spectrum.update(levels)
+        }
+        // 设置里关掉声场时不要装 tap（初始值不会触发 didSet）。
+        if !visualizerEnabled { applyVisualizerSetting() }
         player.onEnded = { [weak self] in
             Task { @MainActor in
                 guard let self, !self.useNativePlayer else { return }

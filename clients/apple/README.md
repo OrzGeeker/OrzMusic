@@ -14,10 +14,16 @@
 
 ## 功能
 
-- SwiftUI + Liquid Glass：固定深色品牌外观，iOS/macOS 自适应；窄屏单栏，宽屏侧栏 + 六列表格 + 播放坞
+- SwiftUI + Liquid Glass：固定深色品牌外观，iOS/macOS 自适应
+- iPhone 顶栏压成「品牌 + 筛选名 + 操作」一行：搜索行随滚动收起、23 个格式收进「格式」菜单，
+  列表高度从约一半提升到七成以上（宽屏仍是侧栏 + 六列表格 + 播放坞）
+- 全息声场：播放坞上方可折叠面板 + 正在播放封面下方柱状条；48 根对数分组柱，
+  颜色从薄荷到琥珀，和 Web `visualizer.js` / Android `VisualizerBars` 对齐
 - 曲库分页、分组/格式筛选、搜索防抖、播放队列、歌单保存/加载/删除
 - `directFile` / `serverDecode` 走 AVPlayer；模块/芯片格式走 OrzAudioCore 原生流式 PCM
-- `NativePCMPlayer`：后台解码 → ring buffer → `AVAudioEngine` / `AVAudioSourceNode`；不写整曲 WAV
+- `NativePCMPlayer`：官方 `OrzAudioCoreStream.PCMStream`（后台解码 + 有界 ring）→ `AVAudioSourceNode`；不写整曲 WAV
+- 声场取数：原生格式在 `AVAudioEngine` 主混音上装 tap；AVPlayer 用 `MTAudioProcessingTap`，
+  同一份 `SpectrumAnalyzer`（1024 点 FFT + 快起慢落），设置里可关
 - `MediaSessionController`：锁屏 / 控制中心 / 耳机线控（真机安装已验，锁屏/线控待人工点验）
 - 跨端 conformance：和 upstream v1.6.0 macOS 报告比对 PCM / seek / lifecycle
 

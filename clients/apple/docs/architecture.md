@@ -161,6 +161,9 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 | iPhone SE3 真机 | `scripts/run-device.sh ... --launch-arg -OrzAutoPlayFormat --launch-arg mod` | ✅ 已安装/启动；小屏 UI + 原生 MOD 流式 |
 | iPad Pro 12.9" 真机 | 同上，iPad UDID；宽屏 | ✅ 侧栏/六列表格；原生 MOD 0:13/1:16 |
 | 运行时能力 | `orz_get_format_count()` | ✅ 23 格式（full） |
+| 窄屏列表高度 | iPhone 18 Pro 模拟器截图 | ✅ 顶栏两行（滚动后一行）+ 单行筛选，列表约七成屏高 |
+| 声场（原生） | `-OrzAutoPlayFormat mod -OrzOpenNowPlaying` | ✅ `AVAudioEngine` tap：48 柱随 MOD 内容变化，暂停后慢回落 |
+| 声场（AVPlayer） | `-OrzAutoPlayFormat mp3 -OrzOpenNowPlaying` | ✅ `MTAudioProcessingTap`：mp3 直连也出声场（audioMix 播后补挂生效） |
 
 `simctl` 不能注入触摸，所以 UI 验收用两个启动参数（见 app README）：
 `-OrzAutoPlayFormat <format>` 先筛选再播第一条，`-OrzOpenNowPlaying` 直接打开正在播放，
@@ -256,6 +259,12 @@ v1.6.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS `arm64
   BP/NSF/YM 现在可拖动；SID/V2M/MIDI/AHX/AdPlug 仍不开放（manifest `fastForwardSeek:false`）。
 - 子歌：`OrzNativeDecoder.subsongs()` 读 `orz_get_subsong_info()`，正在播放页在多曲文件
   （NSF/SID/SC68/D00…）显示子歌菜单，切换走 `PCMStream.selectSubsong`。
+- 声场：`SpectrumAnalyzer`（OrzMusicNative）是唯一的 FFT 实现，48 根对数分组柱、快起慢落；
+  原生格式从 `AVAudioEngine.mainMixerNode` 的 tap 取 PCM，AVPlayer 用
+  `MTAudioProcessingTap`（audioMix 晚到也能生效，失败就静默跳过）。`SpectrumModel`
+  单独 `@Observable`，30 Hz 更新只重绘声场视图。
+- 窄屏结构：`LibraryScreen` 用 `onScrollGeometryChange` 收起搜索行，格式筛选收进
+  `Menu`；声场面板在播放坞上方，收起后留一个「声场」入口。
 - 兜底：`serverDecode` 原生失败回落到 `/stream`；`wasmDecode` 失败明确提示。
 - 实测：MOD raw 15,630 B、SC68 raw 16,758 B；首块后进度递增，无整曲 WAV 生成。
 

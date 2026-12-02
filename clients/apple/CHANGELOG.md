@@ -6,6 +6,21 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ## [Unreleased]
 
+### 新增
+
+- **全息声场**：播放坞上方可折叠面板（`全息声场 · PCM 实时`）+ 正在播放封面下方的镜像柱状条，
+  48 根对数分组柱（40 Hz…16 kHz），配色薄荷→青→紫→琥珀，与 Web / Android 对齐。
+  原生格式在 `AVAudioEngine` 主混音上装 tap；AVPlayer 走 `MTAudioProcessingTap`，
+  同一份 `SpectrumAnalyzer`（1024 点 FFT、快起慢落）。设置里可关闭，关闭后不装 tap。
+- iPhone 列表空间：顶栏压成「品牌 + 当前筛选 + 队列/设置/刷新」一行，搜索行随滚动收起，
+  23 个格式收进「格式」菜单（保留勾选与曲目数），列表可用高度从约一半提升到七成以上。
+
+### 修复
+
+- `NativePCMPlayer` 用交织 Float32 连 `AVAudioEngine`，`connect(_:to:format:)` 会抛
+  ObjC 异常直接 abort（原生格式一点播放就闪退）。改为非交织格式 + 回调里反交织，
+  顺手删掉实时回调中的临时分配。
+
 ### 变更
 
 - 解码核心升级到 **OrzAudioCore 1.6.0（ABI 1.1）**：`Package.swift` 锁新 checksum（`1817d745…`），

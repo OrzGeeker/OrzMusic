@@ -7,19 +7,23 @@ struct LibraryScreen: View {
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
 
+    /// 窄屏向下滚动时收起搜索行，把高度还给列表（iOS 上标题区原来占了近半屏）。
+    @State private var scrolled = false
+
     var body: some View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
             LibraryHeader(
                 wide: wide,
+                collapsed: scrolled,
                 searchText: $model.searchText,
                 onOpenQueue: onOpenQueue,
                 onOpenSettings: onOpenSettings,
                 onRefresh: { Task { await model.reloadAll() } }
             )
             if !wide {
-                FormatFilterRail()
+                CompactFilterRail()
             }
             content
         }
@@ -134,14 +138,23 @@ struct LibraryScreen: View {
         .listRowSeparatorTint(OrzTheme.line)
         .contentMargins(.bottom, 8, for: .scrollContent)
         .refreshable { await model.reloadAll() }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            // 回弹到顶部时（y < 0）也视为“未滚动”，避免下拉刷新把搜索行弹走。
+            geometry.contentOffset.y > 16
+        } action: { _, newValue in
+            guard !wide else { return }
+            withAnimation(.snappy(duration: 0.22)) { scrolled = newValue }
+        }
     }
 }
 
 /// Web `topbar` / Android 顶栏的 Apple 版：品牌、当前筛选、搜索、队列。
-/// 不用系统 large title，是因为品牌字标 + 中文标题在 iOS 26 的工具栏里会被裁切。
+/// 窄屏只保留「品牌 + 筛选名 + 操作」一行，搜索行滚动时收起；
+/// 宽屏仍是三段式，因为左右分栏不缺横向空间。
 private struct LibraryHeader: View {
     @Environment(AppModel.self) private var model
     let wide: Bool
+    let collapsed: Bool
     @Binding var searchText: String
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
@@ -150,15 +163,28 @@ private struct LibraryHeader: View {
     @FocusState private var searchFocused: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            if !wide {
-                HStack(spacing: 8) {
-                    OrzBrandLockup()
-                    Spacer(minLength: 4)
-                    actionButtons
-                }
+        VStack(spacing: wide ? 10 : 6) {
+            topRow
+            if wide || !collapsed {
+                searchField
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
+        }
+        .padding(.horizontal, wide ? 16 : 14)
+        .padding(.top, wide ? 8 : 6)
+        .padding(.bottom, wide ? 10 : 8)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(OrzTheme.line).frame(height: 1)
+        }
+        .onChange(of: collapsed) { _, isCollapsed in
+            if isCollapsed { searchFocused = false }
+        }
+    }
 
+    @ViewBuilder
+    private var topRow: some View {
+        if wide {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(text: "音乐资料库")
@@ -168,19 +194,22 @@ private struct LibraryHeader: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if wide {
-                    actionButtons
-                }
+                actionButtons
             }
-
-            searchField
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(OrzTheme.line).frame(height: 1)
+        } else {
+            // 一行搞定：品牌字标 + 当前筛选（小号），右侧操作按钮。
+            HStack(spacing: 8) {
+                OrzBrandLockup()
+                Text(model.activeFilterTitle)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(OrzTheme.muted)
+                    .lineLimit(1)
+                    .layoutPriority(-1)
+                    .accessibilityLabel("当前筛选：\(model.activeFilterTitle)")
+                Spacer(minLength: 4)
+                actionButtons
+            }
+            .frame(height: 36)
         }
     }
 
@@ -239,7 +268,7 @@ private struct LibraryHeader: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(height: 38)
+        .frame(height: wide ? 38 : 34)
         .background(RoundedRectangle(cornerRadius: 10).fill(OrzTheme.panel2))
         .overlay(
             RoundedRectangle(cornerRadius: 10)
@@ -250,17 +279,18 @@ private struct LibraryHeader: View {
     }
 }
 
-/// 与 Web 侧栏 / Android 格式导航同一套分组。水平两行是 iPhone 上的紧凑适配；
-/// 宽屏仍保持同一层级，避免 iPad/Mac 变成另一套信息架构。
-private struct FormatFilterRail: View {
+/// 与 Web 侧栏 / Android 格式导航同一套分组。
+/// 窄屏压成一行：分组 chip 横向滚动 + 固定在右侧的「格式」菜单，
+/// 让列表拿到更多竖向空间；宽屏本来就有侧栏，不渲染这个控件。
+private struct CompactFilterRail: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(spacing: 6) {
+        HStack(spacing: 8) {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     FilterChip(
-                        title: "全部曲目",
+                        title: "全部",
                         count: "\(model.stats?.totalSongs ?? model.total)",
                         selected: model.selectedGroup == nil && model.selectedFormat == nil
                     ) {
@@ -282,39 +312,75 @@ private struct FormatFilterRail: View {
                         }
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.leading, 14)
+                .padding(.vertical, 5)
             }
             .scrollIndicators(.hidden)
 
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    FilterChip(
-                        title: "全部格式",
-                        selected: model.selectedFormat == nil
-                    ) {
-                        model.selectFormat(nil)
-                    }
-
-                    ForEach(model.visibleFormats) { meta in
-                        FilterChip(
-                            title: meta.label,
-                            count: "\(meta.count)",
-                            selected: model.selectedFormat == meta.id,
-                            tint: OrzTheme.formatColor(meta.group)
-                        ) {
-                            model.selectFormat(model.selectedFormat == meta.id ? nil : meta.id)
-                        }
-                    }
-                }
-                .padding(.horizontal, 14)
-            }
-            .scrollIndicators(.hidden)
+            formatMenu
+                .padding(.trailing, 14)
         }
-        .padding(.vertical, 6)
         .background(OrzTheme.bg)
         .overlay(alignment: .bottom) {
             Rectangle().fill(OrzTheme.line).frame(height: 1)
         }
+    }
+
+    /// 23 个格式放进菜单：省一行高度，选中态带勾。
+    private var formatMenu: some View {
+        Menu {
+            Button {
+                model.selectFormat(nil)
+            } label: {
+                if model.selectedFormat == nil {
+                    Label("全部格式", systemImage: "checkmark")
+                } else {
+                    Text("全部格式")
+                }
+            }
+
+            Divider()
+
+            ForEach(model.visibleFormats) { meta in
+                Button {
+                    model.selectFormat(model.selectedFormat == meta.id ? nil : meta.id)
+                } label: {
+                    let title = "\(meta.label)  ·  \(meta.count)"
+                    if model.selectedFormat == meta.id {
+                        Label(title, systemImage: "checkmark")
+                    } else {
+                        Text(title)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.system(size: 9, weight: .bold))
+                Text(model.selectedFormat.map { FormatCatalog.meta(format: $0).label } ?? "格式")
+                    .font(.system(size: 11, weight: model.selectedFormat == nil ? .regular : .semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(OrzTheme.mutedDim)
+            }
+            .foregroundStyle(model.selectedFormat == nil ? OrzTheme.muted : OrzTheme.text)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
+            .background(
+                Capsule().fill(model.selectedFormat == nil ? OrzTheme.panel2 : OrzTheme.accentSoft)
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    model.selectedFormat == nil ? OrzTheme.line : OrzTheme.accent.opacity(0.38),
+                    lineWidth: 1
+                )
+            )
+            .contentShape(.capsule)
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel("格式筛选")
+        .accessibilityValue(model.selectedFormat.map { FormatCatalog.meta(format: $0).label } ?? "全部格式")
     }
 }
 
