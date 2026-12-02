@@ -62,3 +62,9 @@
 .seek-wrap{touch-action:none;-webkit-user-select:none;user-select:none}
 .seek-wrap.seeking .seek-track{height:5px}
 .seek-wrap.seeking .seek-thumb{opacity:1}
+
+/* 站点合规信息（备案号 / 对应源码）。只有在服务端配了对应环境变量时
+   player.leaf 才会输出这块；不配 = 不存在的节点，不占位、不影响列表高度。 */
+.site-legal{margin:22px 10px 4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10.5px;line-height:1.5;color:#5d655f}
+.site-legal a{color:#6d766f;text-decoration:none;white-space:nowrap}
+.site-legal a:hover{color:var(--accent)}

@@ -212,6 +212,36 @@ curl -fsS -X POST "http://127.0.0.1:8080/api/scan" \
 
 该导入方式不提供分片上传、断点续传、目录监听或关闭页面后的任务恢复。大文件或需要长期同步的曲库应先在服务器/NAS 上挂载为 `MUSIC_DIR`，再使用主服务扫描。
 
+## 站点合规信息（可选）
+
+前端的备案号与"对应源码"入口由三个环境变量控制，**全部可缺省**：
+
+| 变量 | 示例 | 缺省表现 |
+|---|---|---|
+| `ICP_FILING_NUMBER` | `京ICP备12345678号-1` | 不渲染该行 |
+| `POLICE_FILING_NUMBER` | `京公网安备 11010802012345号` | 不渲染该行 |
+| `SOURCE_CODE_URL` | `https://github.com/OrzGeeker/OrzMusic/tree/v0.1.2` | 不渲染该行 |
+
+配了才出现在页面侧栏底部，并分别链接到 `beian.miit.gov.cn` / `beian.mps.gov.cn`；
+三项都没配时**整个节点不存在**（服务端判定，不是 CSS 隐藏），页面与未接入前一致。
+
+```bash
+# docker
+ICP_FILING_NUMBER="京ICP备12345678号-1" docker compose up -d
+# native（写进 .env.native）
+ICP_FILING_NUMBER=京ICP备12345678号-1
+```
+
+改动后 `make release-smoke` 照常跑；想单独确认：
+
+```bash
+curl -s https://<host>/ | grep -c "beian.miit.gov.cn"   # 配了 → 1，没配 → 0
+```
+
+**注意**：ICP 备案按**主域名**办，子域名（如 `music.jokerhub.cn`）随主域名生效，
+不需要单独备案；但若子域解析到**另一家接入商**的大陆主机，需要做「新增接入备案」。
+App 备案（工信部 APP 备案）是另一件事，按包名 + 签名办，清单见 `Docs/compliance/`。
+
 ## 重要约束
 
 - 不要在生产机执行源码构建。
