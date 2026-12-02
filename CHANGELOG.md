@@ -3,10 +3,14 @@
 ## [Unreleased]
 
 ### 变更
+- （下一批改动）
+
+## [0.1.2] — 2026-12-02
+
+### 变更
 - **Web 进度条支持拖动预览**：按下即进入拖动态、移动时填充/时间/气泡跟手，
   抬手才真正 `player.seek()`（对齐 Apple `Slider` 的 `scrubValue` 与 Android
   `SeekBar` 的 `previewFraction`）。解码线程确认前进度停在拖动位置，不再回弹。
-
 
 ## [0.1.1] — 2026-12-02
 
