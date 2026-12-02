@@ -39,8 +39,12 @@ jobs:
       version_file_key: version
       apk: clients/android/app/build/outputs/apk/release/app-release.apk
       aab: clients/android/app/build/outputs/bundle/release/app-release.aab
+      # 官方 AAR 不进仓库（`clients/android/libs/` 已 gitignore），发版构建也要
+      # 像 `android.yml` 那样先按 lock 下载 + 校验，否则 `:app:assembleRelease`
+      # 会报 `Could not find :audio-core-android-<ver>:.`（0.9.0 首跑踩过）。
       build_command: |
         set -euo pipefail
+        ./script/update-audio-core-android.sh
         cd clients/android
         ./gradlew --no-daemon --console=plain --max-workers=2 \
           :app:assembleRelease :app:bundleRelease
