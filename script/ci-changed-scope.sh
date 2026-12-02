@@ -24,7 +24,9 @@
 # 判定口径是"宁可多跑":拿不准的一律算 true。漏跑比多跑贵得多。
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# CI_SCOPE_REPO 只给测试用:让 ci-scope-test.sh 在一个临时 git 仓库里跑,
+# 不依赖当前仓库的历史(CI 是浅克隆,引用真实 commit 会失败)。
+REPO_ROOT="${CI_SCOPE_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 cd "$REPO_ROOT"
 
 # ---- 1. 算出要比较的 commit 区间 -------------------------------------------
@@ -62,8 +64,14 @@ if ! changed="$(git diff --name-only --diff-filter=ACMR "$range" 2>/dev/null)"; 
 fi
 
 if [ "${FORCE_FULL:-false}" = "true" ]; then
-  changed="$(git ls-files)"
+  # 全量模式不靠文件清单推:临时仓库/空仓库也可能被要求全量,
+  # 直接给所有开关 true(语义就是"什么都跑")。
   echo "ci-scope: FORCE_FULL,按全量处理" >&2
+  {
+    for key in apple android server web scripts sdk; do echo "${key}=true"; done
+    echo "any=true"
+  } | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+  exit 0
 fi
 
 # ---- 2. 路径 -> 子系统 -----------------------------------------------------
