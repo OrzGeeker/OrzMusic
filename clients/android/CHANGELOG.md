@@ -7,27 +7,39 @@
 
 ## [Unreleased]
 
+### 变更
+
+- （下一批改动）
+
+## [0.9.0](https://github.com/OrzGeeker/OrzMusic/compare/android-v0.8.13...android-v0.9.0) - 2026-12-02
+
 ### 新增
 
 - **子歌切换**：多曲文件（NSF / SID / SC68 / D00）在「正在播放」显示
-  `♪ 当前子歌 · 总数` 胶囊，点开是子歌列表（标题 + 时长 + 勾选）。走
-  `MediaSession` 自定义命令往返（`SUBSONGS` / `PLAY_SUBSONG`），因为列表只在
-  `PlaybackService` 里的解码器句柄上才有。列表和 Apple 客户端同源：
-  `orz_get_subsong_info()` → `SubsongInfo`。
-- `PlaybackService` 在 `onConnect` 里显式放行自定义命令，否则 `MediaController`
-  的 `sendCustomCommand` 会被拒。
+  `♪ 当前子歌 · 总数` 胶囊，点开是子歌列表（标题 + 时长 + 勾选）。列表只在
+  `PlaybackService` 的解码器句柄上，所以走两条 `MediaSession` 自定义命令
+  （`SUBSONGS` / `PLAY_SUBSONG`）往返；数据源和 Apple 客户端同源：
+  `orz_get_subsong_info()` → `SubsongInfo` ([a71a318](https://github.com/OrzGeeker/OrzMusic/commit/a71a318))
+- 直接消费官方 `OrzAudioCore` AAR，删掉仓库内重复的 `audio-kit` JNI 包装
+  （−96 文件 / −9.3k 行）；profile 收进 `clients/android/core/decoder-profile.json`
+  ([8965549](https://github.com/OrzGeeker/OrzMusic/commit/8965549))
 
 ### 变更
 
-- 定位统一交给 SDK：`NativePcmPlayback.seekTo` 删掉客户端的「重解码快进」，
-  直接调 `PcmStream.seekTo`（ABI 1.1 的 `ORZ_CAP_SEEK_FAST_FORWARD` 在 C 层做）。
+- 解码核心升级 **OrzAudioCore 1.6.0**（ABI 1.1）：AAR、`decoder-profile.json`、
+  生成的 `DecoderManifest.kt` 同步；`CACHE_NAMESPACE` 变为
+  `orzaudio-1.6.0-full-a107c62bbe34`，旧的 raw/WAV 缓存自动失效
+  ([26f8900](https://github.com/OrzGeeker/OrzMusic/commit/26f8900))
+- 定位统一交给 SDK：`NativePcmPlayback.seekTo` 删掉客户端自己的「重解码快进」，
+  直接调 `PcmStream.seekTo`（ABI 1.1 的 `ORZ_CAP_SEEK_FAST_FORWARD` 在 C 层做）
+  ([ee60156](https://github.com/OrzGeeker/OrzMusic/commit/ee60156))
 
-- 解码核心升级到 **OrzAudioCore 1.5.0（ABI 1.1）**：两份 `liborzaudio.so` 用
-  `android-full` 资产重建，`orz_build_info()` 变为
-  `orzaudio-1.5.0-full-a107c62bbe34`。`decoder-profile.json` / 生成的 manifest
-  同步版本、分组与 `CACHE_NAMESPACE`。格式集合不变（23 个）。
-- raw 文件缓存键改为 `raw/<sha256|id>/<sdk fingerprint>.<format>`：
-  身份用 CAS 内容哈希（老服务端回退 id），解码器升级后旧缓存自动失效。
+### 修复
+
+- `PlaybackService` 在 `onConnect` 里显式放行自定义命令 —— 否则本进程
+  `MediaController.sendCustomCommand` 会被拒，子歌列表拿不到 ([a71a318](https://github.com/OrzGeeker/OrzMusic/commit/a71a318))
+- instrumented 用例里残留的 `forceSkipSeek` / `lastSeekUsedSkip` 引用（CI 只编译
+  不跑，之前的删除漏改）([a71a318](https://github.com/OrzGeeker/OrzMusic/commit/a71a318))
 
 ## [0.8.13](https://github.com/OrzGeeker/OrzMusic/compare/android-v0.8.12...android-v0.8.13) - 2026-11-22
 
