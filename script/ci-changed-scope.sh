@@ -39,7 +39,11 @@ if [ -z "$range" ]; then
       if [ -n "${BASE_SHA:-}" ] && ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
         git fetch --no-tags --depth=1 origin "$BASE_SHA" >/dev/null 2>&1 || true
       fi
-      range="${BASE_SHA:-HEAD~1}...HEAD"
+      # 用两点(两个 tree 直接比),不用三点(A...B)。
+      # 三点要算 merge-base,而 CI 是浅克隆(fetch-depth=1):base 与 head 都是孤岛,
+      # merge-base 失败 → 整段退化成全量(2026-12-03 实测:文档 PR 跑了全套)。
+      # 两点只比两棵树,浅克隆也能算;base 前进时最多多算几个文件(偏保守,安全方向)。
+      range="${BASE_SHA:-HEAD~1}..HEAD"
       ;;
     push)
       if [ -n "${BEFORE_SHA:-}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ] \

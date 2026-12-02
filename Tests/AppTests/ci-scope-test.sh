@@ -65,6 +65,11 @@ echo "#!/bin/sh" > script/foo.sh
 commit "script only"
 SCRIPT="$(git rev-parse HEAD)"
 
+# 5) 再一个纯文档提交(浅克隆场景用它当 PR 的 head)
+echo "# b" > Docs/b.md
+commit "docs again"
+DOCS2="$(git rev-parse HEAD)"
+
 DOCS_RANGE="$INIT..$DOCS"
 APPLE_RANGE="$DOCS..$APPLE"
 WEB_RANGE="$APPLE..$WEB"
@@ -121,6 +126,23 @@ done
 BROKEN_OUT="$(run_scope "no-such-ref..HEAD")"
 expect "区间无效时退化为全量" "$BROKEN_OUT" apple true
 expect "区间无效时 any=true"  "$BROKEN_OUT" any   true
+
+# ── 浅克隆(fetch-depth=1)也必须能算出范围 ─────────────────────────────────
+# CI 就是浅克隆:三点 diff(A...B)要 merge-base,孤岛仓库算不出来 → 会退化成全量。
+# 这里用 depth=1 克隆本测试仓库,验证"纯文档仍然判成 apple=false"。
+SHALLOW="$WORK-shallow"
+# 让源仓库允许按 SHA 取对象 —— GitHub 默认允许(CI 就是这么补 base 的),
+# 本地 file:// 远端默认关着,不打开的话脚本只能退化成全量。
+git -C "$WORK" config uploadpack.allowReachableSHA1InWant true
+git clone -q --depth=1 "file://$WORK" "$SHALLOW" 2>/dev/null
+if [ -d "$SHALLOW/.git" ]; then
+  # 克隆的 HEAD 是 DOCS2,PR 的 base 是 SCRIPT → diff 里只有 Docs/b.md。
+  SHALLOW_OUT="$(env CI_SCOPE_REPO="$SHALLOW" BASE_SHA="$SCRIPT" GITHUB_EVENT_NAME=pull_request "$SCOPE" 2>/dev/null)"
+  expect "浅克隆 + pull_request 仍判 apple=false" "$SHALLOW_OUT" apple false
+  rm -rf "$SHALLOW"
+else
+  fail "无法创建浅克隆,浅克隆场景未验证"
+fi
 
 # ── 输出可直接写进 GITHUB_OUTPUT ───────────────────────────────────────────
 OUTFILE="$WORK/github-output"
