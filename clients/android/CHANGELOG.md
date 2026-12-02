@@ -17,7 +17,10 @@
 
 ### 变更
 
-- （下一批改动）
+- **响应式阈值与另两端对齐**：正在播放双栏从 900dp 降到 **760dp**（与 Apple 一致）、
+  播放坞紧凑档从 760 提到 **840dp** 并显示时长（Web/Apple 窄屏都有）、
+  专辑/大小列从 800 提到 **1000dp**、音量从 980 提到 **1000dp**。
+  口径见 `Docs/responsive.md`。
 
 ## [0.9.0](https://github.com/OrzGeeker/OrzMusic/compare/android-v0.8.13...android-v0.9.0) - 2026-12-02
 

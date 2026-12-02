@@ -117,7 +117,9 @@ fun NowPlayingScreen(
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         // 800dp 平板竖屏用单栏更舒服；900dp 以上（平板横屏/TV/Pico）才双栏。
-        val wide = maxWidth >= 900.dp
+        // 与 Apple 端 NowPlayingView（760pt）对齐：同一台 iPad / 横屏手机
+        // 两端才会同时切成双栏。
+        val wide = maxWidth >= 760.dp
         val tablet = maxWidth >= 600.dp
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = if (wide) 26.dp else 18.dp, vertical = 14.dp)

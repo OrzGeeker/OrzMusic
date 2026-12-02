@@ -96,8 +96,12 @@ struct PlayerDock: View {
         .padding(.vertical, 8)
     }
 
+    /// 窄屏播放坞：曲目 + 上一首/播放/下一首 + 时长 + 队列。
+    ///
+    /// 2026-12-03 补齐：以前窄屏只有「播放」和「队列」，Web 与 Android 的窄屏
+    /// 都有上一首/下一首和时长 —— 小屏上反而少了两条最常用的操作。
     private func compactContent(_ song: Song) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button(action: onOpenNowPlaying) {
                 HStack(spacing: 9) {
                     CoverArt(format: song.fileFormat, seed: song.id, size: 36)
@@ -106,32 +110,74 @@ struct PlayerDock: View {
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(OrzTheme.text)
                             .lineLimit(1)
-                        Text(song.artistName)
-                            .font(.system(size: 10))
-                            .foregroundStyle(OrzTheme.muted)
-                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            Text(song.artistName)
+                                .lineLimit(1)
+                            Text("·")
+                            Text(timeText(model.position))
+                                .monospacedDigit()
+                            Text("/")
+                            Text(timeText(model.duration))
+                                .monospacedDigit()
+                        }
+                        .font(.system(size: 10))
+                        .foregroundStyle(OrzTheme.muted)
+                        .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .layoutPriority(-1)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
-            playButton(size: 42)
+            compactSkipButton(
+                symbol: "backward.fill",
+                label: "上一首",
+                enabled: model.queue.hasPrevious
+            ) { model.playPrevious() }
+
+            playButton(size: 40)
+
+            compactSkipButton(
+                symbol: "forward.fill",
+                label: "下一首",
+                enabled: model.queue.hasNext
+            ) { model.playNext() }
 
             Button(action: onOpenQueue) {
                 Image(systemName: "list.bullet")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(OrzTheme.muted)
-                    .frame(width: 38, height: 42)
+                    .frame(width: 34, height: 40)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("播放队列，\(model.queue.count) 首")
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.vertical, 5)
+    }
+
+    private func compactSkipButton(
+        symbol: String,
+        label: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(OrzTheme.text)
+                .frame(width: 32, height: 40)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.3)
+        .accessibilityLabel(label)
     }
 
     private var idleContent: some View {

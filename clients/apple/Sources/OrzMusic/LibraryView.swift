@@ -4,6 +4,8 @@ import OrzMusicCore
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var model
     let wide: Bool
+    /// 窗口 ≥1000pt 时才显示专辑/大小列，与 Web/Android 的列降级口径一致。
+    var showSecondaryColumns: Bool = true
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
     /// 宽屏侧栏被收起后，顶栏给一个重新展开的入口（非 nil 才显示）。
@@ -83,7 +85,7 @@ struct LibraryScreen: View {
 
             Section {
                 if wide {
-                    TableHeaderRow()
+                    TableHeaderRow(showsAlbumAndSize: showSecondaryColumns)
                         .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 2, trailing: 8))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -97,7 +99,8 @@ struct LibraryScreen: View {
                             song: song,
                             isCurrent: model.queue.current?.id == song.id,
                             isPlaying: model.isPlaying,
-                            wide: wide
+                            wide: wide,
+                            showsAlbumAndSize: showSecondaryColumns
                         )
                     }
                     .buttonStyle(.plain)
@@ -314,6 +317,8 @@ private struct LibraryHeader: View {
 }
 
 private struct TableHeaderRow: View {
+    var showsAlbumAndSize = true
+
     var body: some View {
         HStack(spacing: 8) {
             Color.clear.frame(width: 40)
@@ -321,10 +326,12 @@ private struct TableHeaderRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("艺术家")
                 .frame(width: 160, alignment: .leading)
-            Text("专辑")
-                .frame(width: 120, alignment: .leading)
-            Text("大小")
-                .frame(width: 60, alignment: .trailing)
+            if showsAlbumAndSize {
+                Text("专辑")
+                    .frame(width: 120, alignment: .leading)
+                Text("大小")
+                    .frame(width: 60, alignment: .trailing)
+            }
             Text("格式")
                 .frame(width: 40, alignment: .leading)
             Text("时长")

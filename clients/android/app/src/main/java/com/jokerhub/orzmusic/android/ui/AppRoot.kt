@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
@@ -243,6 +244,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     ) {
         // 840dp 以下用「手机/平板竖屏」的顶部导航；840 以上才上侧栏。
         val wide = maxWidth >= 840.dp
+        // 列降级要看窗口宽（含侧栏），与 Web `@media(max-width:1000px)` 的 viewport 语义一致。
+        val windowWidth = maxWidth
 
         if (wide) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -273,7 +276,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     )
                     StatusArea(state, vm)
                     Box(modifier = Modifier.weight(1f)) {
-                        ContentArea(state, vm, wide = true)
+                        ContentArea(state, vm, wide = true, windowWidth = windowWidth)
                     }
                     if (state.current != null) {
                         if (visualizerOpen) {
@@ -308,7 +311,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 CompactTabs(state.tab, vm::selectTab, initialFocus)
                 StatusArea(state, vm)
                 Box(modifier = Modifier.weight(1f)) {
-                    ContentArea(state, vm, wide = false)
+                    ContentArea(state, vm, wide = false, windowWidth = windowWidth)
                 }
                 if (state.current != null) {
                     if (visualizerOpen) {
@@ -758,8 +761,10 @@ private fun PlayerDock(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            val compact = maxWidth < 760.dp
-            val showVolume = maxWidth >= 980.dp
+            // 与外壳断点（840）和 Web/Apple 的窄屏播放坞对齐：
+            // 窄屏一行（曲目 + 传输 + 时长），宽屏三段式。
+            val compact = maxWidth < 840.dp
+            val showVolume = maxWidth >= 1000.dp
             if (song == null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NowPlayingMini(null, state, onOpen = onNowPlaying, modifier = Modifier.weight(1f))
@@ -775,7 +780,11 @@ private fun PlayerDock(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NowPlayingMini(song, state, onOpen = onNowPlaying, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(10.dp))
-                    Transport(state, vm, time = null, compact = true)
+                    Transport(
+                        state, vm,
+                        time = "${formatTime(positionMs)} / ${formatTime(durationMs)}",
+                        compact = true
+                    )
                 }
             } else {
                 // 三等分：左曲目 / 中播放控制 / 右队列+音量。
@@ -953,7 +962,12 @@ private fun VolumeControl(volume: Float, onChange: (Float) -> Unit, onMute: () -
 }
 
 @Composable
-private fun ContentArea(state: UiState, vm: AppViewModel, wide: Boolean) {
+private fun ContentArea(
+    state: UiState,
+    vm: AppViewModel,
+    wide: Boolean,
+    windowWidth: Dp
+) {
     when (state.tab) {
         Tab.Library -> LibraryContent(
             songs = state.visibleSongs,
@@ -974,6 +988,7 @@ private fun ContentArea(state: UiState, vm: AppViewModel, wide: Boolean) {
             onLoadMore = vm::loadMoreSongs,
             onClearSearch = vm::clearSearch,
             shellWide = wide,
+            shellWidth = windowWidth,
             modifier = Modifier.fillMaxSize()
         )
 

@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
@@ -63,14 +64,19 @@ fun LibraryContent(
     onLoadMore: () -> Unit,
     onClearSearch: () -> Unit,
     shellWide: Boolean? = null,
+    /// 窗口宽度（含侧栏）。列降级要用它判断：Web 的 `@media(max-width:1000px)`
+    /// 量的是 viewport，而 `maxWidth` 这里是侧栏之后的内容宽，直接用会早一档。
+    shellWidth: Dp? = null,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // 内容区自己也要判断：侧栏占掉 236dp 后，屏幕宽 ≠ 可用宽。
         val table = maxWidth >= 560.dp
         val wideShell = shellWide ?: (maxWidth >= 760.dp)
-        val showAlbum = maxWidth >= 800.dp
-        val showSize = maxWidth >= 800.dp
+        // 列降级口径三端统一：窗口 ≥1000 才显示专辑/大小（Web `@media(max-width:1000px)`）。
+        val tierWidth = shellWidth ?: maxWidth
+        val showAlbum = tierWidth >= 1000.dp
+        val showSize = tierWidth >= 1000.dp
         val pagePadding = if (table) 22.dp else 12.dp
         val listState = rememberLazyListState()
         val groups = remember(formats) { FormatCatalog.groups(formats) }
