@@ -39,7 +39,7 @@ const shortcutAction=(event,editable=isEditableTarget(event.target))=>{
 
 let player=null;
 function playerApp(){return{
-    songs:[],page:1,perPage:50,hasMore:false,isLoading:false,totalResults:0,searchQuery:'',formatFilter:'',formatCounts:{},libraryTotal:0,
+    songs:[],page:1,perPage:50,hasMore:false,isLoading:false,totalResults:0,searchQuery:'',formatFilter:'',groupFilter:'',formatCounts:{},libraryTotal:0,
     currentSong:null,selectedSong:null,queue:[],queueIndex:-1,isPlaying:false,isLoadingTrack:false,volume:.7,lastVolume:.7,progressPercent:0,currentTime:0,duration:0,seekPreview:null,seeking:false,seekTargetPercent:0,_seekPointerUp:null,
     sidebarOpen:false,playlistOpen:false,shortcutOpen:false,importOpen:false,adminEnabled:false,adminToken:'',importItems:[],importRunning:false,_importPromise:null,playlists:[],newPlaylistName:'',toasts:[],toastId:0,_playlistsLoaded:false,_playlistsRequest:null,
     locating:false,locatedSongId:null,visualizerOpen:true,visualizerMode:'holographic',_visualizer:null,_visualizerInited:false,
@@ -77,9 +77,13 @@ function playerApp(){return{
     get formatGroups(){
         const known=new Set(ORZ_FORMATS.map(x=>x.id)); const extras=Object.keys(this.formatCounts).filter(x=>!known.has(x)).map(id=>({id,label:id.toUpperCase(),group:'other',color:'#9ca3af'}));
         const all=[...ORZ_FORMATS,...extras].filter(x=>(this.formatCounts[x.id]||0)>0).map(x=>({...x,count:this.formatCounts[x.id]}));
-        return ORZ_GROUPS.map(([id,label])=>({id,label,items:all.filter(x=>x.group===id)}));
+        return ORZ_GROUPS.map(([id,label])=>{const items=all.filter(x=>x.group===id);return {id,label,items,count:items.reduce((sum,x)=>sum+x.count,0)}});
     },
-    get activeFormatLabel(){return this.formatFilter?(ORZ_FORMATS.find(x=>x.id===this.formatFilter)?.label||this.formatFilter.toUpperCase()):'全部曲目'},
+    get activeFormatLabel(){
+        if(this.formatFilter)return ORZ_FORMATS.find(x=>x.id===this.formatFilter)?.label||this.formatFilter.toUpperCase();
+        if(this.groupFilter)return (ORZ_GROUPS.find(([id])=>id===this.groupFilter)||[])[1]||this.groupFilter;
+        return '全部曲目';
+    },
     get summaryText(){if(this.isLoading&&!this.songs.length)return '正在整理音乐资料库';return this.searchQuery?`“${this.searchQuery}” · ${this.totalResults} 首结果`:`${this.totalResults} 首曲目`},
     get timeDisplay(){return `${this.formatTime(this.currentTime)} / ${this.formatTime(this.duration)}`},
     get nowPlayingMeta(){if(!this.currentSong)return '支持 Native · WASM · Server 解码';const artist=this.currentSong.artist?.name||'未知艺术家';return `${artist} · ${this.currentSong.fileFormat.toUpperCase()} · ${this.strategyLabel(this.currentSong.playStrategy)}`},
@@ -103,16 +107,24 @@ function playerApp(){return{
     formatBytes(bytes){const n=Number(bytes)||0;if(!n)return '—';const units=['B','KB','MB','GB'];const i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),3);return `${(n/1024**i).toFixed(i?1:0)} ${units[i]}`},
     async loadFormatCounts(){try{const res=await fetch('/api/songs/formats');if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();this.libraryTotal=Number(data.total)||0;this.formatCounts=Object.fromEntries((data.formats||[]).map(x=>[String(x.format).toLowerCase(),Number(x.count)||0]));return true}catch(error){this.mergeVisibleFormatCounts();this.notify('格式统计加载失败，已显示当前列表中的格式','error');return false}},
     mergeVisibleFormatCounts(){const visible={...this.formatCounts};for(const song of this.songs){const format=String(song.fileFormat||'').toLowerCase();if(format&&!visible[format])visible[format]=this.songs.filter(item=>String(item.fileFormat||'').toLowerCase()===format).length}this.formatCounts=visible;if(!this.libraryTotal)this.libraryTotal=this.totalResults||this.songs.length},
-    songURL(page=this.page){const query=new URLSearchParams({page:String(page),per:String(this.perPage)});if(this.formatFilter)query.set('format',this.formatFilter);return `/api/songs?${query}`},
+    songURL(page=this.page){
+        const query=new URLSearchParams({page:String(page),per:String(this.perPage)});
+        // 格式与分组二选一、格式优先：服务端同样以 format 为准，客户端也只发一个。
+        if(this.formatFilter)query.set('format',this.formatFilter);
+        else if(this.groupFilter)query.set('group',this.groupFilter);
+        return `/api/songs?${query}`;
+    },
     async loadSongs(){this.isLoading=true;this.page=1;try{const res=await fetch(this.songURL());if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();this.songs=data.items||[];this.totalResults=data.metadata?.total||0;this.hasMore=(data.metadata?.page*data.metadata?.per)<this.totalResults;this.mergeVisibleFormatCounts()}catch(error){this.songs=[];this.notify('曲目列表加载失败','error')}finally{this.isLoading=false}},
     async loadMore(){if(this.isLoading||!this.hasMore||this.searchQuery)return;this.isLoading=true;try{const res=await fetch(this.songURL(++this.page));if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();this.songs=[...this.songs,...(data.items||[])];this.hasMore=(data.metadata?.page*data.metadata?.per)<(data.metadata?.total||0)}catch(error){this.page--;this.notify('加载更多曲目失败','error')}finally{this.isLoading=false}},
     async loadSongPage(page){this.isLoading=true;this.page=page;this.songs=[];try{const res=await fetch(this.songURL(page));if(!res.ok)throw new Error(`HTTP ${res.status}`);const data=await res.json();this.songs=data.items||[];this.totalResults=data.metadata?.total||0;this.hasMore=(data.metadata?.page*data.metadata?.per)<this.totalResults}catch(error){throw error}finally{this.isLoading=false}},
     scrollToSong(songId){const row=document.querySelector(`[data-song-id="${songId}"]`);if(!row)return false;row.scrollIntoView({behavior:'smooth',block:'center'});row.focus?.({preventScroll:true});this.locatedSongId=songId;setTimeout(()=>{if(this.locatedSongId===songId)this.locatedSongId=null},1200);return true},
-    async locateCurrentSong(){if(!this.currentSong||this.locating)return false;this.locating=true;this.locatedSongId=null;const songId=this.currentSong.id;let snapshot=null;try{if(this.scrollToSong(songId))return true;snapshot={searchQuery:this.searchQuery,formatFilter:this.formatFilter,page:this.page,songs:[...this.songs],totalResults:this.totalResults,hasMore:this.hasMore};this.searchQuery='';this.formatFilter='';const res=await fetch(`/api/songs/${songId}/location?per=${this.perPage}`);if(!res.ok)throw new Error(`HTTP ${res.status}`);const loc=await res.json();await this.loadSongPage(loc.page);await this.$nextTick();if(!this.scrollToSong(songId))throw new Error('Song row missing from located page');return true}catch(error){if(snapshot){this.searchQuery=snapshot.searchQuery;this.formatFilter=snapshot.formatFilter;this.page=snapshot.page;this.songs=snapshot.songs;this.totalResults=snapshot.totalResults;this.hasMore=snapshot.hasMore}this.notify('无法定位当前曲目','error');return false}finally{this.locating=false}},
+    async locateCurrentSong(){if(!this.currentSong||this.locating)return false;this.locating=true;this.locatedSongId=null;const songId=this.currentSong.id;let snapshot=null;try{if(this.scrollToSong(songId))return true;snapshot={searchQuery:this.searchQuery,formatFilter:this.formatFilter,groupFilter:this.groupFilter,page:this.page,songs:[...this.songs],totalResults:this.totalResults,hasMore:this.hasMore};this.searchQuery='';this.formatFilter='';this.groupFilter='';const res=await fetch(`/api/songs/${songId}/location?per=${this.perPage}`);if(!res.ok)throw new Error(`HTTP ${res.status}`);const loc=await res.json();await this.loadSongPage(loc.page);await this.$nextTick();if(!this.scrollToSong(songId))throw new Error('Song row missing from located page');return true}catch(error){if(snapshot){this.searchQuery=snapshot.searchQuery;this.formatFilter=snapshot.formatFilter;this.groupFilter=snapshot.groupFilter;this.page=snapshot.page;this.songs=snapshot.songs;this.totalResults=snapshot.totalResults;this.hasMore=snapshot.hasMore}this.notify('无法定位当前曲目','error');return false}finally{this.locating=false}},
     onScroll(){if(document.documentElement.scrollHeight-window.scrollY-window.innerHeight<240)this.loadMore()},
-    async search(){const query=this.searchQuery.trim();if(!query)return this.loadSongs();this.isLoading=true;try{const params=new URLSearchParams({q:query});if(this.formatFilter)params.set('format',this.formatFilter);const res=await fetch(`/api/songs/search?${params}`);if(!res.ok)throw new Error(`HTTP ${res.status}`);this.songs=await res.json();this.totalResults=this.songs.length;this.hasMore=false}catch(error){this.notify('搜索失败','error')}finally{this.isLoading=false}},
-    async selectFormat(format){this.formatFilter=format;this.sidebarOpen=false;this.selectedSong=null;if(this.searchQuery.trim())await this.search();else await this.loadSongs()},
-    clearSearch(){if(this.searchQuery){this.searchQuery='';this.loadSongs()}else document.querySelector('#songSearch')?.blur()},resetFilters(){this.searchQuery='';this.selectFormat('')},
+    async search(){const query=this.searchQuery.trim();if(!query)return this.loadSongs();this.isLoading=true;try{const params=new URLSearchParams({q:query});if(this.formatFilter)params.set('format',this.formatFilter);else if(this.groupFilter)params.set('group',this.groupFilter);const res=await fetch(`/api/songs/search?${params}`);if(!res.ok)throw new Error(`HTTP ${res.status}`);this.songs=await res.json();this.totalResults=this.songs.length;this.hasMore=false}catch(error){this.notify('搜索失败','error')}finally{this.isLoading=false}},
+    async selectFormat(format){this.formatFilter=format;this.groupFilter='';await this._applyBrowseFilter()},
+    async selectGroup(group){this.groupFilter=this.groupFilter===group?'':group;this.formatFilter='';await this._applyBrowseFilter()},
+    async _applyBrowseFilter(){this.sidebarOpen=false;this.selectedSong=null;if(this.searchQuery.trim())await this.search();else await this.loadSongs()},
+    clearSearch(){if(this.searchQuery){this.searchQuery='';this.loadSongs()}else document.querySelector('#songSearch')?.blur()},resetFilters(){this.searchQuery='';this.selectFormat('');},
     readAdminToken(){try{return sessionStorage.getItem('orz-admin-api-token')||''}catch(error){return ''}},
     saveAdminToken(){try{const token=this.adminToken.trim();if(token)sessionStorage.setItem('orz-admin-api-token',token);else sessionStorage.removeItem('orz-admin-api-token')}catch(error){this.notify('此浏览器无法保存本次会话令牌','error')}},
     clearAdminToken(){this.adminToken='';this.saveAdminToken()},

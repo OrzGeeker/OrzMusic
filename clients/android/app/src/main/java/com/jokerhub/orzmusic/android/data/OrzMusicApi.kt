@@ -34,17 +34,23 @@ interface OrzMusicApi {
     @GET("api/songs/formats")
     suspend fun formats(): FormatSummary
 
+    /**
+     * [format] 与 [group] 二选一：服务端在 `format` 存在时忽略 `group`，
+     * 客户端也只发其中一个（见 `core/browse/BrowseFilter`）。
+     */
     @GET("api/songs")
     suspend fun songs(
         @Query("page") page: Int = 1,
         @Query("per") per: Int = 50,
-        @Query("format") format: String? = null
+        @Query("format") format: String? = null,
+        @Query("group") group: String? = null
     ): Page<Song>
 
     @GET("api/songs/search")
     suspend fun search(
         @Query("q") query: String,
-        @Query("format") format: String? = null
+        @Query("format") format: String? = null,
+        @Query("group") group: String? = null
     ): List<Song>
 
     @GET("api/songs/{id}/location")

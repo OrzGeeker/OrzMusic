@@ -10,6 +10,7 @@ import com.jokerhub.orzmusic.android.data.DEFAULT_SERVER_URL
 import com.jokerhub.orzmusic.android.data.MusicRepository
 import com.jokerhub.orzmusic.android.player.MediaCache
 import com.jokerhub.orzmusic.android.player.SEEK_TAG
+import com.jokerhub.orzmusic.core.browse.BrowseFilter
 import com.jokerhub.orzmusic.android.player.PlaybackCommandBridge
 import com.jokerhub.orzmusic.android.player.PlaybackController
 import com.jokerhub.orzmusic.android.player.RuntimeDecoderManifest
@@ -54,6 +55,7 @@ data class UiState(
     val stats: Stats? = null,
     val formats: List<FormatCount> = emptyList(),
     val selectedFormat: String? = null,
+    val selectedGroup: String? = null,
     val songs: List<Song> = emptyList(),
     val songPage: Int = 1,
     val songTotal: Int = 0,
@@ -94,7 +96,12 @@ data class UiState(
     val isSearching: Boolean get() = searchQuery.isNotBlank()
     val visibleSongs: List<Song> get() = if (isSearching) searchResults else songs
     val visibleTotal: Int get() = if (isSearching) searchResults.size else songTotal
-    val activeFormatLabel: String get() = selectedFormat?.uppercase() ?: "全部曲目"
+    val activeFormatLabel: String
+        get() = when {
+            selectedFormat != null -> selectedFormat.uppercase()
+            selectedGroup != null -> FormatCatalog.groupLabel(selectedGroup)
+            else -> "全部曲目"
+        }
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -151,7 +158,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         val stats = async { repository.stats() }
                         val formats = async { repository.formats() }
                         val page = async {
-                            repository.songs(1, PAGE_SIZE, _state.value.selectedFormat)
+                            repository.songs(
+                                1,
+                                PAGE_SIZE,
+                                _state.value.selectedFormat,
+                                _state.value.selectedGroup
+                            )
                         }
                         Triple(stats.await(), formats.await(), page.await())
                     }
@@ -176,11 +188,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun selectFormat(format: String?) {
-        if (_state.value.selectedFormat == format) return
+    /**
+     * 切换浏览筛选（格式 / 分组 / 全部）。
+     *
+     * 格式与分组互斥：服务端只认一个，客户端也只发一个，
+     * 规则集中在 [BrowseFilter]，与 Apple 端同一套语义。
+     */
+    private fun applyBrowseFilter(next: BrowseFilter) {
+        val current = _state.value
+        if (next.format == current.selectedFormat && next.group == current.selectedGroup) return
         _state.update {
             it.copy(
-                selectedFormat = format,
+                selectedFormat = next.format,
+                selectedGroup = next.group,
                 songs = emptyList(),
                 songPage = 1,
                 songTotal = 0,
@@ -191,21 +211,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (query.isNotBlank()) {
             search(query)
         } else {
-            loadSongPage(1, format, append = false)
+            loadSongPage(1, next.queryFormat, next.queryGroup, append = false)
         }
     }
+
+    fun selectFormat(format: String?) = applyBrowseFilter(BrowseFilter.ofFormat(format))
+
+    fun selectGroup(group: String?) = applyBrowseFilter(BrowseFilter.ofGroup(group))
+
+    fun selectAll() = applyBrowseFilter(BrowseFilter())
 
     fun loadMoreSongs() {
         val s = _state.value
         if (s.isSearching || s.loading || s.songs.size >= s.songTotal) return
-        loadSongPage(s.songPage + 1, s.selectedFormat, append = true)
+        loadSongPage(s.songPage + 1, s.selectedFormat, s.selectedGroup, append = true)
     }
 
-    private fun loadSongPage(page: Int, format: String?, append: Boolean) {
+    private fun loadSongPage(page: Int, format: String?, group: String? = null, append: Boolean) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             runCatching {
-                withContext(Dispatchers.IO) { repository.songs(page, PAGE_SIZE, format) }
+                withContext(Dispatchers.IO) { repository.songs(page, PAGE_SIZE, format, group) }
             }.onSuccess { result ->
                 _state.update {
                     it.copy(
@@ -313,7 +339,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(loading = true) }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    repository.search(trimmed, _state.value.selectedFormat)
+                    repository.search(
+                        trimmed,
+                        _state.value.selectedFormat,
+                        _state.value.selectedGroup
+                    )
                 }
             }.onSuccess { results ->
                 _state.update { it.copy(loading = false, searchResults = results) }

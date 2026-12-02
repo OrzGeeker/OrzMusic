@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import com.jokerhub.orzmusic.core.model.Song
 import com.jokerhub.orzmusic.android.ui.EmptyPane
 import com.jokerhub.orzmusic.android.ui.FormatChip
 import com.jokerhub.orzmusic.android.ui.OrzButton
+import com.jokerhub.orzmusic.android.ui.FormatCatalog
 import com.jokerhub.orzmusic.android.ui.OrzColors
 import com.jokerhub.orzmusic.android.ui.orzButtonColors
 import com.jokerhub.orzmusic.android.ui.SongRow
@@ -46,6 +48,7 @@ fun LibraryContent(
     songs: List<Song>,
     formats: List<FormatCount>,
     selectedFormat: String?,
+    selectedGroup: String? = null,
     totalSongs: Int,
     totalArtists: Int,
     loading: Boolean,
@@ -55,6 +58,7 @@ fun LibraryContent(
     isPlaying: Boolean,
     locatedSongId: String?,
     onFormat: (String?) -> Unit,
+    onGroup: (String?) -> Unit = {},
     onSong: (Song, List<Song>) -> Unit,
     onLoadMore: () -> Unit,
     onClearSearch: () -> Unit,
@@ -69,6 +73,7 @@ fun LibraryContent(
         val showSize = maxWidth >= 800.dp
         val pagePadding = if (table) 22.dp else 12.dp
         val listState = rememberLazyListState()
+        val groups = remember(formats) { FormatCatalog.groups(formats) }
 
         LaunchedEffect(locatedSongId) {
             val id = locatedSongId ?: return@LaunchedEffect
@@ -80,7 +85,13 @@ fun LibraryContent(
             Column(modifier = Modifier.padding(horizontal = pagePadding, vertical = 8.dp)) {
                 if (!wideShell) {
                     Text(
-                        text = if (isSearching) "搜索结果" else if (selectedFormat == null) "全部曲目" else selectedFormat.uppercase(),
+                        text = if (isSearching) {
+                            "搜索结果"
+                        } else {
+                            selectedFormat?.uppercase()
+                                ?: selectedGroup?.let { FormatCatalog.groupLabel(it) }
+                                ?: "全部曲目"
+                        },
                         color = OrzColors.Text,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -108,8 +119,21 @@ fun LibraryContent(
                         FormatChip(
                             label = "全部",
                             count = totalSongs.takeIf { it > 0 },
-                            selected = selectedFormat == null,
-                            onClick = { onFormat(null) }
+                            selected = selectedFormat == null && selectedGroup == null,
+                            onClick = {
+                                onFormat(null)
+                                onGroup(null)
+                            }
+                        )
+                    }
+                    // 分组（模块音乐 / 复古主机 / 芯片与合成）与格式同在这一行：
+                    // 手机没有侧栏，分组筛选也得能用（Apple 端是抽屉，这里是同一条 chip 行）。
+                    items(groups, key = { "g-" + it.id }) { group ->
+                        FormatChip(
+                            label = group.label,
+                            count = group.count.takeIf { it > 0 },
+                            selected = selectedGroup == group.id && selectedFormat == null,
+                            onClick = { onGroup(group.id) }
                         )
                     }
                     items(formats, key = { it.format }) { item ->
