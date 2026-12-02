@@ -102,14 +102,19 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 
 | 平台 | 布局 |
 |---|---|
-| iPhone（<840pt） | 品牌顶栏 + 两行格式导航 + 列表 + 底部播放坞；队列/设置是 sheet |
+| iPhone（<840pt） | 顶栏（汉堡 + 品牌 + 当前筛选 + 队列）+ 列表 + 底部播放坞；**分类走左侧抽屉**（同一个 `FormatSidebar`） |
 | iPad / Mac（≥840pt） | `NavigationSplitView`：左侧格式侧栏 + 右侧顶栏/六列表格/播放坞 |
 | 曲库 | 品牌顶栏 + `音乐资料库` eyebrow + 当前筛选标题 + 搜索 + 队列计数 + 刷新 |
 | 队列 / 设置 | 品牌顶栏 + eyebrow + 标题，原生 `List` / `Form`，sheet 呈现 |
 | 正在播放 | sheet（大 detent），品牌黑背景；宽屏双栏、窄屏单栏 |
 
-- **格式导航**：窄屏两行 chip（分组 + 具体格式）；宽屏是左侧栏的分组 + 格式列表，
-  带曲目计数和格式色圆点；对应 Web 侧栏与 Android `FormatCatalog`。
+- **格式导航**：窄屏是**从左侧滑出的抽屉**，宽屏是常驻侧栏，两者是同一个
+  `FormatSidebar`（2026-12-02 改：之前小屏是「一行分组 chip + 一行格式菜单」，
+  垂直方向吃掉约 44pt、横向被 chips 挤占，而且和大屏不是同一套信息架构）。
+  分组标题本身就是筛选项，行高 34pt 保证可点。
+- **分类筛选**：点分组 → `GET /api/songs?group=retro`（服务端把分组展开成格式集合）；
+  点格式 → `?format=xm`。规则集中在 `OrzMusicCore/BrowseFilter`：**格式与分组二选一、
+  格式优先**，选中格式后分组只用于收窄格式菜单、不会再发给服务端。
 - **搜索**在曲库顶栏，结果复用同一套表格行与空状态。
 - **宽屏表格**：标题 / 艺术家 / 专辑 / 大小 / 格式 / 时长；窄屏收成两行。
 - **队列 / 设置**：sheet 内的品牌头部 + 原生 List/Form；队列 `.onMove` / `.onDelete` /
@@ -161,14 +166,17 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 | iPhone SE3 真机 | `scripts/run-device.sh ... --launch-arg -OrzAutoPlayFormat --launch-arg mod` | ✅ 已安装/启动；小屏 UI + 原生 MOD 流式 |
 | iPad Pro 12.9" 真机 | 同上，iPad UDID；宽屏 | ✅ 侧栏/六列表格；原生 MOD 0:13/1:16 |
 | 运行时能力 | `orz_get_format_count()` | ✅ 23 格式（full） |
-| 窄屏列表高度 | iPhone 18 Pro 模拟器截图 | ✅ 顶栏两行（滚动后一行）+ 单行筛选，列表约七成屏高 |
+| 窄屏列表高度 | iPhone 18 Pro 模拟器截图 | ✅ 顶栏一行 + 搜索行（可收起），分类进抽屉，列表约七成半屏高 |
+| 分类筛选 | `-OrzSelectGroup retro` + 桩服务器请求日志 | ✅ 发 `GET /api/songs?group=retro`，列表只剩 NSF/SAP/SC68/SID/SPC/YM/AHX/THX，标题与计数同步 |
+| 窄屏分类抽屉 | `-OrzOpenSidebar` 截图 | ✅ 品牌在状态栏下方、分组标题可点、选中组高亮、底部状态/队列/设置/刷新 |
 | 声场（原生） | `-OrzAutoPlayFormat mod -OrzOpenNowPlaying` | ✅ `AVAudioEngine` tap：48 柱随 MOD 内容变化，暂停后慢回落 |
 | 声场（AVPlayer） | `-OrzAutoPlayFormat mp3 -OrzOpenNowPlaying` | ✅ `MTAudioProcessingTap`：mp3 直连也出声场（audioMix 播后补挂生效） |
 
 `simctl` 不能注入触摸，所以 UI 验收用两个启动参数（见 app README）：
 `-OrzAutoPlayFormat <format>` 先筛选再播第一条，`-OrzOpenNowPlaying` 直接打开正在播放，
 `-OrzOpenTab library|queue|settings` 直接切 tab；`-OrzStressSeek` 对当前原生流做 12 次
-seek/pause 并输出诊断。这只影响验收路径，不改变正常启动。
+seek/pause 并输出诊断；`-OrzSelectGroup retro` 按分类筛选、`-OrzOpenSidebar` 启动即展开
+分类抽屉（用来截图验收小屏侧栏）。这只影响验收路径，不改变正常启动。
 
 > ⚠️ 验收跑完必须收尾。`-OrzAutoPlayFormat` 起播后**不会自己停**，而模拟器的音频输出
 > 走的是 Mac 扬声器 —— 2026-12-02 就出现过「Mac 后台一直有音乐，找不到来源」，实际是
@@ -275,8 +283,9 @@ v1.6.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS `arm64
   原生格式从 `AVAudioEngine.mainMixerNode` 的 tap 取 PCM，AVPlayer 用
   `MTAudioProcessingTap`（audioMix 晚到也能生效，失败就静默跳过）。`SpectrumModel`
   单独 `@Observable`，30 Hz 更新只重绘声场视图。
-- 窄屏结构：`LibraryScreen` 用 `onScrollGeometryChange` 收起搜索行，格式筛选收进
-  `Menu`；声场面板在播放坞上方，收起后留一个「声场」入口。
+- 窄屏结构：顶栏一行（汉堡 / 品牌 / 当前筛选 / 队列）+ 搜索行（`onScrollGeometryChange`
+  滚动收起）；分类抽屉覆盖在内容之上，点遮罩或左滑关闭，选中任意项后自动收起；
+  声场面板在播放坞上方，收起后留一个「声场」入口。
 - 宽屏结构：`NavigationSplitView` 必须是根视图（放进 `GeometryReader` 会在 iPad 上
   渲染成空窗口），宽度用 `onGeometryChange` 取；系统导航栏隐藏，侧栏折叠/展开用
   自己的 `sidebar.left` 按钮，避免顶部多出一条没有内容的空白。

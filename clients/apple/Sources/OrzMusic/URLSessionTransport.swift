@@ -58,21 +58,27 @@ final class URLSessionTransport: OrzMusicTransport {
         try await get("api/songs/formats")
     }
 
-    func songs(page: Int, per: Int, format: String?) async throws -> Page<Song> {
+    func songs(page: Int, per: Int, format: String?, group: String?) async throws -> Page<Song> {
         var query = [
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "per", value: String(per)),
         ]
         if let format, !format.isEmpty {
             query.append(URLQueryItem(name: "format", value: format))
+        } else if let group, !group.isEmpty {
+            // 服务端在 format 存在时忽略 group，这里显式二选一，避免以后改服务端时
+            // 两个参数都发出去、行为变成"看起来用 group 其实用的是 format"。
+            query.append(URLQueryItem(name: "group", value: group))
         }
         return try await get("api/songs", query: query)
     }
 
-    func search(query: String, format: String?) async throws -> [Song] {
+    func search(query: String, format: String?, group: String?) async throws -> [Song] {
         var items = [URLQueryItem(name: "q", value: query)]
         if let format, !format.isEmpty {
             items.append(URLQueryItem(name: "format", value: format))
+        } else if let group, !group.isEmpty {
+            items.append(URLQueryItem(name: "group", value: group))
         }
         return try await get("api/songs/search", query: items)
     }

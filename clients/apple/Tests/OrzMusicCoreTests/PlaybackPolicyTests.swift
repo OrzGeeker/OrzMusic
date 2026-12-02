@@ -13,8 +13,8 @@ struct PlaybackPolicyTests {
         func stats() async throws -> Stats { throw StubError.unused }
         func health() async throws -> Health { throw StubError.unused }
         func formats() async throws -> FormatSummary { throw StubError.unused }
-        func songs(page: Int, per: Int, format: String?) async throws -> Page<Song> { throw StubError.unused }
-        func search(query: String, format: String?) async throws -> [Song] { throw StubError.unused }
+        func songs(page: Int, per: Int, format: String?, group: String?) async throws -> Page<Song> { throw StubError.unused }
+        func search(query: String, format: String?, group: String?) async throws -> [Song] { throw StubError.unused }
         func artists(page: Int, per: Int) async throws -> Page<Artist> { throw StubError.unused }
         func artistSongs(artistId: String, page: Int, per: Int) async throws -> Page<Song> { throw StubError.unused }
         func albums(page: Int, per: Int) async throws -> Page<Album> { throw StubError.unused }

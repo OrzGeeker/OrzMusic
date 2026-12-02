@@ -17,8 +17,12 @@ public protocol OrzMusicTransport: AnyObject {
     func health() async throws -> Health
     func formats() async throws -> FormatSummary
 
-    func songs(page: Int, per: Int, format: String?) async throws -> Page<Song>
-    func search(query: String, format: String?) async throws -> [Song]
+    /// - Parameters:
+    ///   - format: 单个格式（`xm` / `mp3` …），最具体的筛选。
+    ///   - group: 浏览分组（`modules` / `retro` / `synth` / `standard`）。
+    ///     与 `format` 互斥：两者都给时服务端以 `format` 为准。
+    func songs(page: Int, per: Int, format: String?, group: String?) async throws -> Page<Song>
+    func search(query: String, format: String?, group: String?) async throws -> [Song]
 
     func artists(page: Int, per: Int) async throws -> Page<Artist>
     func artistSongs(artistId: String, page: Int, per: Int) async throws -> Page<Song>
@@ -34,7 +38,7 @@ public protocol OrzMusicTransport: AnyObject {
 }
 
 public extension OrzMusicTransport {
-    func songs(page: Int, format: String? = nil) async throws -> Page<Song> {
-        try await songs(page: page, per: 50, format: format)
+    func songs(page: Int, format: String? = nil, group: String? = nil) async throws -> Page<Song> {
+        try await songs(page: page, per: 50, format: format, group: group)
     }
 }
