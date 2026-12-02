@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### 变更
+- （下一批改动）
+
+## [0.1.3] — 2026-12-02
+
 ### 新增
 - **按分类筛选**：`GET /api/songs` 与 `/api/songs/search` 支持 `group=modules|retro|synth|standard`，
   服务端把分组展开成格式集合做 `IN` 查询（`Sources/App/Services/SongGroupFilter.swift`）。
