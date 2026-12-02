@@ -4,6 +4,10 @@ name: OrzMusic
 # 同时存在时，未触及过滤路径的 PR 永远等不到该 check 上报，会一直停在 "Expected"
 # 而无法合并。两个 job 都是强制门禁，因此必须覆盖全部变更。
 #
+# 退而求其次：job 照常上报，但**内部按改动范围跳过重活**
+# （script/ci-changed-scope.sh）。纯文档 PR 从 5~12 分钟降到十几秒，
+# 每天 03:07 UTC 再全量跑一次兜底，避免路径判定有漏网之鱼。
+#
 # push 只跑 main：分支上的提交由 pull_request 事件覆盖（门禁也是在 PR 上判定的）。
 # 若 push 不限定分支，同一个 PR 会因 push 与 pull_request 各触发一次而跑两遍，
 # rollup 里出现 4 条重复 check，白白翻倍 CI 占用。
@@ -11,6 +15,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "7 3 * * *"   # 每天 03:07 UTC 全量兜底
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "忽略改动范围，强制全量"
+        type: boolean
+        default: true
+
+concurrency:
+  group: orzmusic-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   application-tests:
@@ -21,23 +37,81 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {submodules: recursive}
+
+      - name: 改动范围
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FORCE_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
+        run: ./script/ci-changed-scope.sh
+
+      - name: 跳过说明
+        if: steps.scope.outputs.any != 'true'
+        run: |
+          echo "本次只有文档/版本号改动，跳过 Swift 测试、浏览器测试与打包校验。"
+          echo "要强制全量：workflow_dispatch 勾选 full。"
+
+      # ---- 服务端：Swift 测试（需要原生 SDK + ffmpeg）----
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.web == 'true'
         with: {node-version: 22}
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: ./script/update-audio-core-server.sh
-      - run: ./script/update-audio-core-web.sh
-      - run: swift test
-      - run: node --test Tests/Browser/*.test.mjs
-      - run: docker compose config --quiet
-      - run: ./script/package-deploy.sh
+
+      - name: 安装 ffmpeg
+        if: steps.scope.outputs.server == 'true'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: 安装服务端 SDK
+        if: steps.scope.outputs.server == 'true'
+        run: ./script/update-audio-core-server.sh
+
+      - name: swift test
+        if: steps.scope.outputs.server == 'true'
+        run: swift test
+
+      # ---- 前端：WASM 与浏览器测试 ----
+      - name: 安装 Web WASM SDK
+        if: steps.scope.outputs.web == 'true'
+        run: ./script/update-audio-core-web.sh
+
+      - name: 浏览器测试
+        if: steps.scope.outputs.web == 'true'
+        run: node --test Tests/Browser/*.test.mjs
+
+      # ---- 打包/脚本：改动 Dockerfile、compose、script 时才验 ----
+      - name: 校验 compose 与部署包
+        if: steps.scope.outputs.scripts == 'true' || steps.scope.outputs.server == 'true'
+        run: |
+          docker compose config --quiet
+          ./script/package-deploy.sh
 
   macos-audio-core-smoke:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      - name: 改动范围
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FORCE_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
+        run: ./script/ci-changed-scope.sh
+
       # 部署脚本在 macOS 上走系统自带 bash 3.2（空数组/无参 "$@" 语义与 Linux bash 5
       # 不同），这里显式跑一遍，避免只在 macOS/Windows 复现的脚本回归。
-      - run: make script-test
-      - run: ./script/update-audio-core-server.sh
-      - run: swift run OrzAudioCoreSmoke
+      - name: 部署脚本测试（bash 3.2）
+        if: steps.scope.outputs.scripts == 'true' || steps.scope.outputs.server == 'true'
+        run: make script-test
+
+      # 原生 SDK 冒烟：只在服务端代码或 SDK 锁文件变化时才有意义。
+      - name: 安装 SDK 并冒烟
+        if: steps.scope.outputs.server == 'true' || steps.scope.outputs.sdk == 'true'
+        run: |
+          ./script/update-audio-core-server.sh
+          swift run OrzAudioCoreSmoke
+
+      - name: 跳过说明
+        if: steps.scope.outputs.server != 'true' && steps.scope.outputs.sdk != 'true' && steps.scope.outputs.scripts != 'true'
+        run: echo "本次改动没有触及服务端/SDK/脚本，跳过 macOS 冒烟。"
