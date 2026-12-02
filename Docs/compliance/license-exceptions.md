@@ -8,19 +8,33 @@
 
 ## 请求台账
 
-| ID | 上游 | 版本 | 许可证 | 联系人 / 渠道 | 状态 | 发出日期 | 跟进 |
+| ID | 上游 | 版本 | 许可证 | 渠道 | 状态 | 发出 | 跟进 |
 |---|---|---|---|---|---|---|---|
-| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | Leandro Nini `drfiemost@users.sourceforge.net`（源码头注释里的地址）+ GitHub issue | 📝 草稿就绪，待发 | — | 2 周无回复 → 催一次；6 周仍无 → 关闭 |
-| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | Piotr Fusik（GitHub `pfusik/asap` issue / Discussions，或 asap.sourceforge.net 上的联系方式） | 📝 草稿就绪，待发 | — | 同上 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | Benjamin Gérard（`benjihan`）：SourceForge 项目 `sc68` 的工单/邮件，或 GitHub 镜像仓库 issue | 📝 草稿就绪，待发 | — | 同上 |
+| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | 2 周无回复 → 在 issue 里礼貌 ping；6 周仍无 → 记为无回复 |
+| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | 同上 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | **无官方 GitHub 仓库**：上游在 SourceForge（项目 `sc68`，维护者 `benjihan`） | ⬜ 未发（需要 SourceForge 账号） | — | 上游多年未更新，预期大概率无回复 → 按拒绝处理 |
 
 状态取值：📝 待发 / 📤 已发 / 💬 有回复 / ✅ 获批 / ❌ 拒绝 / ⏳ 超时无回复。
 
-草稿（可直接复制发送）：
+**渠道选择**：优先 GitHub issue —— 公开、可追踪、不需要对方邮箱，而且对方在 issue 里的一句
+确认就是书面许可，链接直接留在台账里。只有没有官方 GitHub 仓库的（sc68）才退回工单/邮件。
 
-- [`libsidplayfp.md`](license-exceptions/libsidplayfp.md)
-- [`asap.md`](license-exceptions/asap.md)
-- [`sc68.md`](license-exceptions/sc68.md)
+原稿保留在 `license-exceptions/`（LIC-01/02 的内容与 issue 正文一致，作为存档；
+LIC-03 仍可照 [`sc68.md`](license-exceptions/sc68.md) 去 SourceForge 提工单）。
+
+### 怎么看回复（跟踪方式）
+
+```bash
+# 状态 + 最新评论（没回复时 comments 为空数组）
+gh issue view 289 --repo libsidplayfp/libsidplayfp --json state,comments \
+  --jq '{state, comments: [.comments[] | {author: .author.login, at: .createdAt, body: (.body[0:400])}]}'
+gh issue view 5 --repo pfusik/asap --json state,comments \
+  --jq '{state, comments: [.comments[] | {author: .author.login, at: .createdAt, body: (.body[0:400])}]}'
+```
+
+每次有回信**立刻**做三件事：更新本表 → 把回复原文（或评论链接）存进
+`license-exceptions/approvals/<project>.md` → 同步 `Docs/licensing.md` 与两端
+`THIRD_PARTY_NOTICES.md` 的 GPL 小节。
 
 ## 建议的许可条款文本（随信附上，供他们直接采用或改写）
 
@@ -50,7 +64,7 @@
 
 | 结果 | 动作 |
 |---|---|
-| ✅ 书面同意 | 把许可原文存进 `Docs/compliance/license-exceptions/approvals/<project>.txt`；同步到 `Docs/licensing.md`、`clients/apple/THIRD_PARTY_NOTICES.md`、`clients/android/THIRD_PARTY_NOTICES.md` 的 GPL 小节；在 APP-01 里划掉对应格式的阻塞 |
+| ✅ 书面同意（issue 回复也算） | 截图/复制回复到 `license-exceptions/approvals/<project>.md`，并记下 issue URL 与评论链接；同步到 `Docs/licensing.md`、`clients/apple/THIRD_PARTY_NOTICES.md`、`clients/android/THIRD_PARTY_NOTICES.md` 的 GPL 小节；在 APP-01 里划掉对应格式的阻塞 |
 | ✅ 但要求特定措辞 | 按他们的措辞落盘，不要自己改写 |
 | ❌ 拒绝（坚持 GPLv3） | 该格式按 [APP-01](../apple.md#app-01-gplv3-与-app-store最大阻塞) 的路线 A 走服务端；先在台账里记原因与日期，避免以后重复问 |
 | ⏳ 超时 | 记为"无回复"，按拒绝处理；后续如果有版本升级可以再问一次 |

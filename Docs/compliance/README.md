@@ -65,3 +65,4 @@
 | 2026-12-02 | — | — | 建立清单，实测三端现状；生产已确认 0.1.2 |
 | 2026-12-02 | 本批 | WEB-05 | 备案号占位落地（`SiteCompliance` + 侧栏块），缺省不影响页面；测试 5 例 |
 | 2026-12-02 | 本批 | APP-01 / LIC-01~03 | 三封 GPL 例外请求草稿就绪（sidplayfp / asap / sc68），等发出与回信 |
+| 2026-12-02 | 本批 | LIC-01 / LIC-02 | 改用 GitHub issue 发出：libsidplayfp#289、asap#5；LIC-03（sc68）无官方 GitHub 仓库，待 SourceForge 账号 |

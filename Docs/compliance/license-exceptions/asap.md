@@ -1,5 +1,8 @@
 # LIC-02 · asap 例外请求草稿
 
+> ✅ 2026-12-02：已改用 GitHub issue 发出 —— https://github.com/pfusik/asap/issues/5
+> 下面的邮件正文与 issue 内容一致，保留作为存档。
+
 - **收件人**：Piotr Fusik（GitHub `pfusik/asap` 的 issue / Discussions；项目主页
   https://asap.sourceforge.net/ 上也有联系方式）
 - **主题**：`Request: App Store distribution exception for ASAP 8.0.0 (GPL-2.0-or-later)`
