@@ -31,8 +31,10 @@ final class AppModel {
 
     // 浏览筛选
     var searchText = ""
-    var selectedGroup: String?
-    var selectedFormat: String?
+    /// 格式与分组二选一的规则在 `BrowseFilter` 里，这里只存一个值。
+    var browse = BrowseFilter()
+    var selectedGroup: String? { browse.group }
+    var selectedFormat: String? { browse.format }
 
     // 队列 / 播放
     private(set) var queue = PlaybackQueue()
@@ -200,18 +202,32 @@ final class AppModel {
     /// CLI/CI 验收钩子（`scripts/run-sim.sh` 无法注入触摸事件时用）。
     ///
     ///   -OrzAutoPlayFormat mp3   先按格式筛选，再播放第一条结果
+    ///   -OrzSelectGroup retro    按分类筛选（只筛选，不播放）
+    ///   -OrzOpenSidebar          由 RootView 读取，窄屏启动时直接展开分类抽屉
     ///   -OrzOpenNowPlaying       由 RootView 读取，启动后直接打开「正在播放」
     ///
     /// 只在模拟器/CI 上方便验收，不改变正常启动行为。
     private func applyAutomationArgumentsIfNeeded() async {
         let arguments = ProcessInfo.processInfo.arguments
+
+        // 分类筛选的验收入口：`-OrzSelectGroup retro`。
+        // 与 `-OrzAutoPlayFormat` 同一套用法 —— simctl 不能注入点击，
+        // 没有这条就只能靠手点验证「点分类列表有没有变」。
+        if let flag = arguments.firstIndex(of: "-OrzSelectGroup"),
+           arguments.indices.contains(flag + 1) {
+            browse.selectGroup(arguments[flag + 1])
+            // bootstrap 已经加载过一次全库，这里必须重新拉 —— 否则截图里是"筛选了
+            // 但列表没变"，正是这个 bug 的表现，会把人骗过去。
+            await loadFirstPage()
+        }
+
         guard let flag = arguments.firstIndex(of: "-OrzAutoPlayFormat"),
               arguments.indices.contains(flag + 1)
         else { return }
 
         let format = arguments[flag + 1]
-        selectedGroup = nil
-        selectedFormat = format
+        browse.reset()
+        browse.selectFormat(format)
         await loadFirstPage()
         if let first = songs.first {
             play(first)
@@ -270,7 +286,7 @@ final class AppModel {
 
     func loadFirstPage() async {
         do {
-            let result = try await transport.songs(page: 1, per: 50, format: selectedFormat)
+            let result = try await transport.songs(page: 1, per: 50, format: selectedFormat, group: activeGroup)
             songs = result.items
             total = result.metadata.total
             page = 1
@@ -288,7 +304,7 @@ final class AppModel {
         defer { isLoadingMore = false }
         do {
             let next = page + 1
-            let result = try await transport.songs(page: next, per: 50, format: selectedFormat)
+            let result = try await transport.songs(page: next, per: 50, format: selectedFormat, group: activeGroup)
             let existing = Set(songs.map(\.id))
             songs.append(contentsOf: result.items.filter { !existing.contains($0.id) })
             page = next
@@ -329,7 +345,7 @@ final class AppModel {
         isSearchingRemote = true
         defer { isSearchingRemote = false }
         do {
-            let result = try await transport.search(query: trimmed, format: selectedFormat)
+            let result = try await transport.search(query: trimmed, format: selectedFormat, group: activeGroup)
             guard !Task.isCancelled else { return }
             guard searchText.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed else { return }
             searchResults = result
@@ -339,26 +355,40 @@ final class AppModel {
         }
     }
 
+    /// 实际发给服务端的分类参数：`format` 只发格式，`group` 只发分组，二者只取一个。
+    ///
+    /// 为什么要分两个属性：`selectedGroup` 还兼任「格式菜单的作用域」
+    /// （选中某组时菜单只列该组格式，见 `visibleFormats`），
+    /// 所以选中格式后 `selectedGroup` 会被同步成它所属的组，但**查询只用 format**。
+    private var activeGroup: String? { browse.queryGroup }
+
+    /// 选一个分类（模块音乐 / 复古主机 …）。
+    ///
+    /// 2026-12-02 修复：这里以前只改 `selectedGroup` 不发请求，于是点分类时列表
+    /// 纹丝不动（点格式却会更新）。现在与 `selectFormat` 走同一条加载路径。
+    /// 只有**发给服务端的查询**变了才重新加载。
+    ///
+    /// `browse` 里 `group` 还会被 `selectFormat` 同步（为了收窄格式菜单），
+    /// 那种情况下查询不变、不该多发一次请求。
     func selectGroup(_ group: String?) {
-        selectedGroup = group
-        if let format = selectedFormat {
-            let meta = FormatCatalog.meta(format: format)
-            if let group, meta.group != group {
-                selectFormat(nil)
-            }
-        }
+        let before = (browse.queryFormat, browse.queryGroup)
+        browse.selectGroup(group)
+        guard (browse.queryFormat, browse.queryGroup) != before else { return }
+        Task { await loadFirstPage() }
     }
 
     func selectFormat(_ format: String?) {
-        selectedFormat = format
+        let before = (browse.queryFormat, browse.queryGroup)
+        browse.selectFormat(format)
+        guard (browse.queryFormat, browse.queryGroup) != before else { return }
         Task { await loadFirstPage() }
     }
 
     func resetFilters() {
-        selectedGroup = nil
-        if selectedFormat != nil {
-            selectFormat(nil)
-        }
+        let before = (browse.queryFormat, browse.queryGroup)
+        browse.reset()
+        guard (browse.queryFormat, browse.queryGroup) != before else { return }
+        Task { await loadFirstPage() }
     }
 
     // MARK: - 播放
@@ -652,8 +682,7 @@ final class AppModel {
         serverURL = normalized
         AppSettings.serverURL = normalized
         transport.updateBaseUrl(normalized)
-        selectedFormat = nil
-        selectedGroup = nil
+        browse.reset()
         clearSearch()
         cancelNativePreparation()
         player.stop()

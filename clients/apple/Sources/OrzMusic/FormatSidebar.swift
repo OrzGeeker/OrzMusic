@@ -8,6 +8,8 @@ struct FormatSidebar: View {
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
     var onCollapseSidebar: (() -> Void)? = nil
+    /// 窄屏把侧栏当抽屉时，选中任意一项后自动收起（宽屏传 nil）。
+    var onNavigate: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,17 +50,23 @@ struct FormatSidebar: View {
                         dot: OrzTheme.accent
                     ) {
                         model.resetFilters()
+                        onNavigate?()
                     }
                     .padding(.bottom, 8)
 
                     ForEach(model.formatGroups) { group in
-                        Text(group.label)
-                            .font(.system(size: 9, weight: .bold))
-                            .tracking(1.1)
-                            .foregroundStyle(OrzTheme.mutedDim)
-                            .padding(.horizontal, 10)
-                            .padding(.top, 10)
-                            .padding(.bottom, 3)
+                        // 分组标题本身就是筛选项（模块音乐 / 复古主机 / 芯片与合成）。
+                        // 以前它只是 Text 标签，导致「点分类没反应」。
+                        SidebarGroupHeader(
+                            title: group.label,
+                            count: group.count,
+                            selected: model.selectedGroup == group.id && model.selectedFormat == nil,
+                            tint: OrzTheme.formatColor(group.id)
+                        ) {
+                            let next: String? = model.selectedGroup == group.id ? nil : group.id
+                            model.selectGroup(next)
+                            onNavigate?()
+                        }
 
                         ForEach(group.items) { meta in
                             SidebarRow(
@@ -69,6 +77,7 @@ struct FormatSidebar: View {
                                 indented: true
                             ) {
                                 model.selectFormat(model.selectedFormat == meta.id ? nil : meta.id)
+                                onNavigate?()
                             }
                         }
                     }
@@ -155,5 +164,35 @@ private struct SidebarRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// 分组标题行：小号大写标签 + 曲目数，可点击筛选整组。
+/// 与格式行区分开（不缩进、无圆点、字号更小），但点上去是同一套选中态。
+private struct SidebarGroupHeader: View {
+    let title: String
+    let count: Int
+    let selected: Bool
+    var tint: Color = OrzTheme.accent
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Text(title)
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.1)
+                Spacer(minLength: 4)
+                Text("\(count)")
+                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+            }
+            .foregroundStyle(selected ? tint : OrzTheme.mutedDim)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title)分类，\(count) 首")
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }
 }

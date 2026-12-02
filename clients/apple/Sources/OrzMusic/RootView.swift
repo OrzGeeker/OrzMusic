@@ -16,6 +16,10 @@ struct RootView: View {
     @State private var width: CGFloat = 0
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
+    /// 窄屏的分类抽屉：与宽屏共用同一个 `FormatSidebar`，只是套在抽屉里。
+    /// 这样小屏和大屏是**同一套信息架构**，小屏也不用再挤一行分类 chip。
+    @State private var drawerOpen = false
+
     var body: some View {
         Group {
             if width >= 840 {
@@ -30,6 +34,8 @@ struct RootView: View {
             proxy.size.width
         } action: { newValue in
             width = newValue
+            // 旋转到宽屏时抽屉没有意义，直接收起，避免回来时还浮在上面。
+            if newValue >= 840 { drawerOpen = false }
         }
         .preferredColorScheme(.dark)
         .task {
@@ -103,26 +109,85 @@ struct RootView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    /// 窄屏：顶栏 + 两行格式导航 + 列表 + 播放坞；队列/设置是 sheet。
+    /// 窄屏：顶栏（汉堡 + 标题 + 队列）+ 列表 + 播放坞；分类走从左侧滑出的抽屉。
+    ///
+    /// 之前是「顶栏 + 一行分类 chip + 一行格式菜单」，垂直方向吃掉约 44pt、
+    /// 横向还被 chips 挤占；换成抽屉后列表可用高度和宽度都变多，
+    /// 而且和 iPad 的侧栏是同一个组件、同一套选中态。
     private var compactShell: some View {
-        VStack(spacing: 0) {
-            LibraryScreen(
-                wide: false,
-                onOpenQueue: { queueOpen = true },
-                onOpenSettings: { settingsOpen = true }
-            )
-            VisualizerSection(compact: true, open: $visualizerOpen)
-            PlayerDock(
-                wide: false,
-                onOpenQueue: { queueOpen = true },
-                onOpenNowPlaying: { showNowPlaying = true }
-            )
+        ZStack(alignment: .leading) {
+            VStack(spacing: 0) {
+                LibraryScreen(
+                    wide: false,
+                    onOpenQueue: { queueOpen = true },
+                    onOpenSettings: { settingsOpen = true },
+                    onOpenSidebar: openDrawer
+                )
+                VisualizerSection(compact: true, open: $visualizerOpen)
+                PlayerDock(
+                    wide: false,
+                    onOpenQueue: { queueOpen = true },
+                    onOpenNowPlaying: { showNowPlaying = true }
+                )
+            }
+            .background(OrzTheme.bg)
+
+            if drawerOpen {
+                Color.black.opacity(0.42)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .onTapGesture { closeDrawer() }
+                    .accessibilityLabel("关闭分类侧栏")
+                    .accessibilityAddTraits(.isButton)
+
+                FormatSidebar(
+                    onOpenQueue: {
+                        closeDrawer()
+                        queueOpen = true
+                    },
+                    onOpenSettings: {
+                        closeDrawer()
+                        settingsOpen = true
+                    },
+                    onNavigate: closeDrawer
+                )
+                .frame(width: 276)
+                .frame(maxHeight: .infinity)
+                .background(OrzTheme.bg)
+                .overlay(alignment: .trailing) {
+                    Rectangle().fill(OrzTheme.line).frame(width: 1)
+                }
+                // 只延到屏幕底部（播放坞后面），顶部必须让出状态栏——
+                // 否则抽屉里的品牌字标会和状态栏时间叠在一起。
+                .ignoresSafeArea(edges: .bottom)
+                .transition(.move(edge: .leading))
+                // 左滑关闭：抽屉在左侧，负向位移才是「收回」。
+                .gesture(
+                    DragGesture(minimumDistance: 12)
+                        .onEnded { value in
+                            if value.translation.width < -40 { closeDrawer() }
+                        }
+                )
+                .accessibilityAddTraits(.isModal)
+            }
         }
-        .background(OrzTheme.bg)
+        .animation(.snappy(duration: 0.22), value: drawerOpen)
+    }
+
+    private func openDrawer() {
+        withAnimation(.snappy(duration: 0.22)) { drawerOpen = true }
+    }
+
+    private func closeDrawer() {
+        withAnimation(.snappy(duration: 0.22)) { drawerOpen = false }
     }
 
     private func applyAutomationArguments() {
         let arguments = ProcessInfo.processInfo.arguments
+        // 抽屉打开态也能自动化：截图验收小屏侧栏用。
+        if arguments.contains("-OrzOpenSidebar") {
+            drawerOpen = true
+        }
         if let flag = arguments.firstIndex(of: "-OrzOpenTab"),
            arguments.indices.contains(flag + 1) {
             switch arguments[flag + 1] {

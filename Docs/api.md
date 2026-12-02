@@ -35,8 +35,8 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 | GET | `/api/health` | 健康与版本 |
 | GET | `/api/stats` | 曲库统计 |
 | GET | `/api/songs/formats` | 每种格式的数量 |
-| GET | `/api/songs?page=&per=&format=` | 歌曲分页 |
-| GET | `/api/songs/search?q=&format=` | 搜索(歌曲名 + 艺术家名),最多 50 条 |
+| GET | `/api/songs?page=&per=&format=&group=` | 歌曲分页 |
+| GET | `/api/songs/search?q=&format=&group=` | 搜索(歌曲名 + 艺术家名),最多 50 条 |
 | GET | `/api/songs/{id}` | 单曲 |
 | GET | `/api/songs/{id}/stream` | 播放流(策略见下) |
 | GET | `/api/songs/{id}/raw` | 原始文件 |
@@ -51,6 +51,22 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 
 ⚠️ **分页参数是 `page` / `per`,不是 `per_page`。** 传 `per_page` 会被忽略,
 响应 `metadata.per` 一直是 10 —— 实测踩过。
+
+### 浏览筛选:`format` 与 `group`
+
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| `format` | `xm`、`mod`、`mp3` … | 单个格式,**比 `group` 具体**;两个都给时以它为准 |
+| `group` | `modules` / `retro` / `synth` / `standard` | 浏览分组,展开成一组格式做 `IN` 查询 |
+
+分组定义在 `Sources/App/Services/SongGroupFilter.swift`,必须与
+`decoder-manifest.json` 的 `group` 字段一致(`SongGroupFilterTests` 会拿生成的
+`decoder-manifest.generated.js` 校验)。未知 `group` 返回 **400**
+`unknown group: …` —— 不静默忽略,否则客户端会以为筛选生效却看到全部曲目。
+
+```bash
+curl -s 'http://127.0.0.1:8080/api/songs?group=retro&per=5' | jq '.items[].fileFormat'
+```
 
 响应模型(`Sources/App/Models/DTOs/`):
 

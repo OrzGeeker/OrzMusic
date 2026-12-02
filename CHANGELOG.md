@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### 新增
+- **按分类筛选**：`GET /api/songs` 与 `/api/songs/search` 支持 `group=modules|retro|synth|standard`，
+  服务端把分组展开成格式集合做 `IN` 查询（`Sources/App/Services/SongGroupFilter.swift`）。
+  `format` 比 `group` 具体，两个都给时以 `format` 为准；未知分组返回 400，不静默忽略。
+  分组表与 `decoder-manifest.json` 的一致性由 `SongGroupFilterTests` 守住。
 - **页面备案号占位（默认不显示）**：`ICP_FILING_NUMBER` / `POLICE_FILING_NUMBER` /
   `SOURCE_CODE_URL` 三个环境变量，配了就渲染在侧栏底部并链接到工信部/公安部查询入口，
   不配就**整块不输出**（服务端判定，不是 CSS 隐藏），页面与之前完全一致。

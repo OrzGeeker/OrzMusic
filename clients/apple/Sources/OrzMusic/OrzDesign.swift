@@ -205,49 +205,6 @@ struct PlayingBars: View {
     }
 }
 
-/// 列表筛选 chip。选中态用品牌薄荷 tint 的玻璃；未选中是低调的面板色。
-struct FilterChip: View {
-    let title: String
-    var count: String?
-    var selected: Bool
-    var tint: Color = OrzTheme.accent
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                if tint != OrzTheme.accent {
-                    Circle()
-                        .fill(tint)
-                        .frame(width: 5, height: 5)
-                }
-                Text(title)
-                    .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                    .lineLimit(1)
-                if let count {
-                    Text(count)
-                        .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                        .foregroundStyle(selected ? OrzTheme.accent : OrzTheme.mutedDim)
-                }
-            }
-            .foregroundStyle(selected ? OrzTheme.text : OrzTheme.muted)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 32)
-            .background(
-                Capsule()
-                    .fill(selected ? OrzTheme.accentSoft : OrzTheme.panel2)
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(selected ? OrzTheme.accent.opacity(0.38) : OrzTheme.line, lineWidth: 1)
-            )
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
 /// 空状态/错误状态统一走系统 `ContentUnavailableView`。
 struct LoadFailureView: View {
     let message: String

@@ -8,6 +8,8 @@ struct LibraryScreen: View {
     let onOpenSettings: () -> Void
     /// 宽屏侧栏被收起后，顶栏给一个重新展开的入口（非 nil 才显示）。
     var onShowSidebar: (() -> Void)? = nil
+    /// 窄屏：打开分类抽屉（侧栏）。与宽屏的侧栏是同一个 `FormatSidebar`。
+    var onOpenSidebar: (() -> Void)? = nil
 
     /// 窄屏向下滚动时收起搜索行，把高度还给列表（iOS 上标题区原来占了近半屏）。
     @State private var scrolled = false
@@ -23,11 +25,9 @@ struct LibraryScreen: View {
                 onOpenQueue: onOpenQueue,
                 onOpenSettings: onOpenSettings,
                 onShowSidebar: onShowSidebar,
+                onOpenSidebar: onOpenSidebar,
                 onRefresh: { Task { await model.reloadAll() } }
             )
-            if !wide {
-                CompactFilterRail()
-            }
             content
         }
         .background(OrzTheme.bg)
@@ -162,6 +162,7 @@ private struct LibraryHeader: View {
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
     var onShowSidebar: (() -> Void)? = nil
+    var onOpenSidebar: (() -> Void)? = nil
     let onRefresh: () -> Void
 
     @FocusState private var searchFocused: Bool
@@ -212,8 +213,21 @@ private struct LibraryHeader: View {
                 actionButtons
             }
         } else {
-            // 一行搞定：品牌字标 + 当前筛选（小号），右侧操作按钮。
+            // 一行搞定：汉堡（打开分类抽屉）+ 品牌字标 + 当前筛选 + 队列。
+            // 设置与刷新移到抽屉底部（和宽屏侧栏同一位置），顶栏只留浏览相关的入口，
+            // 小屏上标题能多拿到约 60pt 宽度。
             HStack(spacing: 8) {
+                if let onOpenSidebar {
+                    Button(action: onOpenSidebar) {
+                        Image(systemName: "sidebar.left")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(OrzTheme.muted)
+                            .frame(width: 30, height: 30)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("打开分类侧栏")
+                }
                 OrzBrandLockup()
                 Text(model.activeFilterTitle)
                     .font(.system(size: 11.5, weight: .medium))
@@ -222,14 +236,14 @@ private struct LibraryHeader: View {
                     .layoutPriority(-1)
                     .accessibilityLabel("当前筛选：\(model.activeFilterTitle)")
                 Spacer(minLength: 4)
-                actionButtons
+                queueButton
             }
             .frame(height: 36)
         }
     }
 
     @ViewBuilder
-    private var actionButtons: some View {
+    private var queueButton: some View {
         Button(action: onOpenQueue) {
             HStack(spacing: 4) {
                 Image(systemName: "list.bullet")
@@ -240,6 +254,11 @@ private struct LibraryHeader: View {
         }
         .buttonStyle(HeaderPillStyle())
         .accessibilityLabel("播放队列，\(model.queue.count) 首")
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        queueButton
 
         if !wide {
             Button(action: onOpenSettings) {
@@ -291,111 +310,6 @@ private struct LibraryHeader: View {
         )
         .contentShape(.rect)
         .onTapGesture { searchFocused = true }
-    }
-}
-
-/// 与 Web 侧栏 / Android 格式导航同一套分组。
-/// 窄屏压成一行：分组 chip 横向滚动 + 固定在右侧的「格式」菜单，
-/// 让列表拿到更多竖向空间；宽屏本来就有侧栏，不渲染这个控件。
-private struct CompactFilterRail: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    FilterChip(
-                        title: "全部",
-                        count: "\(model.stats?.totalSongs ?? model.total)",
-                        selected: model.selectedGroup == nil && model.selectedFormat == nil
-                    ) {
-                        model.resetFilters()
-                    }
-
-                    ForEach(model.formatGroups) { group in
-                        FilterChip(
-                            title: group.label,
-                            count: "\(group.count)",
-                            selected: model.selectedGroup == group.id,
-                            tint: OrzTheme.formatColor(group.id)
-                        ) {
-                            if model.selectedGroup == group.id {
-                                model.selectGroup(nil)
-                            } else {
-                                model.selectGroup(group.id)
-                            }
-                        }
-                    }
-                }
-                .padding(.leading, 14)
-                .padding(.vertical, 5)
-            }
-            .scrollIndicators(.hidden)
-
-            formatMenu
-                .padding(.trailing, 14)
-        }
-        .background(OrzTheme.bg)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(OrzTheme.line).frame(height: 1)
-        }
-    }
-
-    /// 23 个格式放进菜单：省一行高度，选中态带勾。
-    private var formatMenu: some View {
-        Menu {
-            Button {
-                model.selectFormat(nil)
-            } label: {
-                if model.selectedFormat == nil {
-                    Label("全部格式", systemImage: "checkmark")
-                } else {
-                    Text("全部格式")
-                }
-            }
-
-            Divider()
-
-            ForEach(model.visibleFormats) { meta in
-                Button {
-                    model.selectFormat(model.selectedFormat == meta.id ? nil : meta.id)
-                } label: {
-                    let title = "\(meta.label)  ·  \(meta.count)"
-                    if model.selectedFormat == meta.id {
-                        Label(title, systemImage: "checkmark")
-                    } else {
-                        Text(title)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 9, weight: .bold))
-                Text(model.selectedFormat.map { FormatCatalog.meta(format: $0).label } ?? "格式")
-                    .font(.system(size: 11, weight: model.selectedFormat == nil ? .regular : .semibold))
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(OrzTheme.mutedDim)
-            }
-            .foregroundStyle(model.selectedFormat == nil ? OrzTheme.muted : OrzTheme.text)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 32)
-            .background(
-                Capsule().fill(model.selectedFormat == nil ? OrzTheme.panel2 : OrzTheme.accentSoft)
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    model.selectedFormat == nil ? OrzTheme.line : OrzTheme.accent.opacity(0.38),
-                    lineWidth: 1
-                )
-            )
-            .contentShape(.capsule)
-        }
-        .menuOrder(.fixed)
-        .accessibilityLabel("格式筛选")
-        .accessibilityValue(model.selectedFormat.map { FormatCatalog.meta(format: $0).label } ?? "全部格式")
     }
 }
 

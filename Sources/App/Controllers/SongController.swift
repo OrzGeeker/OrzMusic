@@ -56,7 +56,11 @@ struct SongController: RouteCollection {
         query.sort(\.$createdAt, .descending).sort(\.$id, .descending)
     }
 
-    /// GET /api/songs — 歌曲列表（分页，支持 &format= 过滤）
+    /// GET /api/songs — 歌曲列表（分页，支持 &format= 与 &group= 过滤）
+    ///
+    /// `format` 比 `group` 更具体，两个都给时以 `format` 为准。
+    /// `group` 未知时返回 400（而不是忽略 —— 忽略会静默变成"全部曲目"，
+    /// 客户端会以为分组筛选生效了）。
     @Sendable
     func index(req: Request) async throws -> Page<SongResponse> {
         var query = Song.query(on: req.db)
@@ -65,9 +69,7 @@ struct SongController: RouteCollection {
 
         query = defaultSort(query)
 
-        if let format = req.query[String.self, at: "format"], !format.isEmpty {
-            query = query.filter(\.$fileFormat == format.lowercased())
-        }
+        query = try applyBrowseFilter(req: req, to: query)
 
         let page = try await query.paginate(for: req)
 
@@ -75,6 +77,27 @@ struct SongController: RouteCollection {
             items: page.items.map { SongResponse(song: $0) },
             metadata: page.metadata
         )
+    }
+
+    /// 列表与搜索共用的浏览筛选：`format=` 优先，其次 `group=`。
+    private func applyBrowseFilter(
+        req: Request,
+        to query: QueryBuilder<Song>
+    ) throws -> QueryBuilder<Song> {
+        if let format = req.query[String.self, at: "format"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !format.isEmpty {
+            return query.filter(\.$fileFormat == format.lowercased())
+        }
+
+        if let group = req.query[String.self, at: "group"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !group.isEmpty {
+            guard let formats = SongGroupFilter.formats(inGroup: group) else {
+                throw Abort(.badRequest, reason: "unknown group: \(group)")
+            }
+            return query.filter(\.$fileFormat ~~ formats)
+        }
+
+        return query
     }
 
     /// GET /api/songs/search?q= — 搜索（歌曲名 + 艺术家名）
@@ -100,9 +123,7 @@ struct SongController: RouteCollection {
         var query = Song.query(on: req.db)
             .with(\.$artist)
             .with(\.$album)
-        if let format = req.query[String.self, at: "format"]?.trimmingCharacters(in: .whitespacesAndNewlines), !format.isEmpty {
-            query = query.filter(\.$fileFormat == format.lowercased())
-        }
+        query = try applyBrowseFilter(req: req, to: query)
         query = query
             .filter(.sql(embed: searchFilter))
         let songs = try await query.limit(50).all()
