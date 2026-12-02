@@ -22,11 +22,15 @@ struct SongController: RouteCollection {
     struct FormatCount: Content {
         let format: String
         let count: Int
+        /// 分组由服务端的 `SongGroupFilter` 定义，客户端优先用它（缺省时回退到本地清单）。
+        let group: String?
     }
 
     struct FormatSummary: Content {
         let total: Int
         let formats: [FormatCount]
+        /// 分组 id → 格式集合，客户端不必再维护一份（老客户端忽略即可）。
+        let groups: [String: [String]]
     }
 
     /// GET /api/songs/formats — total and per-format counts for library navigation.
@@ -47,7 +51,14 @@ struct SongController: RouteCollection {
 
         return FormatSummary(
             total: rows.reduce(0) { $0 + $1.count },
-            formats: rows.map { FormatCount(format: $0.format, count: $0.count) }
+            formats: rows.map {
+                FormatCount(
+                    format: $0.format,
+                    count: $0.count,
+                    group: SongGroupFilter.group(of: $0.format)
+                )
+            },
+            groups: SongGroupFilter.groups
         )
     }
 

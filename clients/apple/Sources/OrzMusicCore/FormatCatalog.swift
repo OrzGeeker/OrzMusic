@@ -48,14 +48,16 @@ public enum FormatCatalog {
         ("wav", "WAV"), ("m4a", "M4A"), ("aac", "AAC"), ("opus", "OPUS"),
     ]
 
+    /// 只补**不在** `DecoderManifest` 里的格式（清单里有的以清单为准，
+    /// 否则会覆盖掉清单分组——历史上 ahx/thx 就是这么被分错组的，
+    /// 导致侧栏「复古主机」的计数比列表条数少 63）。
     public static let extraGroups: [String: String] = [
-        "thx": "modules",
-        "nsf": "retro", "nsfe": "retro", "spc": "retro", "sid": "retro",
+        "nsfe": "retro",
         "sap": "retro", "vgm": "retro", "vgz": "retro", "gym": "retro",
         "ay": "retro", "gbs": "retro", "hes": "retro", "kss": "retro",
         "sgc": "retro", "gb": "retro", "pce": "retro",
         "rad": "synth", "hsc": "synth", "amd": "synth", "d00": "synth",
-        "v2m": "synth", "ahx": "synth", "midi": "synth",
+        "v2m": "synth", "midi": "synth",
     ]
 
     private static let known: [String: FormatMeta] = {
@@ -83,7 +85,13 @@ public enum FormatCatalog {
     public static func groups(counts: [FormatCount]) -> [FormatGroup] {
         let items = counts
             .filter { $0.count > 0 && !$0.format.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { meta(format: $0.format, count: $0.count) }
+            .map { row -> FormatMeta in
+                let base = meta(format: row.format, count: row.count)
+                // 服务端分组优先：它是 `/api/songs?group=` 过滤时用的同一张表，
+                // 本地清单漂移时以它为准，分组计数才不会和列表条数打架。
+                guard let serverGroup = row.group, !serverGroup.isEmpty else { return base }
+                return FormatMeta(id: base.id, label: base.label, group: serverGroup, count: base.count)
+            }
             .reduce(into: [String: FormatMeta]()) { partial, item in
                 partial[item.id] = item
             }

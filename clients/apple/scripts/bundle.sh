@@ -63,6 +63,17 @@ if [ -d "$ICON_DIR" ]; then
   fi
 fi
 
+# 隐私清单：App Store 上传时会校验（required-reason API），
+# 放在 bundle 根（iOS）/ Contents/Resources（macOS）。
+PRIVACY="$APPLE_DIR/Resources/PrivacyInfo.xcprivacy"
+if [ -f "$PRIVACY" ]; then
+  if [ "$PLATFORM" = "macOS" ]; then
+    cp "$PRIVACY" "$BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
+  else
+    cp "$PRIVACY" "$BUNDLE/PrivacyInfo.xcprivacy"
+  fi
+fi
+
 {
   cat <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -74,6 +85,10 @@ fi
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundleVersion</key><string>$BUNDLE_VERSION</string>
+<key>CFBundleDisplayName</key><string>$APP_NAME</string>
+<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Joker Hub. GPL-3.0-or-later.</string>
+<!-- 只用系统网络栈（TLS），没有自研加密：声明后每次上传不用回答出口合规问卷。 -->
+<key>ITSAppUsesNonExemptEncryption</key><false/>
 PLIST
   if [ "$PLATFORM" = "macOS" ]; then
     cat <<PLIST
@@ -81,6 +96,7 @@ PLIST
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleIconFile</key><string>AppIcon</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
 PLIST
   else
     cat <<PLIST

@@ -97,10 +97,14 @@ public struct FormatSummary: Codable, Sendable {
 public struct FormatCount: Codable, Hashable, Sendable {
     public var format: String
     public var count: Int
+    /// 服务端给的分组（`/api/songs/formats` 的新字段）。老服务端没有 → nil，
+    /// 客户端回退到本地 `FormatCatalog` 的静态分组。
+    public var group: String?
 
-    public init(format: String = "", count: Int = 0) {
+    public init(format: String = "", count: Int = 0, group: String? = nil) {
         self.format = format
         self.count = count
+        self.group = group
     }
 
     public init(from decoder: Decoder) throws {

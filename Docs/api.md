@@ -34,7 +34,7 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 |---|---|---|
 | GET | `/api/health` | 健康与版本 |
 | GET | `/api/stats` | 曲库统计 |
-| GET | `/api/songs/formats` | 每种格式的数量 |
+| GET | `/api/songs/formats` | 每种格式的数量 + **分组**（见下） |
 | GET | `/api/songs?page=&per=&format=&group=` | 歌曲分页 |
 | GET | `/api/songs/search?q=&format=&group=` | 搜索(歌曲名 + 艺术家名),最多 50 条 |
 | GET | `/api/songs/{id}` | 单曲 |
@@ -58,6 +58,19 @@ OpenAPI 由后端自己提供:`GET /api/openapi.json`。
 |---|---|---|
 | `format` | `xm`、`mod`、`mp3` … | 单个格式,**比 `group` 具体**;两个都给时以它为准 |
 | `group` | `modules` / `retro` / `synth` / `standard` | 浏览分组,展开成一组格式做 `IN` 查询 |
+
+`/api/songs/formats` 是分组定义的唯一真相，响应里每个格式都带 `group`，
+另外给一份 `groups: { "modules": [...], ... }`：
+
+```json
+{"total":5533,
+ "formats":[{"format":"ahx","count":63,"group":"retro"}, ...],
+ "groups":{"modules":["xm","mod",...],"retro":["nsf","spc","sid","sc68","ym","sap","ahx","thx"], ...}}
+```
+
+客户端应当**优先用服务端的 `group`**，本地清单只作老服务端的回退。
+2026-12-03 的故障就是这么来的：客户端 `extraGroups` 把 `ahx` 归到「芯片与合成」，
+服务端算「复古主机」，侧栏显示 229 首、列表却是 292 首（差 63）。
 
 三端行为一致：格式与分组二选一、格式优先，客户端永远只发一个
 （Apple `OrzMusicCore/BrowseFilter`、Android `core/browse/BrowseFilter`、Web `selectGroup`）。

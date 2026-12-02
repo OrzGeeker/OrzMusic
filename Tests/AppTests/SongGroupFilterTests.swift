@@ -68,6 +68,18 @@ import Testing
         }
     }
 
+    /// `/api/songs/formats` 用它给每个格式标分组：服务端必须和 manifest 一致。
+    @Test func `Group lookup by format matches manifest`() throws {
+        for pair in try Self.manifestPairs() {
+            #expect(
+                SongGroupFilter.group(of: pair.id) == pair.group,
+                "格式 \(pair.id) 在 manifest 里是 \(pair.group)，服务端算成 \(SongGroupFilter.group(of: pair.id) ?? "nil")"
+            )
+        }
+        #expect(SongGroupFilter.group(of: "MP3") == "standard")
+        #expect(SongGroupFilter.group(of: "no-such-format") == nil)
+    }
+
     /// 容器格式不在解码清单里，但列表页要能按「常规音频」筛。
     @Test func `Standard group covers direct-file formats`() {
         let standard = SongGroupFilter.formats(inGroup: "standard") ?? []
