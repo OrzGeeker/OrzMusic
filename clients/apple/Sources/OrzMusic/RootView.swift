@@ -10,18 +10,26 @@ struct RootView: View {
     @State private var settingsOpen = false
     @State private var showNowPlaying = false
 
-    var body: some View {
-        GeometryReader { proxy in
-            let wide = proxy.size.width >= 840
+    /// 宽度用 `onGeometryChange` 拿，不再把 `NavigationSplitView` 塞进 `GeometryReader`：
+    /// 后者在 iPad 上会渲染成空窗口（2026-12-02 真机/模拟器复现），而且会给顶部多加
+    /// 一层没有内容的导航栏安全区。
+    @State private var width: CGFloat = 0
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
-            Group {
-                if wide {
-                    wideShell
-                } else {
-                    compactShell
-                }
+    var body: some View {
+        Group {
+            if width >= 840 {
+                wideShell
+            } else {
+                compactShell
             }
-            .background(OrzTheme.bg)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(OrzTheme.bg)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newValue in
+            width = newValue
         }
         .preferredColorScheme(.dark)
         .task {
@@ -64,18 +72,23 @@ struct RootView: View {
 
     /// 宽屏：左侧格式导航 + 右侧顶栏/表格/播放坞，对齐 Web 与 Android 宽屏布局。
     private var wideShell: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             FormatSidebar(
                 onOpenQueue: { queueOpen = true },
-                onOpenSettings: { settingsOpen = true }
+                onOpenSettings: { settingsOpen = true },
+                onCollapseSidebar: { columnVisibility = .detailOnly }
             )
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 280)
+            // 系统导航栏在 iPadOS 上会占掉一整条高度、又没有任何内容
+            // （2026-12-02 反馈：「顶部空白区域较多」）。侧栏开关改由我们自己画。
+            .modifier(HideNavigationBar())
         } detail: {
             VStack(spacing: 0) {
                 LibraryScreen(
                     wide: true,
                     onOpenQueue: { queueOpen = true },
-                    onOpenSettings: { settingsOpen = true }
+                    onOpenSettings: { settingsOpen = true },
+                    onShowSidebar: columnVisibility == .all ? nil : { columnVisibility = .all }
                 )
                 VisualizerSection(compact: false, open: $visualizerOpen)
                 PlayerDock(
@@ -85,6 +98,7 @@ struct RootView: View {
                 )
             }
             .background(OrzTheme.bg)
+            .modifier(HideNavigationBar())
         }
         .navigationSplitViewStyle(.balanced)
     }
@@ -156,6 +170,17 @@ private struct VisualizerSection: View {
                 .background(.ultraThinMaterial)
             }
         }
+    }
+}
+
+/// `.toolbar(.hidden, for: .navigationBar)` 只在 iOS 上存在，macOS 直接透传。
+private struct HideNavigationBar: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.toolbar(.hidden, for: .navigationBar)
+        #else
+        content
+        #endif
     }
 }
 

@@ -265,6 +265,11 @@ v1.6.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS `arm64
   单独 `@Observable`，30 Hz 更新只重绘声场视图。
 - 窄屏结构：`LibraryScreen` 用 `onScrollGeometryChange` 收起搜索行，格式筛选收进
   `Menu`；声场面板在播放坞上方，收起后留一个「声场」入口。
+- 宽屏结构：`NavigationSplitView` 必须是根视图（放进 `GeometryReader` 会在 iPad 上
+  渲染成空窗口），宽度用 `onGeometryChange` 取；系统导航栏隐藏，侧栏折叠/展开用
+  自己的 `sidebar.left` 按钮，避免顶部多出一条没有内容的空白。
+- 图标：`Resources/AppIcon/` 是生成物（`scripts/make-icon.swift`，满幅近黑底 + 暖白环 +
+  薄荷五柱，无透明、无圆角），`bundle.sh` 只做拷贝与 Info.plist 声明。
 - 兜底：`serverDecode` 原生失败回落到 `/stream`；`wasmDecode` 失败明确提示。
 - 实测：MOD raw 15,630 B、SC68 raw 16,758 B；首块后进度递增，无整曲 WAV 生成。
 

@@ -6,6 +6,8 @@ struct LibraryScreen: View {
     let wide: Bool
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
+    /// 宽屏侧栏被收起后，顶栏给一个重新展开的入口（非 nil 才显示）。
+    var onShowSidebar: (() -> Void)? = nil
 
     /// 窄屏向下滚动时收起搜索行，把高度还给列表（iOS 上标题区原来占了近半屏）。
     @State private var scrolled = false
@@ -20,6 +22,7 @@ struct LibraryScreen: View {
                 searchText: $model.searchText,
                 onOpenQueue: onOpenQueue,
                 onOpenSettings: onOpenSettings,
+                onShowSidebar: onShowSidebar,
                 onRefresh: { Task { await model.reloadAll() } }
             )
             if !wide {
@@ -158,6 +161,7 @@ private struct LibraryHeader: View {
     @Binding var searchText: String
     let onOpenQueue: () -> Void
     let onOpenSettings: () -> Void
+    var onShowSidebar: (() -> Void)? = nil
     let onRefresh: () -> Void
 
     @FocusState private var searchFocused: Bool
@@ -186,6 +190,17 @@ private struct LibraryHeader: View {
     private var topRow: some View {
         if wide {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let onShowSidebar {
+                    Button(action: onShowSidebar) {
+                        Image(systemName: "sidebar.left")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(OrzTheme.muted)
+                            .frame(width: 28, height: 28)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("展开格式侧栏")
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(text: "音乐资料库")
                     Text(model.activeFilterTitle)

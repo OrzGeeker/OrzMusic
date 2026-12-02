@@ -34,21 +34,26 @@ struct NowPlayingView: View {
                         }
                         .padding(44)
                     } else {
-                        VStack(spacing: 18) {
-                            HStack(spacing: 8) {
-                                Eyebrow(text: "正在播放")
-                                Spacer()
-                                closeButton
+                        // 小屏（iPhone SE）高度不够时整页可滚动，否则音量行会被裁掉。
+                        ScrollView(.vertical) {
+                            VStack(spacing: 12) {
+                                HStack(spacing: 8) {
+                                    Eyebrow(text: "正在播放")
+                                    Spacer()
+                                    closeButton
+                                }
+                                VStack(spacing: 8) {
+                                    artwork(song, side: artworkSide(proxy: proxy, wide: false))
+                                    spectrum(wide: false, side: artworkSide(proxy: proxy, wide: false))
+                                }
+                                controls(song)
                             }
-                            VStack(spacing: 10) {
-                                artwork(song, side: artworkSide(proxy: proxy, wide: false))
-                                spectrum(wide: false, side: artworkSide(proxy: proxy, wide: false))
-                            }
-                            controls(song)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 8)
+                            .padding(.bottom, 16)
                         }
-                        .padding(.horizontal, 24)
-                        .padding(.top, 10)
-                        .padding(.bottom, 24)
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.hidden)
                     }
                 } else {
                     ContentUnavailableView {
@@ -74,12 +79,17 @@ struct NowPlayingView: View {
         Button {
             dismiss()
         } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .bold))
-                .frame(width: 36, height: 36)
-                .contentShape(.circle)
+            ZStack {
+                Circle().fill(OrzTheme.panel2)
+                Circle().strokeBorder(OrzTheme.lineStrong.opacity(0.6), lineWidth: 1)
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(OrzTheme.text)
+            }
+            .frame(width: 38, height: 38)
+            .contentShape(.circle)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.plain)
         .accessibilityLabel("关闭正在播放")
     }
 
@@ -111,7 +121,8 @@ struct NowPlayingView: View {
         if wide {
             return min(proxy.size.height - 110, 420)
         }
-        return min(proxy.size.width - 72, proxy.size.height * 0.42, 340)
+        // 0.42 在 SE 这类 4.7" 屏会把控制区挤到屏幕外，收到 0.36 并留出滚动余量。
+        return min(proxy.size.width - 64, proxy.size.height * 0.36, 320)
     }
 
     /// 封面正下方的镜像声场，和 Android `NowPlayingCover` 的柱状条同一位置。
@@ -203,8 +214,7 @@ struct NowPlayingView: View {
 
             progressSection
 
-            GlassEffectContainer(spacing: 14) {
-                HStack(spacing: 14) {
+            HStack(spacing: 14) {
                     circleControl("gobackward.15", size: 42, label: "后退 15 秒") {
                         model.skip(by: -15)
                     }
@@ -222,11 +232,10 @@ struct NowPlayingView: View {
                     }
                     .disabled(!model.queue.hasNext)
 
-                    circleControl("goforward.15", size: 42, label: "前进 15 秒") {
-                        model.skip(by: 15)
-                    }
-                    .disabled(!model.canSeek)
+                circleControl("goforward.15", size: 42, label: "前进 15 秒") {
+                    model.skip(by: 15)
                 }
+                .disabled(!model.canSeek)
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: model.isPlaying)
 
@@ -349,6 +358,9 @@ struct NowPlayingView: View {
         }
     }
 
+    /// 显式画圆，不再依赖 `glassEffect(in: .circle)`：
+    /// `GlassEffectContainer` 在贴边/贴安全区时会把最外侧那个圆压在方角上
+    /// （2026-12-02 真机反馈：左边 15 秒按钮左上角是直角）。
     private func circleControl(
         _ systemName: String,
         size: CGFloat,
@@ -356,14 +368,17 @@ struct NowPlayingView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: size * 0.34, weight: .semibold))
-                .foregroundStyle(OrzTheme.text)
-                .frame(width: size, height: size)
-                .contentShape(.circle)
+            ZStack {
+                Circle().fill(OrzTheme.panel2)
+                Circle().strokeBorder(OrzTheme.line, lineWidth: 1)
+                Image(systemName: systemName)
+                    .font(.system(size: size * 0.34, weight: .semibold))
+                    .foregroundStyle(OrzTheme.text)
+            }
+            .frame(width: size, height: size)
+            .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel(label)
     }
 
