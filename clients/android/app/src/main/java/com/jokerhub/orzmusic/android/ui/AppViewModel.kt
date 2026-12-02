@@ -23,6 +23,7 @@ import com.jokerhub.orzmusic.core.playback.AudioSource
 import com.jokerhub.orzmusic.core.playback.PlaybackPolicy
 import com.jokerhub.orzmusic.core.playback.PlaybackQueue
 import com.jokerhub.orzmusic.core.playback.PlaybackRoute
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +77,8 @@ data class UiState(
     val decoding: Boolean = false,
     val showNowPlaying: Boolean = false,
     val volume: Float = 0.7f,
+    /** 多曲文件（NSF/SID/SC68/D00…）的子歌；单曲为空。 */
+    val subsongs: List<SubsongInfo> = emptyList(),
 
     // 队列 / 定位 / 快捷键
     val queueOpen: Boolean = false,
@@ -121,6 +124,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         playback.onEnded = { playNext() }
         playback.onError = { message ->
             _state.update { it.copy(isPlaying = false, error = message) }
+        }
+        playback.onSubsongsChanged = { list ->
+            _state.update { it.copy(subsongs = list) }
         }
         reloadHome()
     }
@@ -533,6 +539,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val playbackPositionMs: Long get() = playback.positionMs
     val playbackItemId: String? get() = playback.currentItemId
     val playbackDurationMs: Long get() = playback.durationMs
+
+    /** 切到第 [index] 首子歌（只有本地解码的多曲文件有列表）。 */
+    fun selectSubsong(index: Int) {
+        Log.i(SEEK_TAG, "selectSubsong($index)")
+        playback.selectSubsong(index)
+    }
 
     fun seekTo(positionMs: Long) {
         // 界面拖动/点击/射线确认最终都汇到这里。头显里「拖了没反应」时先看这行。

@@ -9,10 +9,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import android.os.Bundle
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.jokerhub.orzmusic.core.playback.AudioSource
 import com.jokerhub.orzmusic.core.playback.OrzAudioPlayer
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import java.io.File
 
 /**
@@ -35,6 +38,8 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
         SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
     ).buildAsync()
 
+    private var lastMediaId: String? = null
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             onPlayingChanged?.invoke(isPlaying)
@@ -42,6 +47,18 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) onEnded?.invoke()
+            // 本地解码的曲目要等 prepare 完成才有子歌列表。
+            if (playbackState == Player.STATE_READY) requestSubsongs()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val mediaId = mediaItem?.mediaId
+            if (mediaId != lastMediaId) {
+                lastMediaId = mediaId
+                subsongCache = emptyList()
+                onSubsongsChanged?.invoke(emptyList())
+                if (mediaId != null) requestSubsongs()
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -82,6 +99,10 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
     override var onPlayingChanged: ((Boolean) -> Unit)? = null
     override var onEnded: (() -> Unit)? = null
     override var onError: ((String) -> Unit)? = null
+    override var onSubsongsChanged: ((List<SubsongInfo>) -> Unit)? = null
+
+    @Volatile
+    private var subsongCache: List<SubsongInfo> = emptyList()
 
     override val isPlaying: Boolean get() = controller?.isPlaying == true
     override val currentItemId: String?
@@ -119,10 +140,47 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
     }
 
     override fun stop() {
+        subsongCache = emptyList()
+        onSubsongsChanged?.invoke(emptyList())
         withController {
             it.stop()
             it.clearMediaItems()
         }
+    }
+
+    override val subsongs: List<SubsongInfo> get() = subsongCache
+
+    override fun selectSubsong(index: Int) {
+        withController { controller ->
+            controller.sendCustomCommand(
+                SessionCommand(PlaybackActions.PLAY_SUBSONG, Bundle.EMPTY),
+                Bundle().apply { putInt(PlaybackActions.KEY_SUBSONG_INDEX, index) }
+            )
+            // 切完子歌位置归零，本地先同步一次，等状态回推再校准。
+            requestSubsongs()
+        }
+    }
+
+    /**
+     * 向 session 要一次子歌列表。自带 `SessionCommand` 需要 session 在 `onConnect`
+     * 里放行（见 [PlaybackService]）；拿不到就按“单曲”处理。
+     */
+    private fun requestSubsongs() {
+        val current = controller ?: return
+        val future = current.sendCustomCommand(SessionCommand(PlaybackActions.SUBSONGS, Bundle.EMPTY), Bundle.EMPTY)
+        // 监听器只在 future 完成后跑，这里的 get() 不会阻塞主线程。
+        future.addListener(
+            {
+                val result = runCatching { future.get() }.getOrNull()
+                val list = runCatching { PlaybackActions.decode(result?.extras) }
+                    .getOrDefault(emptyList())
+                if (list != subsongCache) {
+                    subsongCache = list
+                    onSubsongsChanged?.invoke(list)
+                }
+            },
+            ContextCompat.getMainExecutor(appContext)
+        )
     }
 
     override fun seekTo(positionMs: Long) {

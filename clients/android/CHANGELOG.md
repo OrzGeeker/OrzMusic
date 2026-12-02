@@ -7,7 +7,20 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **子歌切换**：多曲文件（NSF / SID / SC68 / D00）在「正在播放」显示
+  `♪ 当前子歌 · 总数` 胶囊，点开是子歌列表（标题 + 时长 + 勾选）。走
+  `MediaSession` 自定义命令往返（`SUBSONGS` / `PLAY_SUBSONG`），因为列表只在
+  `PlaybackService` 里的解码器句柄上才有。列表和 Apple 客户端同源：
+  `orz_get_subsong_info()` → `SubsongInfo`。
+- `PlaybackService` 在 `onConnect` 里显式放行自定义命令，否则 `MediaController`
+  的 `sendCustomCommand` 会被拒。
+
 ### 变更
+
+- 定位统一交给 SDK：`NativePcmPlayback.seekTo` 删掉客户端的「重解码快进」，
+  直接调 `PcmStream.seekTo`（ABI 1.1 的 `ORZ_CAP_SEEK_FAST_FORWARD` 在 C 层做）。
 
 - 解码核心升级到 **OrzAudioCore 1.5.0（ABI 1.1）**：两份 `liborzaudio.so` 用
   `android-full` 资产重建，`orz_build_info()` 变为

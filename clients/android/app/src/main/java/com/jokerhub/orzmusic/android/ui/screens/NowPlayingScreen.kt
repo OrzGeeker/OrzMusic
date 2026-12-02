@@ -6,12 +6,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -56,6 +64,7 @@ import com.jokerhub.orzmusic.android.ui.VolumeSlider
 import com.jokerhub.orzmusic.android.ui.formatTime
 import com.jokerhub.orzmusic.core.model.PlayStrategy
 import com.jokerhub.orzmusic.core.model.Song
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import com.jokerhub.orzmusic.core.model.strategy
 
 /**
@@ -76,6 +85,8 @@ fun NowPlayingScreen(
     levels: FloatArray,
     queueCount: Int,
     serverUrl: String,
+    subsongs: List<SubsongInfo> = emptyList(),
+    onSelectSubsong: (Int) -> Unit = {},
     onBack: () -> Unit,
     onToggle: () -> Unit,
     onPrevious: () -> Unit,
@@ -161,6 +172,8 @@ fun NowPlayingScreen(
                         onSeekBy = onSeekBy,
                         onVolume = onVolume,
                         onMute = onMute,
+                        subsongs = subsongs,
+                        onSelectSubsong = onSelectSubsong,
                         context = context,
                         compact = false,
                         modifier = Modifier.weight(1.18f)
@@ -196,6 +209,8 @@ fun NowPlayingScreen(
                         onSeekBy = onSeekBy,
                         onVolume = onVolume,
                         onMute = onMute,
+                        subsongs = subsongs,
+                        onSelectSubsong = onSelectSubsong,
                         context = context,
                         compact = true,
                         tablet = tablet,
@@ -258,6 +273,108 @@ private fun NowPlayingArtwork(
     }
 }
 
+/**
+ * 子歌入口：和 Apple 客户端同一个「当前子歌 + 总数」胶囊，点开是列表对话框。
+ *
+ * 应用没有 material3，用 `Dialog` 走和 `LicensesDialog` 一样的面板样式。
+ */
+@Composable
+private fun SubsongMenu(
+    subsongs: List<SubsongInfo>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    val current = subsongs.firstOrNull { it.isDefault } ?: subsongs.first()
+
+    Box(modifier = modifier) {
+        OrzButton(onClick = { open = true }) {
+            Text(
+                text = "♪ ${current.displayName} · ${subsongs.size}",
+                fontSize = 11.sp,
+                color = OrzColors.Mint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (open) {
+            Dialog(onDismissRequest = { open = false }) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 520.dp)
+                        .background(OrzColors.Surface, RoundedCornerShape(16.dp))
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "选择子歌（${subsongs.size}）",
+                        color = OrzColors.Text,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 380.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        subsongs.forEach { subsong ->
+                            val selected = subsong.index == current.index
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (selected) OrzColors.Mint.copy(alpha = 0.12f)
+                                        else OrzColors.SurfaceHigh
+                                    )
+                                    .clickable {
+                                        open = false
+                                        onSelect(subsong.index)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (selected) "✓" else "${subsong.index + 1}",
+                                    color = if (selected) OrzColors.Mint else OrzColors.MutedDim,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.width(22.dp)
+                                )
+                                Text(
+                                    text = subsong.displayName,
+                                    color = if (selected) OrzColors.Mint else OrzColors.Text,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (subsong.durationMs > 0) {
+                                    Text(
+                                        text = formatDuration(subsong.durationMs),
+                                        color = OrzColors.MutedDim,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OrzButton(onClick = { open = false }) { Text("关闭") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatDuration(durationMs: Long): String {
+    val totalSeconds = durationMs / 1000
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
 @Composable
 private fun NowPlayingDetails(
     song: Song,
@@ -269,6 +386,8 @@ private fun NowPlayingDetails(
     durationMs: Long,
     volume: Float,
     serverUrl: String,
+    subsongs: List<SubsongInfo>,
+    onSelectSubsong: (Int) -> Unit,
     onToggle: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -313,6 +432,15 @@ private fun NowPlayingDetails(
             fontSize = if (compact && !tablet) 12.sp else 13.sp,
             textAlign = if (compact) TextAlign.Center else TextAlign.Start
         )
+
+        // 多曲文件（NSF/SID/SC68/D00…）才有子歌；单曲不显示入口。
+        if (subsongs.size > 1) {
+            SubsongMenu(
+                subsongs = subsongs,
+                onSelect = onSelectSubsong,
+                modifier = if (compact) Modifier.align(Alignment.CenterHorizontally) else Modifier
+            )
+        }
 
         if (decoding) {
             Text(

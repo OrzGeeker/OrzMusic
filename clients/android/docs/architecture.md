@@ -158,11 +158,24 @@ interface OrzAudioPlayer {
     val durationMs: Long
     fun play(source: AudioSource)  // Remote / Local
     fun toggle(); fun pause(); fun stop(); fun seekTo(ms: Long); fun release()
+
+    // 多曲文件（NSF/SID/SC68/D00）才有；默认空实现，容器播放器不用关心
+    val subsongs: List<SubsongInfo> get() = emptyList()
+    var onSubsongsChanged: ((List<SubsongInfo>) -> Unit)? get() = null set(_) {}
+    fun selectSubsong(index: Int) {}
 }
 ```
 
 Android:Media3;Apple:AVPlayer/AVAudioEngine;Web:`<audio>`/AudioWorklet。
 播放器**不拥有队列**。
+
+子歌是唯一一条「服务侧拿不到、必须由播放器上报」的元数据：列表来自
+`PlaybackService` 里的解码器句柄（`orz_get_subsong_info()`），所以
+`PlaybackController` 用两条 `MediaSession` 自定义命令取/切：
+`SUBSONGS`（`SessionResult.extras` 里回 index/title/duration/default 四个数组）、
+`PLAY_SUBSONG`（`subsong_index`）。`PlaybackService.onConnect` 必须显式把这些命令
+加进 `AvailableSessionCommands`，否则控制器发不出去。Apple 侧同一份数据走
+`OrzAudioCoreStream.PCMStream.selectSubsong`。
 
 ### 3.5 `DecoderManifest`(生成)
 

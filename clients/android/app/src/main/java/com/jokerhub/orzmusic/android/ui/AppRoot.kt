@@ -338,6 +338,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 levels = visualizerLevels,
                 queueCount = state.queue.size,
                 serverUrl = state.serverUrl,
+                subsongs = state.subsongs,
+                onSelectSubsong = vm::selectSubsong,
                 onBack = {
                     dismissInput()
                     vm.closeNowPlaying()

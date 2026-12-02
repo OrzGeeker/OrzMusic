@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 import com.orzgeeker.audiocore.OrzAudioCore
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -55,6 +56,9 @@ class OrzPlaybackPlayer(
     private var item: MediaItem? = null
     private var isNative = false
     private var native: NativePcmPlayback? = null
+
+    /** 子歌列表就绪/清空时通知 session 之外的本进程监听者。 */
+    var onSubsongsListener: ((List<SubsongInfo>) -> Unit)? = null
 
     // ── 状态 ──
     private var playWhenReady = false
@@ -215,6 +219,7 @@ class OrzPlaybackPlayer(
     private fun switchTo(mediaItem: MediaItem?, startPositionMs: Long) {
         releaseEngines()
         item = mediaItem
+        onSubsongsListener?.invoke(emptyList())
         nativeError = null
         nativeState = Player.STATE_IDLE
         nativePositionMs = startPositionMs.coerceAtLeast(0L)
@@ -255,6 +260,23 @@ class OrzPlaybackPlayer(
 
     private fun sampleRateOf(): Int = native?.sampleRate?.takeIf { it > 0 } ?: 44_100
 
+    // ── 子歌（多曲文件）────────────────────────────────────────
+
+    /** 当前本地解码曲目的子歌；ExoPlayer 那条腿恒为空。 */
+    fun subsongs(): List<SubsongInfo> = native?.subsongs.orEmpty()
+
+    /** 切到第 [index] 首子歌；成功后位置回到 0。 */
+    fun selectSubsong(index: Int): Boolean {
+        val current = native ?: return false
+        val ok = current.selectSubsong(index)
+        if (ok) {
+            nativePositionMs = 0L
+            invalidateState()
+        }
+        Log.i(PLAYBACK_TAG, "selectSubsong($index) ok=$ok")
+        return ok
+    }
+
     private fun onNativeState(state: NativePcmPlayback.State, message: String?) {
         handler.post {
             when (state) {
@@ -263,6 +285,7 @@ class OrzPlaybackPlayer(
                     nativeState = Player.STATE_READY
                     nativeDurationMs = native?.durationMs ?: nativeDurationMs
                     if (playWhenReady) native?.play()
+                    onSubsongsListener?.invoke(native?.subsongs.orEmpty())
                 }
                 NativePcmPlayback.State.ENDED -> {
                     nativeState = Player.STATE_ENDED

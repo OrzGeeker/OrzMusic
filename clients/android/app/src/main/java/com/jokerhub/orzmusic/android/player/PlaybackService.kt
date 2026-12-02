@@ -9,10 +9,12 @@ import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.jokerhub.orzmusic.android.MainActivity
+import com.jokerhub.orzmusic.core.playback.SubsongInfo
 
 /**
  * 后台播放宿主。
@@ -78,6 +80,25 @@ class PlaybackService : MediaSessionService() {
             .setSessionActivity(sessionActivity)
             .setCustomLayout(customLayout)
             .setCallback(object : MediaSession.Callback {
+                /**
+                 * 自定义命令必须在连接时显式放行，否则本进程的 `MediaController`
+                 * 调 `sendCustomCommand` 会直接被拒（子歌列表就走这条路）。
+                 */
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo
+                ): MediaSession.ConnectionResult {
+                    val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                        .buildUpon()
+                        .let { builder ->
+                            PlaybackActions.allSessionCommands().forEach(builder::add)
+                            builder.build()
+                        }
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(commands)
+                        .build()
+                }
+
                 override fun onCustomCommand(
                     session: MediaSession,
                     controller: MediaSession.ControllerInfo,
@@ -87,6 +108,20 @@ class PlaybackService : MediaSessionService() {
                     when (customCommand.customAction) {
                         PlaybackActions.PREVIOUS -> PlaybackCommandBridge.previous()
                         PlaybackActions.NEXT -> PlaybackCommandBridge.next()
+                        PlaybackActions.PLAY_SUBSONG -> {
+                            val index = args.getInt(PlaybackActions.KEY_SUBSONG_INDEX, -1)
+                            if (index < 0) {
+                                return Futures.immediateFuture(
+                                    SessionResult(SessionError.ERROR_BAD_VALUE)
+                                )
+                            }
+                            created.selectSubsong(index)
+                        }
+                        PlaybackActions.SUBSONGS -> {
+                            return Futures.immediateFuture(
+                                SessionResult(SessionResult.RESULT_SUCCESS, PlaybackActions.encode(created.subsongs()))
+                            )
+                        }
                     }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
@@ -119,4 +154,49 @@ class PlaybackService : MediaSessionService() {
 object PlaybackActions {
     const val PREVIOUS = "com.jokerhub.orzmusic.android.PREVIOUS"
     const val NEXT = "com.jokerhub.orzmusic.android.NEXT"
+
+    /** 多曲文件的子歌列表：请求 → `SessionResult.extras` 里回 `subsong_*` 数组。 */
+    const val SUBSONGS = "com.jokerhub.orzmusic.android.SUBSONGS"
+    /** 切子歌：`args.getInt(KEY_SUBSONG_INDEX)`。 */
+    const val PLAY_SUBSONG = "com.jokerhub.orzmusic.android.PLAY_SUBSONG"
+
+    const val KEY_SUBSONG_INDEX = "subsong_index"
+    private const val KEY_INDEX = "subsong_indices"
+    private const val KEY_TITLE = "subsong_titles"
+    private const val KEY_DURATION = "subsong_durations"
+    private const val KEY_DEFAULT = "subsong_defaults"
+
+    fun allSessionCommands(): List<SessionCommand> = listOf(
+        SessionCommand(PREVIOUS, Bundle.EMPTY),
+        SessionCommand(NEXT, Bundle.EMPTY),
+        SessionCommand(SUBSONGS, Bundle.EMPTY),
+        SessionCommand(PLAY_SUBSONG, Bundle.EMPTY)
+    )
+
+    /**
+     * `SubsongInfo` ↔ `Bundle`。`MediaSession` 的 `SessionResult.extras` 只能放
+     * 基本类型，所以数组按字段分开传。
+     */
+    fun encode(subsongs: List<SubsongInfo>): Bundle = Bundle().apply {
+        putIntArray(KEY_INDEX, subsongs.map { it.index }.toIntArray())
+        putStringArray(KEY_TITLE, subsongs.map { it.title }.toTypedArray())
+        putLongArray(KEY_DURATION, subsongs.map { it.durationMs }.toLongArray())
+        putBooleanArray(KEY_DEFAULT, subsongs.map { it.isDefault }.toBooleanArray())
+    }
+
+    fun decode(bundle: Bundle?): List<SubsongInfo> {
+        if (bundle == null) return emptyList()
+        val indices = bundle.getIntArray(KEY_INDEX) ?: return emptyList()
+        val titles = bundle.getStringArray(KEY_TITLE)
+        val durations = bundle.getLongArray(KEY_DURATION)
+        val defaults = bundle.getBooleanArray(KEY_DEFAULT)
+        return indices.indices.map { position ->
+            SubsongInfo(
+                index = indices[position],
+                title = titles?.getOrNull(position),
+                durationMs = durations?.getOrNull(position) ?: -1L,
+                isDefault = defaults?.getOrNull(position) ?: false
+            )
+        }
+    }
 }

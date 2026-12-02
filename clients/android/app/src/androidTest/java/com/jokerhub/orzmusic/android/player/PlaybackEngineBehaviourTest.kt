@@ -183,15 +183,15 @@ class PlaybackEngineBehaviourTest {
     }
 
     /**
-     * 解码器不支持 `ORZ_CAP_SEEK` 的格式（sc68 / sid / gme 系）走「重解码快进」。
+     * 真机上 MOD 走 `orz_decoder_seek`，跳转后位置落在目标上、继续往前走。
      *
-     * 真机上 sc68 的 `orz_decoder_seek` 返回不支持 → 进度条弹回原位、音乐不跳。
-     * 这里用 `forceSkipSeek` 强制走同一条兜底路径（MOD 本身支持 seek，正好能验证
-     * 兜底路径的正确性），并断言跳转后位置落在目标上、继续往前走。
+     * 不能原生 seek 的格式（nsf / ym / bp）由 SDK 内部做「重建 + 渲染丢弃」，
+     * 客户端不再自己重开解码器（0.8.14 起 `NativePcmPlayback.seekTo` 只有一条路），
+     * 所以这里只守客户端这一侧：能力位 + 位置。
      */
     @Test
-    fun seekFallsBackToRenderSkipWhenDecoderCannotSeek() {
-        val file = File(context.cacheDir, "raw/skipseek-mod.mod")
+    fun seekOnSeekableFormatLandsOnTarget() {
+        val file = File(context.cacheDir, "raw/native-seek-mod.mod")
         file.parentFile?.mkdirs()
         file.writeBytes(mod(patterns = 8))
         tempFiles += file
@@ -201,8 +201,7 @@ class PlaybackEngineBehaviourTest {
             file = file,
             format = "mod",
             onSamples = { _, _, _ -> },
-            onState = { state, _ -> states += state },
-            forceSkipSeek = true
+            onState = { state, _ -> states += state }
         )
         try {
             playback.prepare()
@@ -213,10 +212,10 @@ class PlaybackEngineBehaviourTest {
             val target = 30_000L
             val applied = playback.seekTo(target)
             Thread.sleep(700)
-            println("SKIPSEEK applied=$applied usedSkip=${playback.lastSeekUsedSkip} pos=${playback.positionMs}")
+            println("NATIVESEEK applied=$applied supportsSeek=${playback.supportsSeek} pos=${playback.positionMs}")
 
-            assertTrue("重解码快进没生效（applied=$applied）", applied)
-            assertTrue("没走重解码快进这条路", playback.lastSeekUsedSkip)
+            assertTrue("MOD 应该报告可 seek（能力位 ORZ_CAP_SEEK）", playback.supportsSeek)
+            assertTrue("seekTo 没生效（applied=$applied）", applied)
             assertTrue(
                 "跳转后位置不在目标附近（pos=${playback.positionMs}）",
                 playback.positionMs >= target - 1_000 && playback.positionMs <= target + 3_000
