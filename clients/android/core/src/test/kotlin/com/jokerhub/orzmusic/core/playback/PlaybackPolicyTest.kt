@@ -25,8 +25,17 @@ class PlaybackPolicyTest {
         override suspend fun stats(): Stats = error("unused")
         override suspend fun health(): Health = error("unused")
         override suspend fun formats(): FormatSummary = error("unused")
-        override suspend fun songs(page: Int, per: Int, format: String?): Page<Song> = error("unused")
-        override suspend fun search(query: String, format: String?): List<Song> = error("unused")
+        override suspend fun songs(
+            page: Int,
+            per: Int,
+            format: String?,
+            group: String?
+        ): Page<Song> = error("unused")
+        override suspend fun search(
+            query: String,
+            format: String?,
+            group: String?
+        ): List<Song> = error("unused")
         override suspend fun artists(page: Int, per: Int): Page<Artist> = error("unused")
         override suspend fun artistSongs(artistId: String, page: Int, per: Int): Page<Song> = error("unused")
         override suspend fun albums(page: Int, per: Int): Page<Album> = error("unused")
