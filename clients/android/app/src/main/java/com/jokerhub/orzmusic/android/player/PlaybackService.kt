@@ -9,6 +9,7 @@ import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -111,7 +112,7 @@ class PlaybackService : MediaSessionService() {
                             val index = args.getInt(PlaybackActions.KEY_SUBSONG_INDEX, -1)
                             if (index < 0) {
                                 return Futures.immediateFuture(
-                                    SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                                    SessionResult(SessionError.ERROR_BAD_VALUE)
                                 )
                             }
                             created.selectSubsong(index)
