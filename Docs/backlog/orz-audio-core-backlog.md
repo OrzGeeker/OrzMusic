@@ -442,9 +442,10 @@
 
 ### P4-5 Apple 端消费 P0：恢复 seek 与 subsong
 
-> 状态（2026-12-01）：**完成**（Apple）。进度条按 `SEEK | FAST_FORWARD` 判定，
-> BP/NSF/YM 可拖动；多曲文件接入子歌菜单（`orz_get_subsong_info`）。Android 侧
-> 的 seek 已统一交给 SDK（删掉客户端的重解码快进），子歌 UI 仍待做。
+> 状态（2026-12-02）：**完成**（Apple + Android，随 Apple 0.5.0 / Android 0.9.0 发布）。
+> Apple：进度条按 `SEEK | FAST_FORWARD` 判定，BP/NSF/YM 可拖动；多曲文件接入子歌菜单
+> （`orz_get_subsong_info`）。Android：seek 统一交给 SDK（删掉客户端的重解码快进），
+> 子歌列表经 `MediaSession` 自定义命令（`SUBSONGS` / `PLAY_SUBSONG`）接进正在播放页。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzMusic（`clients/apple`）。
@@ -463,10 +464,12 @@
 
 ### P4-6 绑定层热路径与 Apple 播放器生命周期
 
-> 状态（2026-12-01）：**Apple 侧完成**。`NativePCMPlayer` 已换成官方
+> 状态（2026-12-02）：**完成**（三端）。`NativePCMPlayer` 换成官方
 > `OrzAudioCoreStream.PCMStream`（解码线程 + 有界 ring + 入队式 seek/subsong），
 > 本端只留 sink/生命周期；scratch 分配、暂停停 engine、EOS 释放 session 都随封装
-> 一起简化。剩 Swift/Kotlin/TS 绑定的 render 重载（非阻塞项）。
+> 一起简化（这次还顺手修了交织格式导致 `AVAudioEngine.connect` 抛 ObjC 异常闪退）。
+> Android 侧 `NativePcmPlayback` 同步收缩。Swift/Kotlin/TS 的 render-into-buffer
+> 重载保留为可选优化（当前各自的调用点都已复用缓冲，无稳态分配）。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore（绑定层）+ OrzMusic（`clients/apple`、`clients/android`）。
@@ -484,7 +487,8 @@
 ## 推荐推进顺序
 
 1. **P0-1 ~ P0-4**（OrzAudioCore，可拆给不同轻量模型并行，但必须同一次 release）→ **P0-5** 发布 ABI v1.1 并三端锁定。
-2. **P4-5** Apple 补齐 seek / subsong；**P4-6** 收敛 Apple 播放器生命周期（可与第 1 步并行写测试）。
+2. ~~**P4-5** Apple 补齐 seek / subsong；**P4-6** 收敛 Apple 播放器生命周期~~ —— 已完成
+   （2026-12-02，Apple 0.5.0 / Android 0.9.0）。
 3. **P1-4** manifest 分组与标签，一次删掉三端手写映射。
 4. **P1-5** 官方流式封装 + **P1-6** 解码统计，之后 `NativePCMPlayer` / `NativePcmPlayback` 收缩成平台 sink（同时删掉 Android 的 `seekByRendering`）。
 5. **P4-4** raw 缓存键改 sha256 + fingerprint（跨 API 与三端客户端）。
