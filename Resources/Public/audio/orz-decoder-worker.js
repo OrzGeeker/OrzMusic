@@ -18,6 +18,12 @@ function waitTurn() {
     return new Promise(resolve => setTimeout(resolve, 2));
 }
 
+/** uint64 ABI 参数：能转 BigInt 就转（Number 会在 WASM_BIGINT 下抛异常）。 */
+function seekPosition(positionMs) {
+    const clamped = Math.max(0, Math.round(Number(positionMs) || 0));
+    return typeof BigInt === 'function' ? BigInt(clamped) : clamped;
+}
+
 function usedFrames(write, read, capacity) {
     return write >= read ? write - read : capacity - read + write;
 }
@@ -116,7 +122,11 @@ self.onmessage = async event => {
                 Atomics.store(control, 0, 0);
                 Atomics.store(control, 1, 0);
                 Atomics.store(control, 2, 0);
-                if (wasm._orz_decoder_seek(decoder, position) !== 0) {
+                // ABI 1.1 的 `orz_decoder_seek()` 第二个参数是 uint64（毫秒）。
+                // Emscripten 用 WASM_BIGINT 编译时必须传 BigInt，传 Number 会抛
+                // `Cannot convert ... to a BigInt`，seek 直接失败、ring 停在空缓冲，
+                // 表现就是「拖一下进度条后没声音了」。
+                if (wasm._orz_decoder_seek(decoder, seekPosition(position)) !== 0) {
                     wasm._orz_decoder_destroy_v1(decoder);
                     decoder = createDecoder();
                     if (!decoder) throw new Error(`cannot recreate ${message.format} for seek`);

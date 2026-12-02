@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### 修复
+- **Web 拖动进度条后没声音**：worker 调 `orz_decoder_seek()` 时把毫秒数当 Number 传，
+  而 ABI 1.1 的这个参数是 `uint64_t`，Emscripten（`WASM_BIGINT`）只接受 BigInt，
+  于是抛 `Cannot convert … to a BigInt` → worker 报错、ring 停在空缓冲。
+  现在统一用 `BigInt(ms)`（`Resources/Public/audio/orz-decoder-worker.js`），
+  并给 worker URL 换版本号强制刷新缓存；新增 `Tests/Browser/worker-seek.test.mjs`
+  对 mod（原生 seek）/ nsf（SDK 快进）/ sid（JS 兜底）三条路径做端到端断言。
+
 ### 变更
 - （下一批改动）
 

@@ -65,6 +65,10 @@ OrzAudioCore 1.6.0 已发布（ABI 仍为 1.1），OrzMusic 的 `audio-core-sdk.
   超出时长的目标钳到末尾。SID / V2M / MIDI / AHX / AdPlug 声明为不可用（渲染慢，进度条会卡），
   Apple 端因此仍不显示这些格式的定位控件。
 - `stream_info` 结构追加字段，旧 `struct_size` 调用端继续可用。
+- **调用约定（Web/WASM）**：`orz_decoder_seek()` 的 `position_ms` 是 `uint64_t`。
+  Emscripten 用 `WASM_BIGINT` 编译，JS 侧必须传 **BigInt**（`BigInt(ms)`）；
+  传 Number 会抛 `Cannot convert … to a BigInt`。`orc_decoder_select_subsong_v1()`
+  是 `uint32_t`，照旧传 Number。
 
 消费口径：定位控件用 `ORZ_CAP_SEEK | ORZ_CAP_SEEK_FAST_FORWARD` 判断，不要只看 `SEEK`；
 子歌默认项以 `ORZ_SUBSONG_FLAG_DEFAULT` 为准，不要假设索引 0。
