@@ -133,6 +133,13 @@ struct RootView: View {
                 )
             }
             .background(OrzTheme.bg)
+            // 左缘右滑打开分类侧栏：手机上汉堡按钮离拇指远，手势更顺手。
+            //
+            // 用 `simultaneousGesture` 而不是在边缘盖一层透明视图 —— 后者会吃掉
+            // 列表首列（播放按钮）的点击；这里只判断「起点在左缘 28pt 内 + 横向位移」，
+            // 纵向滚动与点击都不受影响。顶栏按钮保留：VoiceOver / Switch Control
+            // 这类辅助技术做不了手势，而且首启需要可见入口。
+            .simultaneousGesture(edgeSwipeOpen)
 
             if drawerOpen {
                 Color.black.opacity(0.42)
@@ -167,13 +174,28 @@ struct RootView: View {
                 .gesture(
                     DragGesture(minimumDistance: 12)
                         .onEnded { value in
-                            if value.translation.width < -40 { closeDrawer() }
+                            if DrawerGesture.shouldClose(translation: value.translation) {
+                                closeDrawer()
+                            }
                         }
                 )
                 .accessibilityAddTraits(.isModal)
             }
         }
         .animation(.snappy(duration: 0.22), value: drawerOpen)
+    }
+
+    /// 左缘右滑打开抽屉。判定逻辑在 `OrzMusicCore.DrawerGesture`（可测）。
+    private var edgeSwipeOpen: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onEnded { value in
+                guard !drawerOpen else { return }
+                guard DrawerGesture.shouldOpen(
+                    startX: value.startLocation.x,
+                    translation: value.translation
+                ) else { return }
+                openDrawer()
+            }
     }
 
     private func openDrawer() {

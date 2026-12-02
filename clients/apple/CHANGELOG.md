@@ -4,7 +4,10 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
-## [Unreleased]
+## [0.5.1] - 2026-12-03
+
+这一版是 0.5.0 之后的收口：分组筛选修好、小屏导航统一、响应式口径与另两端对齐，
+再加上分发必需的隐私清单与出口合规声明。
 
 ### 新增
 
@@ -23,6 +26,9 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
   `overlay` 里，overlay 不继承圆角形状 —— 光晕中心落在角上时那个角会被涂成直角方块
   （列表条目、播放坞、详情页大封面都中招）。现在光晕先 `clipShape` 成同一个
   `RoundedRectangle(.continuous)` 再叠描边，四个角一致。
+- **分组计数比列表少 63 首**：客户端 `extraGroups` 把 AHX 归到「芯片与合成」，而服务端按
+  manifest 算进「复古主机」——侧栏显示 229 首、列表却是 292 首。现在 `/api/songs/formats`
+  每个格式都带 `group`（与 `?group=` 用同一张表），客户端优先用它、老服务端才回退本地清单。
 - **iPad 顶部空白**：`NavigationSplitView` 从 `GeometryReader` 里移出（那里在 iPad 上
   还会渲染成空窗口），宽度改用 `onGeometryChange`；隐藏系统导航栏，侧栏折叠/展开
   由自己的按钮控制，内容直接从屏幕顶部开始。
@@ -32,6 +38,12 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ### 变更
 
+- **分类抽屉支持左缘右滑打开**：汉堡按钮在顶栏左侧，单手握持时够不到；现在从屏幕左缘
+  向右滑就能拉出侧栏（起点 28pt 内、横向 > 40pt、纵向抖动 < 90pt 才触发，
+  避免和列表滚动/点击打架）。顶栏按钮保留 —— 手势做不了 VoiceOver/Switch Control，
+  首启也需要可见入口。判定抽成 `OrzMusicCore/DrawerGesture`，7 个用例覆盖。
+- **响应式阈值与 Web/Android 对齐**：外壳 840、播放坞单行 840、列降级 1000、
+  正在播放双栏 760（口径见仓库 `Docs/responsive.md`）；专辑/大小列在 <1000pt 时隐藏。
 - **窄屏播放坞补齐上一首/下一首与时长**：以前窄屏只有「播放 + 队列」，而 Web 与
   Android 的窄屏都有上一首/下一首和时长 —— 小屏反而少了两条最常用的操作。
   现在窄屏是「封面 + 标题/艺术家/时间 + 上一首/播放/下一首 + 队列」，三段式不变。
@@ -42,6 +54,19 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 - 声场改成「绝对电平（-58…-6 dB）+ 瞬态增强」：快起 0.20 / 慢落 0.72、低频鼓点给
   中高频轻微托举，柱子不再是一堵平墙；每柱 AGC 相对归一化会让稳态段落全被拉满，
   已放弃。
+
+### 上架基础件
+
+- `Resources/PrivacyInfo.xcprivacy`：无跟踪、无收集；唯一 required-reason API 是
+  UserDefaults（`CA92.1`）。`bundle.sh` 拷进 bundle 根（iOS）/ `Contents/Resources`（macOS）。
+- `Info.plist`：`ITSAppUsesNonExemptEncryption=false`、`CFBundleDisplayName`、
+  `NSHumanReadableCopyright`，macOS 另加 `LSApplicationCategoryType`。
+- `scripts/test.sh` 加了断言（plist 合法、含 UserDefaults 声明、键齐全、确实拷贝）。
+
+## [Unreleased]
+
+### 变更
+- （下一批改动）
 
 ## [0.5.0] - 2026-12-02
 

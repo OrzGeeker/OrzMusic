@@ -284,7 +284,8 @@ v1.6.0 的 `apple-full` XCFramework 提供 iOS device / simulator / macOS `arm64
   `MTAudioProcessingTap`（audioMix 晚到也能生效，失败就静默跳过）。`SpectrumModel`
   单独 `@Observable`，30 Hz 更新只重绘声场视图。
 - 窄屏结构：顶栏一行（汉堡 / 品牌 / 当前筛选 / 队列）+ 搜索行（`onScrollGeometryChange`
-  滚动收起）；分类抽屉覆盖在内容之上，点遮罩或左滑关闭，选中任意项后自动收起；
+  滚动收起）；分类抽屉覆盖在内容之上，**左缘右滑打开**（`DrawerGesture`，可测），
+  点遮罩 / 抽屉上左滑 / 选中任意项都会关闭；
   声场面板在播放坞上方，收起后留一个「声场」入口。
 - 宽屏结构：`NavigationSplitView` 必须是根视图（放进 `GeometryReader` 会在 iPad 上
   渲染成空窗口），宽度用 `onGeometryChange` 取；系统导航栏隐藏，侧栏折叠/展开用
