@@ -9,7 +9,7 @@
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
     <style>[x-cloak]{display:none!important}</style>
-    <link rel="stylesheet" href="/audio/app.css?v=20261202-seek-drag-v1">
+    <link rel="stylesheet" href="/audio/app.css?v=20261202-legal-v1">
     <script>window.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED = #(playbackDiagnosticsEnabled);</script>
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
@@ -45,6 +45,19 @@
                     </section>
                 </template>
             </nav>
+            #if(compliance.isVisible):
+            <aside class="site-legal" aria-label="站点信息">
+                #if(compliance.hasIcpFiling):
+                <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" title="工信部备案查询">#(compliance.icpFilingNumber)</a>
+                #endif
+                #if(compliance.hasPoliceFiling):
+                <a href="https://beian.mps.gov.cn/" target="_blank" rel="noopener noreferrer" title="公安部备案查询">#(compliance.policeFilingNumber)</a>
+                #endif
+                #if(compliance.hasSourceCode):
+                <a href="#(compliance.sourceCodeURL)" target="_blank" rel="noopener noreferrer">对应源码</a>
+                #endif
+            </aside>
+            #endif
         </aside>
 
         <main class="main-content">
