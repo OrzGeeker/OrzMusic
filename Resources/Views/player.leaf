@@ -9,12 +9,12 @@
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
     <style>[x-cloak]{display:none!important}</style>
-    <link rel="stylesheet" href="/audio/app.css?v=20260927-touch-input-font-v1">
+    <link rel="stylesheet" href="/audio/app.css?v=20261202-seek-drag-v1">
     <script>window.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED = #(playbackDiagnosticsEnabled);</script>
-    <script defer src="/audio/player.js?v=20261202-worker-seek-bigint-v1"></script>
+    <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
     <script defer src="/audio/visualizer.js?v=20260723b"></script>
-    <script defer src="/audio/app.js?v=20260927-media-session-actions-v1"></script>
+    <script defer src="/audio/app.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/vendor/alpinejs/alpine-3.15.12.min.js"></script>
 </head>
 <body x-data="playerApp()" @keydown.window="handleShortcut($event)"
@@ -144,7 +144,10 @@
     </aside>
 
     <footer class="player-dock" :class="{'idle':!currentSong}">
-        <div class="seek-wrap" @pointermove="previewSeek" @pointerleave="seekPreview=null" @click="seek" id="progressContainer">
+        <div class="seek-wrap" id="progressContainer" :class="{'seeking':seeking}"
+             @pointerdown="startSeek" @pointermove="dragSeek" @pointerup="endSeek"
+             @pointercancel="cancelSeek" @pointerleave="leaveSeek"
+             aria-label="播放进度" title="拖动调整进度">
             <div class="seek-track"><div class="seek-buffer"></div><div class="seek-fill" :style="`width:${progressPercent}%`"></div><span class="seek-thumb" :style="`left:${progressPercent}%`"></span></div>
             <span class="seek-preview" x-cloak x-show="seekPreview!==null" :style="`left:${seekPreview?.left || 0}px`" x-text="formatTime(seekPreview?.time)"></span>
         </div>

@@ -56,3 +56,9 @@
    laptop keeps a fine primary pointer and retains the 14px desktop design. Appended last
    so it wins the cascade against button,input{font:inherit} above. */
 @media (hover:none) and (pointer:coarse){input,textarea,select{font-size:16px}}
+
+/* 进度条拖动：按下即可拖动，拖动过程跟手显示预览，抬手才真正 seek。
+   `touch-action:none` 防止移动端横向拖动被当成滚动；拖动中常驻滑块并加粗轨道。 */
+.seek-wrap{touch-action:none;-webkit-user-select:none;user-select:none}
+.seek-wrap.seeking .seek-track{height:5px}
+.seek-wrap.seeking .seek-thumb{opacity:1}
