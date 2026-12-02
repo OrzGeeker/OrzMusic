@@ -245,6 +245,7 @@ script-test:
 	bash Tests/AppTests/db-backup-test.sh
 	bash Tests/AppTests/release-smoke-test.sh
 	bash Tests/AppTests/android-release-test.sh
+	bash Tests/AppTests/ci-scope-test.sh
 
 .PHONY: docker-build
 docker-build:

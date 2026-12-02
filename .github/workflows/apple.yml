@@ -1,11 +1,29 @@
 name: Apple client
 
-# 和 orzmusic.yml / android.yml 一样刻意不设 paths 过滤：
-# required status check 与 paths 同时存在时，未触达路径的 PR 会永远停在 Expected。
+# 为什么没有 `paths:` 过滤：required status check 与 paths 同时存在时，
+# 未触达路径的 PR 永远等不到该 check 上报，会一直停在 "Expected" 无法合并。
+#
+# 所以 job 照常上报，但**在 job 内部按改动范围提前收工**：
+# 用 script/ci-changed-scope.sh 判断 `clients/apple/**` 有没有变，
+# 纯文档/纯服务端的 PR 从 10 分钟降到十几秒。
+# 定时任务每天全量跑一次，防止路径判定有漏网之鱼。
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 3 * * *"   # 每天 03:17 UTC 全量兜底
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "忽略改动范围，强制全量"
+        type: boolean
+        default: true
+
+# 同一分支连续 push 时取消上一次：迭代时不用等旧的一次跑完。
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   apple-client:
@@ -14,27 +32,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 改动范围
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          FORCE_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
+        run: ./script/ci-changed-scope.sh
+
+      # 全量模式下这两个 step 也要给出一致的输出，后续 `if` 才能统一判断。
+      - name: 跳过说明
+        if: steps.scope.outputs.apple != 'true'
+        run: |
+          echo "clients/apple/** 没有改动，跳过客户端构建与测试。"
+          echo "要强制全量：workflow_dispatch 勾选 full，或本地跑 ./scripts/test.sh。"
+
       - name: Toolchain
+        if: steps.scope.outputs.apple == 'true'
         run: |
           xcodebuild -version
           xcrun swift --version
 
       - name: OrzAudioCoreStream matches the pinned SDK
+        if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/update-orz-audio-core-stream.sh --check
 
       - name: Host tests (Swift Testing)
+        if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/test.sh
 
       - name: iOS Simulator tests
+        if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/test-ios.sh --device "iPhone 17"
 
       - name: Build iOS Simulator app
+        if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/bundle.sh --platform iOSSimulator --config debug
 
       - name: Build macOS app
+        if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/bundle.sh --platform macOS --config debug
