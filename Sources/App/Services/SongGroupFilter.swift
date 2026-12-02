@@ -34,4 +34,13 @@ enum SongGroupFilter {
     static func formats(inGroup id: String) -> [String]? {
         groups[id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()]
     }
+
+    /// 某个格式属于哪个分组（未知格式返回 nil）。
+    ///
+    /// `/api/songs/formats` 会把结果带给客户端：客户端自己的静态清单与这里一旦
+    /// 漂移（历史上 ahx/thx 就分错了组），侧栏的分组计数会和列表条数对不上。
+    static func group(of format: String) -> String? {
+        let key = format.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return groups.first { $0.value.contains(key) }?.key
+    }
 }

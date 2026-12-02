@@ -55,4 +55,26 @@ struct FormatCatalogTests {
         let modules = groups.first { $0.id == "modules" }
         #expect(modules?.items.map(\.id) == ["xm", "mod", "it"])
     }
+    /// 服务端分组优先：`/api/songs/formats` 现在带 `group`，
+    /// 它和 `/api/songs?group=` 用的是同一张表。
+    /// 2026-12-03 真实故障：本地 `extraGroups` 把 ahx 归到「芯片与合成」，
+    /// 而服务端算「复古主机」，侧栏计数 229 与列表 292 差 63 首。
+    @Test func `Server group wins over local catalog`() {
+        let groups = FormatCatalog.groups(counts: [
+            FormatCount(format: "ahx", count: 63, group: "retro"),
+            FormatCount(format: "sc68", count: 120, group: "retro"),
+        ])
+
+        let retro = groups.first { $0.id == "retro" }
+        #expect(retro?.items.contains { $0.id == "ahx" } == true)
+        #expect(retro?.count == 183)
+        #expect(groups.contains { $0.id == "synth" && $0.items.contains { $0.id == "ahx" } } == false)
+    }
+
+    /// 老服务端没有 `group` 字段 → 回退到本地清单，行为与之前一致。
+    @Test func `Missing server group falls back to catalog`() {
+        let groups = FormatCatalog.groups(counts: [FormatCount(format: "ahx", count: 5)])
+        #expect(groups.contains { $0.items.contains { $0.id == "ahx" } })
+    }
+
 }
