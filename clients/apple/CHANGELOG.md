@@ -6,9 +6,30 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ## [Unreleased]
 
+### 新增
+
+- **应用图标**：`Resources/AppIcon/` 由 `scripts/make-icon.swift` 生成（8 个 iOS 尺寸 +
+  macOS `AppIcon.icns`，满幅近黑底 + 暖白环 + 薄荷五柱，无透明无圆角），`bundle.sh`
+  拷贝并声明 `CFBundleIcons` / `CFBundleIcons~ipad`；`scripts/test.sh` 加了完整性断言。
+
+### 修复
+
+- **封面圆角不一致**：`CoverArt` 与正在播放的大封面把 `RadialGradient` 放在
+  `overlay` 里，overlay 不继承圆角形状 —— 光晕中心落在角上时那个角会被涂成直角方块
+  （列表条目、播放坞、详情页大封面都中招）。现在光晕先 `clipShape` 成同一个
+  `RoundedRectangle(.continuous)` 再叠描边，四个角一致。
+- **iPad 顶部空白**：`NavigationSplitView` 从 `GeometryReader` 里移出（那里在 iPad 上
+  还会渲染成空窗口），宽度改用 `onGeometryChange`；隐藏系统导航栏，侧栏折叠/展开
+  由自己的按钮控制，内容直接从屏幕顶部开始。
+- **iPhone 正在播放页**：关闭按钮由圆角方形改圆形；整页可滚动，小屏（SE）音量行
+  不再被裁；四个传输按钮改成显式圆形背景（`glassEffect(in: .circle)` 贴边会把
+  最外侧圆压出直角）。
+
 ### 变更
 
-- （下一批改动）
+- 声场改成「绝对电平（-58…-6 dB）+ 瞬态增强」：快起 0.20 / 慢落 0.72、低频鼓点给
+  中高频轻微托举，柱子不再是一堵平墙；每柱 AGC 相对归一化会让稳态段落全被拉满，
+  已放弃。
 
 ## [0.5.0] - 2026-12-02
 

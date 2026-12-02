@@ -140,7 +140,8 @@ struct NowPlayingView: View {
 
     private func artwork(_ song: Song, side: CGFloat) -> some View {
         let tint = OrzTheme.formatColor(format: song.fileFormat)
-        return RoundedRectangle(cornerRadius: side * 0.08, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: side * 0.08, style: .continuous)
+        return shape
             .fill(OrzTheme.panel)
             .overlay {
                 RadialGradient(
@@ -149,6 +150,7 @@ struct NowPlayingView: View {
                     startRadius: 0,
                     endRadius: side * 0.72
                 )
+                .clipShape(shape)
             }
             .overlay {
                 OrzMark(size: side * 0.42, ringColor: OrzTheme.text.opacity(0.94))

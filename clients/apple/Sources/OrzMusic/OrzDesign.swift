@@ -120,7 +120,10 @@ struct CoverArt: View {
 
     var body: some View {
         let tint = OrzTheme.formatColor(format: format)
-        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+        // 光晕必须先裁进圆角再叠描边：`overlay` 不继承形状，中心在角上时会
+        // 把那个角涂成方块（真机反馈「一个角是直角」）。
+        shape
             .fill(OrzTheme.panel2)
             .overlay {
                 RadialGradient(
@@ -129,13 +132,13 @@ struct CoverArt: View {
                     startRadius: 0,
                     endRadius: size * 0.72
                 )
+                .clipShape(shape)
             }
             .overlay {
                 OrzMark(size: size * 0.52, ringColor: OrzTheme.text.opacity(0.92))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .strokeBorder(OrzTheme.line, lineWidth: 1)
+                shape.strokeBorder(OrzTheme.line, lineWidth: 1)
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
