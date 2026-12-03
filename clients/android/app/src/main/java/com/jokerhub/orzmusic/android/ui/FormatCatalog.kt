@@ -51,14 +51,15 @@ object FormatCatalog {
         "wav" to "WAV", "m4a" to "M4A", "aac" to "AAC", "opus" to "OPUS"
     )
 
+    // 只补**不在** `DecoderManifest` 里的格式。清单里已有的以清单为准 ——
+    // 之前这里把 ahx/thx 覆盖成了别的组，导致「复古主机」的计数比列表条数少 63。
     private val extraGroups = mapOf(
-        "thx" to "modules",
         "nsf" to "retro", "nsfe" to "retro", "spc" to "retro", "sid" to "retro",
         "sap" to "retro", "vgm" to "retro", "vgz" to "retro", "gym" to "retro",
         "ay" to "retro", "gbs" to "retro", "hes" to "retro", "kss" to "retro",
         "sgc" to "retro", "gb" to "retro", "pce" to "retro",
         "rad" to "synth", "hsc" to "synth", "amd" to "synth", "d00" to "synth",
-        "v2m" to "synth", "ahx" to "synth", "midi" to "synth"
+        "v2m" to "synth", "midi" to "synth"
     )
 
     private val known: Map<String, FormatMeta> = buildMap {
@@ -94,7 +95,13 @@ object FormatCatalog {
     fun groups(counts: List<FormatCount>): List<FormatGroup> {
         val items = counts
             .filter { it.count > 0 && it.format.isNotBlank() }
-            .map { meta(it.format).copy(count = it.count) }
+            .map { row ->
+                val base = meta(row.format).copy(count = row.count)
+                // 服务端分组优先：它和 `?group=` 过滤用的是同一张表，
+                // 本地清单漂移时以它为准，分组计数才不会和列表条数打架。
+                val serverGroup = row.group
+                if (serverGroup.isNullOrBlank()) base else base.copy(group = serverGroup)
+            }
             .distinctBy { it.id }
         return listOf("modules", "retro", "synth", "standard", "other").map { group ->
             FormatGroup(

@@ -2,6 +2,8 @@ package com.jokerhub.orzmusic.android.ui
 
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +41,8 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import kotlin.math.abs
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
@@ -96,6 +102,9 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     val searchFocus = remember { FocusRequester() }
     val nowPlayingFocus = remember { FocusRequester() }
     var visualizerOpen by remember { mutableStateOf(true) }
+    // 窄屏的分类抽屉（宽屏有常驻侧栏，不用它）。
+    var sidebarOpen by remember { mutableStateOf(false) }
+    val sidebarFocus = remember { FocusRequester() }
 
     fun dismissInput() {
         runCatching { keyboard?.hide() }
@@ -150,9 +159,13 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     // 只靠 onKeyEvent 在 Pico 上不稳定（焦点不在 Compose 时收不到）。
     BackHandler(
         enabled = state.queueOpen || state.showShortcuts ||
-            state.showNowPlaying || state.isSearching
+            state.showNowPlaying || state.isSearching || sidebarOpen
     ) {
         when {
+            // 再次按返回先收抽屉，其次才是页面里的其它覆盖层。
+            sidebarOpen -> {
+                sidebarOpen = false
+            }
             state.showShortcuts -> {
                 dismissInput()
                 vm.closeShortcuts()
@@ -298,6 +311,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 }
             }
         } else {
+            Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 TopBar(
                     state = state,
@@ -306,7 +320,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onSearch = vm::search,
                     onQueue = openQueue,
                     onNowPlaying = openNowPlaying,
-                    onShortcuts = openShortcuts
+                    onShortcuts = openShortcuts,
+                    onOpenSidebar = { sidebarOpen = true }
                 )
                 CompactTabs(state.tab, vm::selectTab, initialFocus)
                 StatusArea(state, vm)
@@ -330,6 +345,95 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onQueue = openQueue,
                     onNowPlaying = openNowPlaying
                 )
+            }
+
+            // 左缘右滑打开：起点在左缘 28dp 内、横向 > 40dp、纵向抖动 < 90dp。
+            // 挂在内容层而不是盖一层透明视图 —— 后者会吃掉列表首列的点击。
+            val edgePx = with(LocalDensity.current) { 28.dp.toPx() }
+            val openPx = with(LocalDensity.current) { 40.dp.toPx() }
+            val driftPx = with(LocalDensity.current) { 90.dp.toPx() }
+            var startedAtEdge by remember { mutableStateOf(false) }
+            var dragX by remember { mutableFloatStateOf(0f) }
+            var dragY by remember { mutableFloatStateOf(0f) }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(sidebarOpen) {
+                        if (sidebarOpen) return@pointerInput
+                        detectDragGestures(
+                            onDragStart = { offset ->
+                                startedAtEdge = offset.x <= edgePx
+                                dragX = 0f
+                                dragY = 0f
+                            },
+                            onDragEnd = {
+                                if (startedAtEdge && dragX > openPx && abs(dragY) < driftPx) {
+                                    sidebarOpen = true
+                                }
+                                startedAtEdge = false
+                            },
+                            onDragCancel = { startedAtEdge = false },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragX += amount.x
+                                dragY += amount.y
+                            }
+                        )
+                    }
+            )
+
+            if (sidebarOpen) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable { sidebarOpen = false }
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(256.dp)
+                        .background(OrzColors.Surface)
+                        .border(1.dp, OrzColors.Line.copy(alpha = 0.7f))
+                        .pointerInput(Unit) {
+                            // 抽屉上左滑关闭
+                            var dx = 0f
+                            detectDragGestures(
+                                onDragStart = { dx = 0f },
+                                onDragEnd = { if (dx < -openPx) sidebarOpen = false },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dx += amount.x
+                                }
+                            )
+                        }
+                ) {
+                    Sidebar(
+                        state = state,
+                        onTab = { tab ->
+                            sidebarOpen = false
+                            vm.selectTab(tab)
+                        },
+                        onFormat = { format ->
+                            sidebarOpen = false
+                            vm.selectTab(Tab.Library)
+                            vm.selectFormat(format)
+                        },
+                        onGroup = { group ->
+                            sidebarOpen = false
+                            vm.selectTab(Tab.Library)
+                            vm.selectGroup(group)
+                        },
+                        onShortcuts = {
+                            sidebarOpen = false
+                            vm.toggleShortcuts()
+                        },
+                        initialFocus = sidebarFocus
+                    )
+                }
+            }
             }
         }
 
@@ -515,7 +619,8 @@ private fun TopBar(
     onSearch: (String) -> Unit,
     onQueue: () -> Unit,
     onNowPlaying: () -> Unit,
-    onShortcuts: () -> Unit
+    onShortcuts: () -> Unit,
+    onOpenSidebar: (() -> Unit)? = null
 ) {
     val title = when {
         state.isSearching -> "搜索结果"
@@ -575,6 +680,15 @@ private fun TopBar(
         } else {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onOpenSidebar != null) {
+                        OrzButton(
+                            onClick = onOpenSidebar,
+                            modifier = Modifier.semantics { contentDescription = "打开分类侧栏" }
+                        ) {
+                            Text("☰", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
                     BrandMark()
                     Spacer(Modifier.width(9.dp))
                     Column(modifier = Modifier.weight(1f)) {

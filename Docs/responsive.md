@@ -20,7 +20,8 @@ Web / Apple / Android 的宽窄屏适配必须用**同一套阈值与策略**，
 
 1. **窄屏一律用抽屉侧栏**，不做"另一套导航"。
    - 打开：**左缘右滑**（起点在左缘 28pt 内、横向位移 > 40pt、纵向抖动 < 90pt），
-     或点顶栏按钮。判定逻辑 `Apple/OrzMusicCore/DrawerGesture.swift`，有单测。
+     或点顶栏按钮。Apple 的判定在 `OrzMusicCore/DrawerGesture.swift`（有单测），
+     Android 在 `AppRoot` 的 `detectDragGestures` 里用同样的阈值（dp）。
    - 关闭：点遮罩、在抽屉上左滑、或选中任意一项。
    - 顶栏按钮**保留**：手势做不了辅助技术（VoiceOver / Switch Control），
      首启也需要一个可见入口。
@@ -38,7 +39,7 @@ Web / Apple / Android 的宽窄屏适配必须用**同一套阈值与策略**，
 
 | 项 | 现状 | 计划 |
 |---|---|---|
-| Android 窄屏导航 | 仍是 tab chips + 格式 chip 行，没有抽屉侧栏 | 改成复用 `Sidebar` 的抽屉（scrim + 左滑关闭），与 Web/Apple 一致 |
+| ~~Android 窄屏导航~~ | ✅ 2026-12-03 已改为抽屉侧栏（汉堡 / 左缘右滑打开，点遮罩·左滑·选中·返回键关闭），复用 `Sidebar` 组件 | — |
 | Android 信息架构 | 有艺术家 / 歌单 / 设置三个 tab，Web/Apple 没有 | 产品决策：要么三端补齐，要么收敛 |
 | Web 无独立设置页 | 只有导入 / 快捷键 modal | 同上 |
 
