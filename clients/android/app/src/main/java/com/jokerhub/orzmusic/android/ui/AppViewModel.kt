@@ -546,11 +546,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /// 压测数据（TCL TV，3 轮 × 22 格式）：不预热时中位 365ms、最差 990ms，
     /// 其中大部分是网络下载；顺序播放时提前拉下一首能把切换压到接近解码开销。
     private fun prewarmNextTrack() {
-        val next = playbackQueue.peekNext ?: return
-        val route = PlaybackPolicy.route(next, repository, RuntimeDecoderManifest)
-        if (route is PlaybackRoute.Native) {
-            viewModelScope.launch(Dispatchers.IO) {
-                runCatching { mediaCache.rawFor(next, route.rawUrl) }
+        // 预热 2 首：模块文件通常几十 KB，多拉一首的代价远小于切歌等待；
+        // 下载自身有 single-flight 合并，不会和真正的播放重复拉同一个文件。
+        val upcoming = playbackQueue.peekUpcoming(PREWARM_DEPTH)
+        if (upcoming.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            for (song in upcoming) {
+                val route = PlaybackPolicy.route(song, repository, RuntimeDecoderManifest)
+                if (route is PlaybackRoute.Native) {
+                    runCatching { mediaCache.rawFor(song, route.rawUrl) }
+                }
             }
         }
     }
@@ -834,5 +839,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private const val KEY_SERVER = "server_url"
         const val PAGE_SIZE = 50
         private const val DEFAULT_VOLUME = 0.7f
+
+        /** 预热深度（下一首 + 再下一首）。 */
+        private const val PREWARM_DEPTH = 2
     }
 }

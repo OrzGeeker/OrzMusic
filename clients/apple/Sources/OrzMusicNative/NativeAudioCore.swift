@@ -237,10 +237,20 @@ public final class OrzNativeDecoder {
 /// 原始文件下载与本地缓存。流式解码只需要 raw 文件（通常几十 KB），
 /// 不再生成整曲 WAV；cacheNamespace 仍用于诊断与未来 PCM 缓存扩展。
 public enum NativePlayback {
+    /// 下载（或命中缓存）原始文件。
+    ///
+    /// 走 `RawDownloadCoordinator` 合并并发请求：预热和真正的播放经常会同时要同一首，
+    /// 不合并就会发两次请求（TV 上实测同一首 `it` 被下两次、各 ~500ms）。
     public static func download(song: Song, rawURL: String) async throws -> URL {
+        let destination = try rawCacheURL(for: song)
+        return try await RawDownloadCoordinator.shared.fetch(key: destination.path) {
+            try await downloadUncoalesced(destination: destination, rawURL: rawURL)
+        }
+    }
+
+    private static func downloadUncoalesced(destination: URL, rawURL: String) async throws -> URL {
         guard let url = URL(string: rawURL) else { throw NativeDecodeError.invalidData }
 
-        let destination = try rawCacheURL(for: song)
         let existingSize = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         if FileManager.default.fileExists(atPath: destination.path), existingSize > 0 {
             return destination

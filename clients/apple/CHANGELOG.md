@@ -4,6 +4,18 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
+## [Unreleased]
+
+### 性能
+
+- **同一首原始文件不再被下载两次**：预热和真正播放会同时要同一个 raw 文件，以前两边
+  都看不到缓存、各发一次请求（TV 上实测同一首 `it` 被下两次、各 ~500ms）。新增
+  `RawDownloadCoordinator`（actor，single-flight）合并同 key 请求。
+- **预热深度 1 → 2**：模块文件几十 KB，多拉一首的代价远小于切歌等待。
+- **子歌目录缓存**：`SubsongCatalog` 以前每次播放都要**另开一个解码器**读子歌列表
+  （TV 上 sc68 开一次 ~600ms、xm ~121ms），现在按「路径 + 大小 + mtime」缓存。
+  压测 44 次切换：median 51ms → **36ms**、avg 71ms → **65ms**。
+
 ## [0.5.2] - 2026-12-03
 
 这一版把「列表行」这件事彻底收口：状态怎么显示、点一下会发生什么、滑到底会不会续页，

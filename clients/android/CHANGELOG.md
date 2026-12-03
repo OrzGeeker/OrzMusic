@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+### 性能
+
+- **同一首原始文件不再被下载两次**：预热和 `play()` 会同时要同一个 raw 文件，以前
+  两边都看不到缓存、各发一次请求 —— TV 上实测同一首 `it` 被下两次、各 ~500ms
+  （`OrzPerf` 日志 `rawFor cached=false ms=507` ×2）。新增
+  `core/util/SingleFlight`，`MediaCache.rawFor` 用它合并同 key 下载。
+- **预热深度 1 → 2**：模块文件几十 KB，多拉一首的代价远小于切歌等待。
+- **声场复用缓冲**：`VisualizerAudioProcessor` 不再每块 PCM 新建
+  `ByteArray`/`FloatArray`，降低音频线程 GC 压力。
+
 ### 修复
 
 - **抽屉的左缘手势层盖住整屏**：手势 Box 是 `fillMaxSize()` 且在最上层，会把列表的
