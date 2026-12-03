@@ -6,6 +6,9 @@
 - **列表行单击即播放**：以前是「单击选中 + 双击播放」，网页上没有任何提示，
   首次使用的人不会想到要双击，也与 Apple/Android「点一下就开始」不一致。
   新增 `Tests/Browser/row-click.test.mjs` 防止退回双击。
+- **点当前行 = 播放/暂停切换**（`rowAction`），与 Apple/Android 一致。
+- **行首播放指示改成 5 根柱**：播放中跳动、暂停时静止（`.is-paused`），
+  与 Apple `PlayingBars` / Android `PlayBars` 同一套动画参数，口径见 `Docs/row-states.md`。
 
 ### 变更
 - （下一批改动）

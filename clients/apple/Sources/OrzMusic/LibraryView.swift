@@ -93,7 +93,7 @@ struct LibraryScreen: View {
 
                 ForEach(model.displayedSongs, id: \.id) { song in
                     Button {
-                        model.play(song)
+                        model.playOrToggle(song)
                     } label: {
                         SongRow(
                             song: song,
@@ -150,6 +150,15 @@ struct LibraryScreen: View {
         } action: { _, newValue in
             guard !wide else { return }
             withAnimation(.snappy(duration: 0.22)) { scrolled = newValue }
+        }
+        // 滚到接近底部自动加载下一页（Web `onScroll` 的 240px 阈值同款）。
+        // 之前只有底部「加载更多」按钮，滑到底不会自己加载 —— 真机反馈。
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            let distance = geometry.contentSize.height - geometry.containerSize.height - geometry.contentOffset.y
+            return distance < 240
+        } action: { _, nearBottom in
+            guard nearBottom, !model.isSearching else { return }
+            Task { await model.loadMore() }
         }
     }
 }

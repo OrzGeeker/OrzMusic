@@ -1097,7 +1097,7 @@ private fun ContentArea(
             locatedSongId = state.locatedSongId,
             onFormat = vm::selectFormat,
             onGroup = vm::selectGroup,
-            onSong = vm::play,
+            onSong = vm::playOrToggle,
             onLoadMore = vm::loadMoreSongs,
             onClearSearch = vm::clearSearch,
             shellWide = wide,

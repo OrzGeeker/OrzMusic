@@ -106,11 +106,17 @@
                              :data-song-id="song.id"
                              :class="{'active':currentSong?.id===song.id,'selected':selectedSong?.id===song.id,'locate-pulse':locatedSongId===song.id}"
                              @pointerenter="prewarmSong(song)" @focusin="prewarmSong(song)"
-                            @click="playSong(song);prewarmSong(song)" @keydown.enter="playSong(song)">
-                            <button class="row-play" @click.stop="playSong(song)" :aria-label="`播放 ${song.title}`">
+                            @click="rowAction(song)" @keydown.enter="rowAction(song)">
+                            <!-- 行首状态槽：非当前行是播放三角；当前行是 5 根柱
+                                 （播放中跳动、暂停时静止）。与 Apple / Android 同一套。 -->
+                            <button class="row-play" @click.stop="rowAction(song)"
+                                    :aria-label="currentSong?.id===song.id ? (isPlaying?'暂停':'继续播放') : `播放 ${song.title}`">
                                 <span class="row-play-state"
-                                      :class="{'is-playing':currentSong?.id===song.id && isPlaying}"
-                                      aria-hidden="true"><i></i><i></i><i></i></span>
+                                      :class="{
+                                        'is-playing':currentSong?.id===song.id && isPlaying,
+                                        'is-paused':currentSong?.id===song.id && !isPlaying
+                                      }"
+                                      aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                             </button>
                             <span class="title-cell"><strong x-text="song.title"></strong><small x-text="song.album?.title || song.artist?.name || '未知来源'"></small></span>
                             <span x-text="song.artist?.name || '未知艺术家'"></span>

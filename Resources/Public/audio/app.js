@@ -186,6 +186,12 @@ function playerApp(){return{
     retryImportFailures(){if(this.importRunning)return;const failures=this.importItems.filter(item=>item.status==='failed'&&item.retryable);for(const item of failures){item.status='queued';item.error=''}if(failures.length)return this.startImport();return false},
     async playSong(song){if(!player)return;const request=(this.playRequestGen=(this.playRequestGen||0)+1);this.currentSong=song;this.selectedSong=song;this.isPlaying=false;this.isLoadingTrack=true;this.currentTime=0;this.duration=song.duration||0;this.progressPercent=0;await this.$nextTick();this._syncVisualizer();await player.play(song);if(request!==this.playRequestGen||player.currentSong?.id!==song.id)return;this.isLoadingTrack=false;this.isPlaying=player.isPlaying;this._syncVisualizer();if(!this.queue.some(s=>s.id===song.id))this.queue.push(song);this.queueIndex=this.queue.findIndex(s=>s.id===song.id)},
     prewarmSong(song){if(!player||song?.playStrategy!=='wasmDecode')return;const run=()=>{void player.prewarmWasm(song.fileFormat)};if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:750});else setTimeout(run,0)},
+    // 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去播放。
+    // 与 Apple `playOrToggle` / Android `playOrToggle` 同一套交互。
+    async rowAction(song){
+        if(this.currentSong?.id===song.id){await this.togglePlay();return}
+        await this.playSong(song);
+    },
     async togglePlay(){if(player&&this.currentSong)this.isPlaying=await player.togglePlay()},
     prev(){if(this.canPrev)this.playSong(this.activeList[this.currentIndex-1])},next(){if(this.canNext)this.playSong(this.activeList[this.currentIndex+1])},
     // 进度条：按下即进入“拖动预览”，移动只更新填充/时间/气泡，抬手才真正 seek。

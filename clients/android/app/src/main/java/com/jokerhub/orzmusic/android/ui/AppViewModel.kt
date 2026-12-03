@@ -434,6 +434,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         startSong(song)
     }
 
+    /// 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去。
+    /// 与 Apple `playOrToggle` / Web `rowAction` 同一套交互。
+    fun playOrToggle(song: Song, list: List<Song>) {
+        if (_state.value.current?.id == song.id) togglePlay() else play(song, list)
+    }
+
     /** 与 Web 端 `OrzAudioPlayer.play(song)` 同层:决定走 direct/server/native。 */
     private fun startSong(song: Song) {
         // 先把上一首停掉再换歌：否则下载/准备新文件期间旧歌还在放，进度条会

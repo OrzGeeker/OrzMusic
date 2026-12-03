@@ -11,18 +11,14 @@ struct SongRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            // 正在播放的波动条压在封面正中：以前放在行尾，右侧被它顶得不对齐，
-            // 而且"状态"和"哪首歌"隔了整行。
-            CoverArt(format: song.fileFormat, seed: song.id, size: 40)
-                .overlay {
-                    if isCurrent {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(OrzTheme.bg.opacity(0.62))
-                            PlayingBars(active: isPlaying)
-                        }
-                    }
-                }
+            // 状态槽：非当前行是封面（O 形标），当前行是波动条（播放中跳动、
+            // 暂停时静止）。三端同一套，且不再把动画叠在 logo 上。
+            CoverArt(
+                format: song.fileFormat,
+                seed: song.id,
+                size: 40,
+                state: isCurrent ? (isPlaying ? .playing : .paused) : .idle
+            )
 
             if wide {
                 Text(song.title)

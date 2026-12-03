@@ -3,6 +3,11 @@ package com.jokerhub.orzmusic.android.ui
 import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +44,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -401,14 +409,10 @@ fun SongRow(
                 modifier = Modifier.width(30.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (isCurrent && isPlaying) {
-                    PlayBars()
+                if (isCurrent) {
+                    PlayBars(active = isPlaying)
                 } else {
-                    if (isCurrent) {
-                        Text("●", color = OrzColors.Mint, fontSize = 9.sp)
-                    } else {
-                        PlayIcon(iconSize = 9.dp, tint = OrzColors.MutedDim)
-                    }
+                    PlayIcon(iconSize = 9.dp, tint = OrzColors.MutedDim)
                 }
             }
             BrandBadge(song.fileFormat, size = 38.dp)
@@ -533,18 +537,33 @@ fun SongTableHeader(
 }
 
 @Composable
-fun PlayBars(modifier: Modifier = Modifier) {
+fun PlayBars(modifier: Modifier = Modifier, active: Boolean = true) {
+    // 与 Apple `PlayingBars` / Web `.row-play-state` 同一套：5 根、2dp 宽，
+    // 播放时 4~11dp 跳动（0.6s 周期），暂停时静止成高低错落的一排。
+    val transition = rememberInfiniteTransition(label = "playbars")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(600, easing = LinearEasing)),
+        label = "playbars-phase"
+    )
+    val resting = listOf(5f, 9f, 6f, 11f, 7f)
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(1.5.dp)
     ) {
-        listOf(5, 9, 6, 11, 7).forEach { h ->
+        resting.forEachIndexed { index, base ->
+            val height = if (!active) {
+                base
+            } else {
+                4f + abs(sin((phase + index * 0.18f) * 2f * PI.toFloat())) * 7f
+            }
             Box(
                 modifier = Modifier
                     .width(2.dp)
-                    .height(h.dp)
-                    .background(OrzColors.Mint, CircleShape)
+                    .height(height.dp)
+                    .background(if (active) OrzColors.Mint else OrzColors.Muted, CircleShape)
             )
         }
     }
