@@ -100,6 +100,9 @@ App (Vapor) → OrzAudioKit (Swift) → OrzAudioCoreSDK (C system library)
 - **`directFile`** — 浏览器 `<audio>` 原生播放（mp3, ogg, flac, m4a, aac）
 - **`wasmDecode`** — Worker/WASM 解码 → SharedArrayBuffer → AudioWorklet（xm, mod, it, sid, mid, ym, bp, ...）
 - **`serverDecode`** — 服务器端原生解码 / ffmpeg 回退 → WAV 缓存（sc68, wav with ADPCM/GSM）
+  - **只做兜底**（产品决定 2026-12-03）：本机解不了才走服务端，不因「性能」主动选择。
+    芯片音乐 p50 只有 40KB，服务端流式收益 ≈0；评估见
+    `Docs/backlog/streaming-roadmap.md`（不做全面流式）。
 
 ### Content-Addressed Storage (CAS)
 
