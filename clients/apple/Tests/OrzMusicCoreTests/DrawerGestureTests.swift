@@ -12,7 +12,7 @@ struct DrawerGestureTests {
 
     @Test func `edge right swipe opens`() {
         #expect(DrawerGesture.shouldOpen(startX: 0, translation: CGSize(width: 80, height: 10)))
-        #expect(DrawerGesture.shouldOpen(startX: 20, translation: CGSize(width: 60, height: -20)))
+        #expect(DrawerGesture.shouldOpen(startX: 12, translation: CGSize(width: 60, height: -20)))
     }
 
     @Test func `swipe starting mid-screen does not open`() {
@@ -21,6 +21,11 @@ struct DrawerGestureTests {
 
     @Test func `short swipe does not open`() {
         #expect(!DrawerGesture.shouldOpen(startX: 10, translation: CGSize(width: 30, height: 0)))
+    }
+
+    /// 手势区只有左缘 18pt：从更里面开始划不算（否则会跟列表里的横向操作打架）。
+    @Test func `drag starting outside the edge band does not open`() {
+        #expect(!DrawerGesture.shouldOpen(startX: 30, translation: CGSize(width: 120, height: 0)))
     }
 
     @Test func `mostly vertical drag does not open`() {

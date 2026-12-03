@@ -46,13 +46,27 @@ struct BrowseFilterTests {
         #expect(filter.queryGroup == "retro")
     }
 
-    @Test func `Same-group select keeps the format`() {
+    /// 点分组 = 看整组：即便选的是同一组的格式，也要清掉格式。
+    /// 2026-12-03 真机反馈：「选了组内格式 → 再点所属分组」列表不动。
+    @Test func `Selecting the same group clears the format`() {
         var filter = BrowseFilter()
         filter.selectFormat("xm")                      // modules
-        filter.selectGroup(FormatCatalog.meta(format: "xm").group)
+        let group = FormatCatalog.meta(format: "xm").group
+        filter.selectGroup(group)
 
-        #expect(filter.format == "xm")
-        #expect(filter.queryFormat == "xm")
+        #expect(filter.format == nil)
+        #expect(filter.queryGroup == group)
+        #expect(filter.queryFormat == nil)
+    }
+
+    @Test func `Selecting nil as group clears everything`() {
+        var filter = BrowseFilter()
+        filter.selectFormat("sid")
+        filter.selectGroup(nil)
+
+        #expect(filter.format == nil)
+        #expect(filter.group == nil)
+        #expect(filter.isFiltering == false)
     }
 
     @Test func `Toggling a format twice returns to the group`() {

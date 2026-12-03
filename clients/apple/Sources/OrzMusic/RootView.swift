@@ -135,11 +135,20 @@ struct RootView: View {
             .background(OrzTheme.bg)
             // 左缘右滑打开分类侧栏：手机上汉堡按钮离拇指远，手势更顺手。
             //
-            // 用 `simultaneousGesture` 而不是在边缘盖一层透明视图 —— 后者会吃掉
-            // 列表首列（播放按钮）的点击；这里只判断「起点在左缘 28pt 内 + 横向位移」，
-            // 纵向滚动与点击都不受影响。顶栏按钮保留：VoiceOver / Switch Control
-            // 这类辅助技术做不了手势，而且首启需要可见入口。
-            .simultaneousGesture(edgeSwipeOpen)
+            // 早先用 `simultaneousGesture` 挂在内容上：手势打开的同时，触摸还会
+            // 传给下面的列表行 → 松手被当成点击，直接播放/切歌（2026-12-03 反馈）。
+            // 改成**只覆盖左缘 18pt 的一条透明区域**并独占手势：范围之外的列表
+            // 行为完全不变，条形区域内不再有"点一下顺带播放"。
+            .overlay(alignment: .leading) {
+                if !drawerOpen {
+                    Color.clear
+                        .frame(width: 18)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(edgeSwipeOpen)
+                        .accessibilityHidden(true)
+                }
+            }
 
             if drawerOpen {
                 Color.black.opacity(0.42)
@@ -186,6 +195,7 @@ struct RootView: View {
     }
 
     /// 左缘右滑打开抽屉。判定逻辑在 `OrzMusicCore.DrawerGesture`（可测）。
+    /// 手势只挂在左缘 18pt 的覆盖条上，避免与列表行的点击冲突。
     private var edgeSwipeOpen: some Gesture {
         DragGesture(minimumDistance: 12)
             .onEnded { value in

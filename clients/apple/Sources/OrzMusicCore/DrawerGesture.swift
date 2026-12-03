@@ -12,7 +12,8 @@ import Foundation
 /// 3. 纵向位移不能太大（斜着划更像是滚动列表）。
 public enum DrawerGesture {
 
-    public static let edgeWidth: CGFloat = 28
+    /// 手势区域宽度：只盖住列表最左侧的留白，不压到封面/播放按钮。
+    public static let edgeWidth: CGFloat = 18
     public static let minTranslation: CGFloat = 40
     public static let maxVerticalDrift: CGFloat = 90
 

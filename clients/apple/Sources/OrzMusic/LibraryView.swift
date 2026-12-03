@@ -239,30 +239,15 @@ private struct LibraryHeader: View {
                     .layoutPriority(-1)
                     .accessibilityLabel("当前筛选：\(model.activeFilterTitle)")
                 Spacer(minLength: 4)
-                queueButton
+                // 队列入口只保留播放坞里那个（常驻、离拇指近），
+                // 顶栏不再重复放「队列 N」按钮。
             }
             .frame(height: 36)
         }
     }
 
     @ViewBuilder
-    private var queueButton: some View {
-        Button(action: onOpenQueue) {
-            HStack(spacing: 4) {
-                Image(systemName: "list.bullet")
-                Text("\(model.queue.count)")
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(OrzTheme.accent)
-            }
-        }
-        .buttonStyle(HeaderPillStyle())
-        .accessibilityLabel("播放队列，\(model.queue.count) 首")
-    }
-
-    @ViewBuilder
     private var actionButtons: some View {
-        queueButton
-
         if !wide {
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")

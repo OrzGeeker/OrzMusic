@@ -11,7 +11,18 @@ struct SongRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            // 正在播放的波动条压在封面正中：以前放在行尾，右侧被它顶得不对齐，
+            // 而且"状态"和"哪首歌"隔了整行。
             CoverArt(format: song.fileFormat, seed: song.id, size: 40)
+                .overlay {
+                    if isCurrent {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(OrzTheme.bg.opacity(0.62))
+                            PlayingBars(active: isPlaying)
+                        }
+                    }
+                }
 
             if wide {
                 Text(song.title)
@@ -68,10 +79,6 @@ struct SongRow: View {
                 .foregroundStyle(OrzTheme.muted)
                 .frame(width: 38, alignment: .trailing)
 
-            if isCurrent {
-                PlayingBars(active: isPlaying)
-                    .frame(width: 12)
-            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
