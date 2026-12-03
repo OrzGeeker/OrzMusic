@@ -141,7 +141,7 @@ CAS 保存导入时的原始音频文件；服务端解码产生的 WAV 缓存�
 - `GET /api/songs/:id/stream` — 播放流。
 - `GET /api/songs/:id/raw` — 原始文件下载。
 - `GET /api/playlists` — 播放列表管理。
-- `POST /api/scan` — 扫描 `SCAN_ROOT` 并导入音乐文件；需要 `Authorization: Bearer <ADMIN_API_TOKEN>`，不接受客户端提供的服务器路径。
+- `POST /api/scan` — 扫描 `SCAN_ROOT` 并导入音乐文件；需要 `Authorization: Bearer <ADMIN_API_TOKEN>`，不接受客户端提供的服务器路径。响应除计数外还带 `failedReasons`（失败原因分类 → 次数）与 `failedSamples`（前 10 条失败明细），可直接判断是格式不支持还是资源耗尽。
 - `POST /api/upload` — 管理员上传单个音频文件（最大 32 MiB）；可选 `relativePath` 用于在未显式提供 `artist`、`title` 时推断元数据。新文件返回 `201 { status: "created", song }`，重复 SHA-256 返回 `200 { status: "duplicate", song }`。
 
 完整接口细节以代码和运行中的 OpenAPI/System API 返回为准。
