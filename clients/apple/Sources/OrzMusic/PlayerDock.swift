@@ -297,12 +297,16 @@ private struct DockProgress: View {
 
     var body: some View {
         GeometryReader { proxy in
+            // 2.5pt 胶囊：之前是 8pt 的整块矩形，视觉上像一条"粗横杠"。
+            // 细条 + 透明的 10pt 触摸区域，观感轻、手感不变。
             ZStack(alignment: .leading) {
-                Rectangle().fill(OrzTheme.line)
-                Rectangle()
+                Capsule().fill(OrzTheme.line)
+                Capsule()
                     .fill(OrzTheme.accent)
                     .frame(width: max(0, proxy.size.width * clamped))
             }
+            .frame(height: 2.5)
+            .frame(maxHeight: .infinity, alignment: .center)
             .contentShape(.rect)
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -316,7 +320,7 @@ private struct DockProgress: View {
                     }
             )
         }
-        .frame(height: 8)
+        .frame(height: 10)
         .accessibilityElement()
         .accessibilityLabel("播放进度")
         .accessibilityValue("\(Int(clamped * 100))%")

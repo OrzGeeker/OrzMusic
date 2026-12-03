@@ -19,6 +19,9 @@ struct SettingsView: View {
                 playbackSection
                 aboutSection
             }
+            // 正文统一 13pt：之前用 Form 默认 body（17pt），比曲库列表（13pt）
+            // 和播放坞（12.5pt）明显大一号，看着不协调。
+            .font(.system(size: 13))
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(OrzTheme.bg)
@@ -109,9 +112,9 @@ struct SettingsView: View {
                     .foregroundStyle(probeFailed ? .red : .secondary)
             }
         } header: {
-            Text("服务器")
+            sectionHeader("服务器")
         } footer: {
-            Text("默认连接官方实例。自建服务可填域名或局域网地址；局域网明文调试已在 Info.plist 放行。")
+            sectionFooter("默认连接官方实例。自建服务可填域名或局域网地址；局域网明文调试已在 Info.plist 放行。")
         }
     }
 
@@ -129,14 +132,14 @@ struct SettingsView: View {
             ))
             .tint(OrzTheme.accent)
         } header: {
-            Text("播放与解码")
+            sectionHeader("播放与解码")
         } footer: {
-            Text("directFile / serverDecode 直接交给 AVPlayer；模块/芯片格式由 OrzAudioCore 流式解码为 PCM，经 AVAudioEngine 输出。首次播放只需等首块解码。声场从播放管线取 PCM 算 FFT，关闭后不装音频 tap。")
+            sectionFooter("directFile / serverDecode 直接交给 AVPlayer；模块/芯片格式由 OrzAudioCore 流式解码为 PCM，经 AVAudioEngine 输出。首次播放只需等首块解码。声场从播放管线取 PCM 算 FFT，关闭后不装音频 tap。")
         }
     }
 
     private var aboutSection: some View {
-        Section("关于") {
+        Section {
             LabeledContent("客户端版本", value: model.appVersion)
             LabeledContent("服务端版本", value: model.health?.version ?? "--")
             LabeledContent("曲库", value: "\(model.stats?.totalSongs ?? model.total) 首")
@@ -149,7 +152,23 @@ struct SettingsView: View {
             Link(destination: URL(string: "https://github.com/OrzGeeker/OrzMusic")!) {
                 Label("OrzMusic 上游仓库", systemImage: "arrow.up.right.square")
             }
+        } header: {
+            sectionHeader("关于")
         }
+    }
+
+    private func sectionHeader(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .bold))
+            .tracking(1.2)
+            .textCase(.uppercase)
+            .foregroundStyle(OrzTheme.mutedDim)
+    }
+
+    private func sectionFooter(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(OrzTheme.mutedDim)
     }
 
     private func probe() async {

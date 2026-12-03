@@ -19,9 +19,12 @@ Web / Apple / Android 的宽窄屏适配必须用**同一套阈值与策略**，
 ## 策略规则
 
 1. **窄屏一律用抽屉侧栏**，不做"另一套导航"。
-   - 打开：**左缘右滑**（起点在左缘 28pt 内、横向位移 > 40pt、纵向抖动 < 90pt），
+   - 打开：**左缘右滑**（起点在左缘 18pt/20dp 内、横向位移 > 40、纵向抖动 < 90），
      或点顶栏按钮。Apple 的判定在 `OrzMusicCore/DrawerGesture.swift`（有单测），
-     Android 在 `AppRoot` 的 `detectDragGestures` 里用同样的阈值（dp）。
+     Android 在 `AppRoot` 的 `detectDragGestures` 里用同样的阈值。
+   - 手势层**只覆盖左缘那一条**，不要用整屏 overlay：会吃掉列表的点击
+     （2026-12-03 三端都踩过：Apple 是 `simultaneousGesture` 顺带播放，
+     Android 是 `fillMaxSize` 的手势 Box 挡住所有点击）。
    - 关闭：点遮罩、在抽屉上左滑、或选中任意一项。
    - 顶栏按钮**保留**：手势做不了辅助技术（VoiceOver / Switch Control），
      首启也需要一个可见入口。

@@ -63,7 +63,11 @@ struct FormatSidebar: View {
                             selected: model.selectedGroup == group.id && model.selectedFormat == nil,
                             tint: OrzTheme.formatColor(group.id)
                         ) {
-                            let next: String? = model.selectedGroup == group.id ? nil : group.id
+                            // 只有「已选中整组」时再点才取消；选中组内某个格式时
+                            // 点分组 = 看整组（清掉格式），不是取消。
+                            let next: String? =
+                                (model.selectedGroup == group.id && model.selectedFormat == nil)
+                                ? nil : group.id
                             model.selectGroup(next)
                             onNavigate?()
                         }

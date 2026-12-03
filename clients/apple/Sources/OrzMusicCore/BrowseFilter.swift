@@ -36,13 +36,12 @@ public struct BrowseFilter: Equatable, Sendable {
 
     /// 选一个分组。传 nil 表示回到「全部曲目」。
     ///
-    /// 跨组时清掉具体格式，避免出现「标题是 A 组、列表是 B 格式」。
-    /// 同组已选格式则保留（等于从「组内某格式」退到「整个组」）。
+    /// **点分组 = 看整组**：无论当前选的是别的组的格式、还是本组的格式，
+    /// 都清掉具体格式。之前只在"跨组"时清，于是「选了组内格式 → 再点所属分组」
+    /// 查询没变（format 还在），列表纹丝不动 —— 用户会以为点分组没反应。
     public mutating func selectGroup(_ id: String?) {
         group = id
-        if let format, let id, FormatCatalog.meta(format: format).group != id {
-            self.format = nil
-        }
+        format = nil
     }
 
     /// 选一个格式。传 nil 表示退出格式筛选，回到所属分组。
