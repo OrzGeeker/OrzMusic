@@ -12,9 +12,15 @@
 |---|---|---|---|---|---|---|---|
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | 2 周无回复 → 在 issue 里礼貌 ping；6 周仍无 → 记为无回复 |
 | LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | 同上 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | **无官方 GitHub 仓库**：上游在 SourceForge（项目 `sc68`，维护者 `benjihan`） | ⬜ 未发（需要 SourceForge 账号） | — | 上游多年未更新，预期大概率无回复 → 按拒绝处理 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（sc68 无官方仓库，选了他维护、README 引用 sc68、且有过许可讨论的仓库） | 📤 已发，等回复 | 2026-12-03 | 2 周 ping；6 周记无回复 |
+| LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | Juergen Wothke：GitHub 仓库已迁 Bitbucket（`wothke/sc68-2.2.1`），需 Bitbucket 账号或站内联系方式 | ⬜ 未发 | — | **若 LIC-03 获批但 LIC-04 无渠道，就重新 vendor 上游 pristine 2.2.1（只受 benjihan 约束）** |
 
 状态取值：📝 待发 / 📤 已发 / 💬 有回复 / ✅ 获批 / ❌ 拒绝 / ⏳ 超时无回复。
+
+**2026-12-03 发现：sc68 要两个作者。** 我们 vendored 的是 `sc68-webaudio68-2.2.1-orz`，
+即 **Juergen Wothke 的 webAudio68**（GPL-3.0+，© 2014）裁剪版 + 原始 sc68（© Benjamin
+Gerard）。只拿到 benjihan 的许可不够 —— 除非改回上游 pristine 2.2.1 重新 vendor
+（我们的 wrapper 已经是内存输入，理论可行，需半天工程 + 重新跑 conformance）。
 
 **渠道选择**：优先 GitHub issue —— 公开、可追踪、不需要对方邮箱，而且对方在 issue 里的一句
 确认就是书面许可，链接直接留在台账里。只有没有官方 GitHub 仓库的（sc68）才退回工单/邮件。
@@ -66,7 +72,7 @@ gh issue view 5 --repo pfusik/asap --json state,comments \
 |---|---|
 | ✅ 书面同意（issue 回复也算） | 截图/复制回复到 `license-exceptions/approvals/<project>.md`，并记下 issue URL 与评论链接；同步到 `Docs/licensing.md`、`clients/apple/THIRD_PARTY_NOTICES.md`、`clients/android/THIRD_PARTY_NOTICES.md` 的 GPL 小节；在 APP-01 里划掉对应格式的阻塞 |
 | ✅ 但要求特定措辞 | 按他们的措辞落盘，不要自己改写 |
-| ❌ 拒绝（坚持 GPLv3） | 该格式按 [APP-01](../apple.md#app-01-gplv3-与-app-store最大阻塞) 的路线 A 走服务端；先在台账里记原因与日期，避免以后重复问 |
+| ❌ 拒绝（坚持 GPLv3） | **不走服务端兜底**（产品决定：不为了过审牺牲原生播放）。改走两条工程路线之一：① 从上游 pristine 2.2.1 重新 vendor，把授权面缩到单个作者；② 用 Musashi+ayumi 重写 replay 层。先在台账里记原因与日期 |
 | ⏳ 超时 | 记为"无回复"，按拒绝处理；后续如果有版本升级可以再问一次 |
 | 💬 反问细节 | 回信要能立刻给：链接、版本、链接方式（静态）、补丁 diff、分发渠道、我们的许可证 |
 
