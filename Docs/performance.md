@@ -317,6 +317,38 @@ single-flight、全局并发 1、显式预热和容量治理让生产请求尽�
 Android 的中位没怎么动，符合上面的分析：它的瓶颈是 **sc68 open 618ms** 和
 「必须先整段下载」，不是下载重复。
 
+### 解码器预热（next-handle pre-open，2026-12-03）
+
+既然 open 是固定成本，就把「下一首的 open」提前到预热里做：
+
+| 端 | 做法 |
+|:--|:--|
+| Apple | `PCMStreamWarmup`：预热时直接 `PCMStream.open(contentsOfFile:)`（open + ring 分配），播放时 `take()` 接管，`start()` 仍由播放器调用 |
+| Android | `WarmDecoders` + `core/util/WarmHandles`：预热时 `createDecoder`，`NativePcmPlayback` 在后台准备线程 `take()` 接管 |
+
+实现里踩到并修掉的两个坑（都写进了单测）：
+
+1. **`take` 撞上「还在 open」不能返回 null** —— 调用方会再 open 一次，实测 TV 上
+   356ms → **394ms**，比不预热更慢。现在 `take` 会等进行中的 open（上限 500ms）。
+2. **预热的是「下一首」，而 `take` 可能是「当前这首」** —— 单槽会在这一刻把下一首的
+   预热扔掉，导致永远预热不中。现在按 key 存（容量 2），`take` 只取匹配项。
+
+实测（同参数、同生产服务端）：
+
+| 平台 / 指标 | 预热前 | 预热后 |
+|:--|--:|--:|
+| Apple 模拟器 median / avg | 36ms / 65ms | **34ms / 56ms** |
+| Android TV median / avg（3 轮 66 次） | 356ms / 386ms | **327ms / 355ms** |
+
+预热后的阶段拆解（Android TV，44 次切换）：`rawFor` miss 中位 40ms、
+`prepare total` 中位 38ms、`firstPcm` 中位 6ms —— 加起来只有 ~84ms，但端到端
+中位是 327ms。
+
+**所以 Android 剩下的 ~240ms 不在解码，而在 Media3/MediaSession 的命令管线**
+（`stop → clearMediaItems → setMediaItem → prepare → playWhenReady` 每一步都要过
+`MediaController` 的跨进程命令队列，状态再回推）。要再往下压必须动这一层，
+不是继续优化解码。已记为下一步。
+
 ### 真流式（服务端增量 PCM）的完整阻塞项
 
 「边下边解」在客户端走不通（所有后端 open 都要完整输入），真流式只能是

@@ -549,8 +549,13 @@ final class AppModel {
         }
         guard !routable.isEmpty else { return }
         Task.detached(priority: .utility) {
-            for (song, rawURL) in routable {
-                _ = try? await NativePlayback.download(song: song, rawURL: rawURL)
+            for (index, (song, rawURL)) in routable.enumerated() {
+                guard let local = try? await NativePlayback.download(song: song, rawURL: rawURL) else { continue }
+                // 只给「下一首」预热解码器：open 才是首播的固定成本
+                // （TV 上 xm 121ms / sc68 618ms），再往后的一首只下文件。
+                if index == 0 {
+                    PCMStreamWarmup.shared.prepare(path: local.path, format: song.fileFormat)
+                }
             }
         }
     }

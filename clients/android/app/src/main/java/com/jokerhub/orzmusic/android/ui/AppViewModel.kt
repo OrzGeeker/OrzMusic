@@ -10,6 +10,7 @@ import com.jokerhub.orzmusic.android.data.ApiFactory
 import com.jokerhub.orzmusic.android.data.DEFAULT_SERVER_URL
 import com.jokerhub.orzmusic.android.data.MusicRepository
 import com.jokerhub.orzmusic.android.player.MediaCache
+import com.jokerhub.orzmusic.android.player.WarmDecoders
 import com.jokerhub.orzmusic.android.player.SEEK_TAG
 import com.jokerhub.orzmusic.core.browse.BrowseFilter
 import com.jokerhub.orzmusic.core.playback.DecoderManifest
@@ -551,10 +552,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val upcoming = playbackQueue.peekUpcoming(PREWARM_DEPTH)
         if (upcoming.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            for (song in upcoming) {
+            for ((index, song) in upcoming.withIndex()) {
                 val route = PlaybackPolicy.route(song, repository, RuntimeDecoderManifest)
-                if (route is PlaybackRoute.Native) {
-                    runCatching { mediaCache.rawFor(song, route.rawUrl) }
+                if (route !is PlaybackRoute.Native) continue
+                val file = runCatching { mediaCache.rawFor(song, route.rawUrl) }.getOrNull() ?: continue
+                // 只给「下一首」预热解码器：open 才是首播的固定成本
+                // （TV 上 xm 121ms / sc68 618ms），再往后的一首只下文件。
+                if (index == 0) {
+                    runCatching { WarmDecoders.prepare(file.absolutePath, song.fileFormat) }
                 }
             }
         }
@@ -831,6 +836,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         searchJob?.cancel()
         playJob?.cancel()
         playback.release()
+        WarmDecoders.clear()
         super.onCleared()
     }
 

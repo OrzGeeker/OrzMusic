@@ -9,6 +9,12 @@
 
 ### 性能
 
+- **预热下一首的解码器**（`WarmDecoders` + `core/util/WarmHandles`）：open 才是首播的
+  固定成本（TV 上 xm 121ms、sc68 618ms）。实测 3 轮 66 次切歌：median 356ms → **327ms**、
+  avg 386ms → **355ms**；预热后阶段拆解只剩 ~84ms（下载 40 + 准备 38 + 起流 6），
+  端到端剩下的 ~240ms 在 Media3/MediaSession 命令管线里，不是解码。
+  交接状态机有 8 个单测覆盖（等进行中的 open / 不误伤下一首 / 超时清理 / 幂等销毁）。
+
 - **同一首原始文件不再被下载两次**：预热和 `play()` 会同时要同一个 raw 文件，以前
   两边都看不到缓存、各发一次请求 —— TV 上实测同一首 `it` 被下两次、各 ~500ms
   （`OrzPerf` 日志 `rawFor cached=false ms=507` ×2）。新增

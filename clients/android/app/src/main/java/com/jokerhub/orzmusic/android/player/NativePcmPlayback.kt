@@ -113,6 +113,9 @@ class NativePcmPlayback(
 
     private fun doPrepare() {
         val prepareStarted = android.os.SystemClock.elapsedRealtime()
+        // 预热句柄 / 新建句柄都在这里被接管：失败路径要负责销毁，否则会泄漏
+        // 一整个解码器（sc68 那种还带模拟器状态）。
+        var owned: com.orzgeeker.audiocore.AudioDecoder? = null
         try {
             if (!OrzAudioCore.isAvailable) {
                 fail("当前设备没有加载 liborzaudio.so")
@@ -123,10 +126,15 @@ class NativePcmPlayback(
                 return
             }
             val readStarted = android.os.SystemClock.elapsedRealtime()
-            val bytes = file.readBytes()
+            // 预热命中时跳过「读文件 + 建解码器」这两步固定成本（TV 上 open 121–618ms）。
+            // 放在后台准备线程里 take：命中但还在 open 时会短暂等待（上限 500ms），
+            // 绝不能把这个等待放到主线程。
+            val warm = WarmDecoders.take(file.absolutePath, format)
+            val bytes = if (warm == null) file.readBytes() else ByteArray(0)
             val readMs = android.os.SystemClock.elapsedRealtime() - readStarted
             val openStarted = android.os.SystemClock.elapsedRealtime()
-            val decoder = OrzAudioCore.createDecoder(bytes, format)
+            val decoder = warm ?: OrzAudioCore.createDecoder(bytes, format)
+            owned = decoder
             val openMs = android.os.SystemClock.elapsedRealtime() - openStarted
             subsongs = readSubsongs(decoder)
             val createdStream = PcmStream(decoder)
@@ -136,14 +144,21 @@ class NativePcmPlayback(
                 createdStream.close()
                 return
             }
+            // PcmStream 接管句柄，之后由它的 close() 销毁。
+            owned = null
             stream = createdStream
             sink = createdSink
             readyAt = android.os.SystemClock.elapsedRealtime()
             createdStream.start()
-            Log.i("OrzPerf", "prepare format=$format bytes=${bytes.size} read=${readMs}ms open=${openMs}ms total=${android.os.SystemClock.elapsedRealtime() - prepareStarted}ms")
+            Log.i(
+                "OrzPerf",
+                "prepare format=$format bytes=${bytes.size} warm=${warm != null} " +
+                    "read=${readMs}ms open=${openMs}ms total=${android.os.SystemClock.elapsedRealtime() - prepareStarted}ms"
+            )
             onState(State.READY, null)
             startWriter()
         } catch (t: Throwable) {
+            owned?.let { runCatching { it.close() } }
             fail(t.message ?: t.javaClass.simpleName)
         }
     }
