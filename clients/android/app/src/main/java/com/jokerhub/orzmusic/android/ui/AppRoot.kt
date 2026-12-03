@@ -283,7 +283,6 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                         wide = true,
                         searchFocus = searchFocus,
                         onSearch = vm::search,
-                        onQueue = openQueue,
                         onNowPlaying = openNowPlaying,
                         onShortcuts = openShortcuts
                     )
@@ -318,7 +317,6 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     wide = false,
                     searchFocus = searchFocus,
                     onSearch = vm::search,
-                    onQueue = openQueue,
                     onNowPlaying = openNowPlaying,
                     onShortcuts = openShortcuts,
                     onOpenSidebar = { sidebarOpen = true }
@@ -356,9 +354,12 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             var dragX by remember { mutableFloatStateOf(0f) }
             var dragY by remember { mutableFloatStateOf(0f) }
 
+            // 只盖住左缘 20dp：整屏覆盖会把列表的点击全部吃掉（overlay 在最上层）。
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.CenterStart)
+                    .fillMaxHeight()
+                    .width(20.dp)
                     .pointerInput(sidebarOpen) {
                         if (sidebarOpen) return@pointerInput
                         detectDragGestures(
@@ -588,7 +589,13 @@ private fun Sidebar(
                     selected = state.tab == Tab.Library &&
                         state.selectedGroup == group.id && state.selectedFormat == null,
                     accent = FormatCatalog.groupColor(group.id),
-                    onClick = { onGroup(group.id) }
+                    // 已选中整组时再点取消；选中组内某个格式时点分组 = 看整组
+                    // （`BrowseFilter.ofGroup` 会清掉格式），与 Apple/Web 同一套语义。
+                    onClick = {
+                        val alreadyWholeGroup = state.selectedGroup == group.id &&
+                            state.selectedFormat == null
+                        onGroup(if (alreadyWholeGroup) null else group.id)
+                    }
                 )
             }
             items(group.items, key = { "f-${it.id}" }) { meta ->
@@ -617,7 +624,6 @@ private fun TopBar(
     wide: Boolean,
     searchFocus: FocusRequester,
     onSearch: (String) -> Unit,
-    onQueue: () -> Unit,
     onNowPlaying: () -> Unit,
     onShortcuts: () -> Unit,
     onOpenSidebar: (() -> Unit)? = null
@@ -670,9 +676,6 @@ private fun TopBar(
                         Text("正在播放", fontSize = 12.5.sp)
                     }
                 }
-                OrzButton(onClick = onQueue) {
-                    Text("队列 ${state.queue.size}", fontSize = 12.5.sp)
-                }
                 OrzButton(onClick = onShortcuts) {
                     Text("?", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
@@ -704,10 +707,6 @@ private fun TopBar(
                         ) {
                             PlayIcon(iconSize = 13.dp, tint = OrzColors.Mint)
                         }
-                    }
-                    Spacer(Modifier.width(7.dp))
-                    OrzButton(onClick = onQueue) {
-                        Text("队列 ${state.queue.size}", fontSize = 11.5.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
