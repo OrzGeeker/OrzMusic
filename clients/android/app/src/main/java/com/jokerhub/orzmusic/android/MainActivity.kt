@@ -77,6 +77,19 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        // 压测钩子（仅 debug）：`adb shell am start -n <pkg>/.MainActivity -e stress_switch 3`
+        // 与 Apple 端 `-OrzStressSwitch` 对应，用来覆盖"快速切歌"这类生命周期问题。
+        if (BuildConfig.DEBUG) {
+            intent?.getStringExtra("stress_switch")?.toIntOrNull()?.let { rounds ->
+                setContent {
+                    OrzTheme {
+                        AppRoot(stressSwitchRounds = rounds)
+                    }
+                }
+                return
+            }
+        }
+
         setContent {
             OrzTheme {
                 AppRoot()

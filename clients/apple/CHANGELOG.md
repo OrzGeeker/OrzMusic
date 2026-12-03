@@ -91,12 +91,25 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ### 修复
 
+- **OGG 播放中快速切歌必崩**（`SIGSEGV` + pointer authentication failure）：
+  `NativePCMPlayer.handleSpectrumTap` 把 `AVAudioPCMBuffer.floatChannelData` 的指针
+  带进了异步队列 —— buffer 内存只在 tap 回调期间有效，切歌后立刻复用，队列里再读
+  就是 use-after-free。现在**在回调线程内**把样本拷成自己拥有的数组，FFT 仍在串行
+  队列里跑。顺带把 AVPlayer 侧 `MTAudioProcessingTap` 的 `clientInfo` 从
+  `passUnretained` 改为 `passRetained` + `finalize` 释放，避免同一类悬垂。
 - **选中组内格式后再点所属分组，列表不动**：`BrowseFilter.selectGroup` 以前只在
   "跨组"时清格式，于是「组内某格式 → 点该组」查询没变、列表不刷新。现在**点分组
   就是看整组**（永远清掉具体格式），侧栏的取消判定也改成"只有已选中整组时再点才取消"。
 - **左缘右滑拉抽屉会顺带播放**：手势原先用 `simultaneousGesture` 挂在内容上，触摸
   同时传给了列表行，松手被当成点击。现在只覆盖**左缘 18pt** 的一条透明区域并独占
   手势，列表其余部分行为不变。
+
+### 新增
+
+- **快速切歌压测门禁**：`scripts/test-ios-stress.sh` 遍历 23 个格式各取一首，
+  每首只播 250ms 就切走，3 轮 ≈ 66 次切换；断言进程不崩且打印完成标记。
+  已接入 `apple.yml`（改动 `clients/apple/**` 即跑）。新增自动化参数
+  `-OrzStressSwitch` / `-OrzStressSwitchRounds N`，方便本地复现。
 
 ### 变更
 

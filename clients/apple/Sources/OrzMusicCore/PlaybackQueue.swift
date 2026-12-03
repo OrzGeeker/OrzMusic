@@ -40,6 +40,12 @@ public struct PlaybackQueue: Sendable {
         return true
     }
 
+    /// 只看下一首，不移动游标（预热用）。
+    public var peekNext: Song? {
+        guard hasNext else { return nil }
+        return items[index + 1]
+    }
+
     public mutating func next() -> Song? {
         guard hasNext else { return nil }
         index += 1

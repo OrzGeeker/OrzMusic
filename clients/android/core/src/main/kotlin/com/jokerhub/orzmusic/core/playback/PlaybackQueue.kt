@@ -38,6 +38,10 @@ class PlaybackQueue(initial: List<Song> = emptyList(), startIndex: Int = -1) {
         return true
     }
 
+    /** 只看下一首，不移动游标（预热用）。 */
+    val peekNext: Song?
+        get() = if (hasNext) _items[index + 1] else null
+
     fun next(): Song? {
         if (!hasNext) return null
         index += 1

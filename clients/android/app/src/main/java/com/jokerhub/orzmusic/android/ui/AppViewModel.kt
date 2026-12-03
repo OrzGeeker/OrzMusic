@@ -1,5 +1,6 @@
 package com.jokerhub.orzmusic.android.ui
 
+import android.os.SystemClock
 import android.util.Log
 import android.app.Application
 import android.content.Context
@@ -11,6 +12,7 @@ import com.jokerhub.orzmusic.android.data.MusicRepository
 import com.jokerhub.orzmusic.android.player.MediaCache
 import com.jokerhub.orzmusic.android.player.SEEK_TAG
 import com.jokerhub.orzmusic.core.browse.BrowseFilter
+import com.jokerhub.orzmusic.core.playback.DecoderManifest
 import com.jokerhub.orzmusic.android.player.PlaybackCommandBridge
 import com.jokerhub.orzmusic.android.player.PlaybackController
 import com.jokerhub.orzmusic.android.player.RuntimeDecoderManifest
@@ -105,6 +107,8 @@ data class UiState(
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+
+    private var stressSwitchJob: Job? = null
 
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val repository = MusicRepository(
@@ -434,6 +438,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         startSong(song)
     }
 
+    /**
+     * 快速切歌压测（仅 debug 构建由 [MainActivity] 的 intent extra 触发）。
+     *
+     * 目的与 Apple 端 `-OrzStressSwitch` 相同：遍历每个格式各取一首、每首只播 250ms
+     * 就切走，制造"上一个流还没拆完、下一个已经开始"的重叠。真机崩溃多是这类生命
+     * 周期问题，单测覆盖不到。
+     */
+    fun runStressSwitch(deviceRounds: Int) {
+        if (stressSwitchJob != null) return
+        stressSwitchJob = viewModelScope.launch {
+            val probes = mutableListOf<Song>()
+            for (format in DecoderManifest.formats) {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        repository.songs(1, 1, format.id, null)
+                    }
+                }.onSuccess { page -> page.items.firstOrNull()?.let(probes::add) }
+            }
+            Log.i("OrzStress", "switch armed rounds=$deviceRounds probes=${probes.size}")
+            if (probes.isEmpty()) { Log.e("OrzStress", "switch no probes"); return@launch }
+            val latencies = mutableListOf<Long>()
+            repeat(deviceRounds) { round ->
+                for ((index, song) in probes.withIndex()) {
+                    val started = SystemClock.elapsedRealtime()
+                    play(song, probes)
+                    // 等到真正开始出声（isPlaying），记录首帧可见延迟。
+                    var waited = 0L
+                    while (!_state.value.isPlaying && waited < 2000) {
+                        delay(20); waited += 20
+                    }
+                    val latency = SystemClock.elapsedRealtime() - started
+                    latencies += latency
+                    Log.i("OrzStress", "switch round=$round step=$index format=${song.fileFormat} latency=${latency}ms")
+                    val remaining = 250 - (SystemClock.elapsedRealtime() - started)
+                    if (remaining > 0) delay(remaining)
+                }
+            }
+            if (latencies.isNotEmpty()) {
+                val sorted = latencies.sorted()
+                Log.i("OrzStress", "switch stats count=${sorted.size} min=${sorted.first()}ms median=${sorted[sorted.size / 2]}ms max=${sorted.last()}ms avg=${sorted.average().toLong()}ms")
+            }
+            Log.i("OrzStress", "switch done rounds=$deviceRounds probes=${probes.size}")
+        }
+    }
+
     /// 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去。
     /// 与 Apple `playOrToggle` / Web `rowAction` 同一套交互。
     fun playOrToggle(song: Song, list: List<Song>) {
@@ -493,6 +542,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 交给播放服务里的 [com.jokerhub.orzmusic.android.player.OrzPlaybackPlayer]
      * 用 `PcmStream` + `AudioTrack` 流式解码播放（不再整曲转 WAV）。
      */
+    /// 预热下一首的 raw 文件（原生格式必须先整段下载才能开流）。
+    /// 压测数据（TCL TV，3 轮 × 22 格式）：不预热时中位 365ms、最差 990ms，
+    /// 其中大部分是网络下载；顺序播放时提前拉下一首能把切换压到接近解码开销。
+    private fun prewarmNextTrack() {
+        val next = playbackQueue.peekNext ?: return
+        val route = PlaybackPolicy.route(next, repository, RuntimeDecoderManifest)
+        if (route is PlaybackRoute.Native) {
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { mediaCache.rawFor(next, route.rawUrl) }
+            }
+        }
+    }
+
     private fun startNative(song: Song, rawUrl: String) {
         _state.update {
             it.copy(
@@ -509,6 +571,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val raw = mediaCache.rawFor(song, rawUrl)
                 if (_state.value.current?.id != song.id) return@launch
+                prewarmNextTrack()
                 playback.play(
                     AudioSource.Local(
                         path = raw.absolutePath,

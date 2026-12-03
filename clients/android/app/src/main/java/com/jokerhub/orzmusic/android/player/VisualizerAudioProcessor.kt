@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
+import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -33,6 +34,10 @@ class VisualizerAudioProcessor : BaseAudioProcessor() {
     private var smoothed = FloatArray(VisualizerBus.BAR_COUNT)
     private val fftReal = FloatArray(FFT_SIZE)
     private val fftImag = FloatArray(FFT_SIZE)
+    // 复用缓冲：音频线程上每块 PCM 都新建数组会带来持续的 GC 压力
+    // （压测里 66 次切歌 × 每块 ~2KB，声场开着时更明显）。
+    private var copyBuffer = ByteArray(0)
+    private var sampleBuffer = FloatArray(0)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         channels = inputAudioFormat.channelCount.coerceAtLeast(1)
@@ -53,28 +58,41 @@ class VisualizerAudioProcessor : BaseAudioProcessor() {
         // 先复制一份给分析线程用，再把原 buffer 原样透传给 AudioSink。
         // 必须从 inputBuffer 本身 get（不能用 duplicate）：AudioProcessor 契约要求
         // queueInput 消费输入，否则 AudioSink 会反复处理同一块 PCM，听起来像噪声/卡带。
-        val copy = ByteArray(size)
-        inputBuffer.get(copy)
+        if (copyBuffer.size < size) copyBuffer = ByteArray(size)
+        val copy = copyBuffer
+        inputBuffer.get(copy, 0, size)
         val output = replaceOutputBuffer(size)
         output.put(copy)
         output.flip()
 
-        if (sampleBytes > 0) analyze(copy)
+        if (sampleBytes > 0) analyze(copy, size)
     }
 
-    private fun analyze(bytes: ByteArray) {
-        val samples = when (encoding) {
+    // media3 的 `C.ENCODING_*` 常量带 `@UnstableApi`；用 androidx 的 OptIn 标记，
+    // 而不是 Kotlin 的 `@OptIn`（media3 用的是 androidx.annotation.RequiresOptIn）。
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun analyze(bytes: ByteArray, length: Int) {
+        val buffer = ByteBuffer.wrap(bytes, 0, length).order(ByteOrder.LITTLE_ENDIAN)
+        val count = when (encoding) {
+            C.ENCODING_PCM_16BIT -> length / 2
+            C.ENCODING_PCM_FLOAT -> length / 4
+            else -> return
+        }
+        if (count <= 0) return
+        if (sampleBuffer.size < count) sampleBuffer = FloatArray(count)
+        val samples = sampleBuffer
+        when (encoding) {
             C.ENCODING_PCM_16BIT -> {
-                val shorts = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                FloatArray(shorts.remaining()) { shorts.get(it) / 32768f }
+                val shorts = buffer.asShortBuffer()
+                for (i in 0 until count) samples[i] = shorts.get(i) / 32768f
             }
             C.ENCODING_PCM_FLOAT -> {
-                val floats = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-                FloatArray(floats.remaining()) { floats.get(it) }
+                val floats = buffer.asFloatBuffer()
+                for (i in 0 until count) samples[i] = floats.get(i)
             }
             else -> return
         }
-        analyzeInterleaved(samples, samples.size / channels.coerceAtLeast(1), channels, sampleRate)
+        analyzeInterleaved(samples, count / channels.coerceAtLeast(1), channels, sampleRate, count)
     }
 
     /**
@@ -84,7 +102,14 @@ class VisualizerAudioProcessor : BaseAudioProcessor() {
      * 写入线程（非主线程）会调用，必须加锁。
      */
     @Synchronized
-    fun analyzeInterleaved(samples: FloatArray, frames: Int, channels: Int, sampleRate: Int) {
+    @JvmOverloads
+    fun analyzeInterleaved(
+        samples: FloatArray,
+        frames: Int,
+        channels: Int,
+        sampleRate: Int,
+        validSamples: Int = samples.size
+    ) {
         if (frames <= 0 || channels <= 0) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastPublishMs < 32L) return

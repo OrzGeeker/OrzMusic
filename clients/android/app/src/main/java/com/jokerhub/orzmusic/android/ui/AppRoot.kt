@@ -91,7 +91,7 @@ import kotlinx.coroutines.launch
  * 触屏就是普通点击。
  */
 @Composable
-fun AppRoot(vm: AppViewModel = viewModel()) {
+fun AppRoot(vm: AppViewModel = viewModel(), stressSwitchRounds: Int = 0) {
     val state by vm.state.collectAsStateWithLifecycle()
     val visualizerLevels by VisualizerBus.levels.collectAsStateWithLifecycle()
     val latestState by rememberUpdatedState(state)
@@ -146,6 +146,14 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     // 等首帧把侧栏/标签组合出来再请求焦点,否则 LazyColumn 的 item 还没注册,
     // 焦点会落到顶栏搜索框,电视上一启动就弹输入法。
     // 覆盖层打开/关闭时也要把焦点交还给仍在显示的层。
+    // 压测钩子：等首屏加载完再开始，避免和 bootstrap 抢着启动播放。
+    LaunchedEffect(stressSwitchRounds) {
+        if (stressSwitchRounds > 0) {
+            delay(2500)
+            vm.runStressSwitch(stressSwitchRounds)
+        }
+    }
+
     LaunchedEffect(state.queueOpen, state.showNowPlaying, state.showShortcuts) {
         if (state.queueOpen || state.showShortcuts) return@LaunchedEffect
         delay(160)

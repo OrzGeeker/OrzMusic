@@ -248,3 +248,46 @@ single-flight、全局并发 1、显式预热和容量治理让生产请求尽�
 - 本轮只覆盖本机 HTTP 应用入口；HTTPS 反向代理、真实远端网络和 ARM64 生产主机仍需
   按部署 smoke 复验，不能由本机结果替代。
 - 首帧诊断默认关闭；没有建立持续遥测或第三方监控。
+
+---
+
+## 快速切歌压测与首播延迟基线（2026-12-03）
+
+起因：真机反馈「OGG 播放中快速切换音乐必崩」。压测脚本遍历 23 个格式各取一首，
+每首只播 250ms 就切走，制造「上一个流没拆完、下一个已经开始」的重叠。
+
+### 崩溃根因（Apple）
+
+`NativePCMPlayer.handleSpectrumTap` 把 `AVAudioPCMBuffer.floatChannelData` 的指针
+带进了异步队列；buffer 内存只在 tap 回调期间有效，切歌后立刻复用 → use-after-free
+（`SIGSEGV` + pointer authentication failure）。修复：**在回调线程内**把样本拷成
+自己拥有的数组，FFT 仍在串行队列里跑。顺带把 AVPlayer 侧 `MTAudioProcessingTap`
+的 `clientInfo` 从 `passUnretained` 改成 `passRetained` + `finalize` 释放。
+
+### 延迟统计（首播 = `play()` 到 `isPlaying`）
+
+| 平台 / 场景 | min | median | max | avg |
+|---|---|---|---|---|
+| Apple 模拟器，66 次切换，修复后 | 29ms | 51ms | 756ms | 71ms |
+| Apple 模拟器，修复前（对照） | 29ms | 43ms | 1060ms | 85ms |
+| Android TV（TCL，API 30），66 次切换 | 180ms | 361ms | 1055ms | 386ms |
+
+读法：
+
+- **Apple 中位数 ~50ms**，长尾来自「某个格式第一次播放」——要先把整个 raw 下载下来
+  （`NativePlayback.download` 用 `URLSession.data` 一次性取完）。
+- **Android 中位 ~360ms**，比 Apple 高一个量级：`startNative` 同样是「先下完整个 raw
+  再开流」，而 TV 的解码线程 + AudioTrack 启动还有固定开销。
+- 两个平台都加了**预热下一首**（`prewarmNextTrack` / `prewarmNextTrack()`），
+  但在 250ms 的压测节奏下收益不明显（预热本身还没下完就该切了）；正常听歌
+  （每首 1~3 分钟）时下一首基本已经落盘。
+
+### 还能做的优化（按性价比）
+
+1. **原生格式改成边下边解**（范围请求 + `PCMStream` 直接吃流），去掉「整段下载」
+   的固定成本 —— 预计把 Android 中位 360ms 压到 100ms 量级，Apple 长尾同理。
+2. **服务端 PCM 流**：模块格式由服务端按 Range 返回 PCM，客户端零下载起步；
+   代价是带宽与缓存策略要重算。
+3. **Android 声场减少分配**：`VisualizerAudioProcessor.analyze` 每个 PCM buffer
+   都会新建 `ByteArray` + `FloatArray`（音频线程），可复用缓冲降低 GC 抖动。
+4. **压测门禁扩成"顺序播放 2 秒"模式**，才能量化预热收益。
