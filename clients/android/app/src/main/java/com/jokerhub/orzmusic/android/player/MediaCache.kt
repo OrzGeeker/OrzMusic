@@ -66,6 +66,7 @@ class MediaCache(context: Context) {
             "OrzPerf",
             "rawFor format=${song.fileFormat} cached=$cached ms=${android.os.SystemClock.elapsedRealtime() - started}"
         )
+        SwitchTrace.mark("rawFor-io-done")
         result
     }
 

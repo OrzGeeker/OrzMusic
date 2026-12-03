@@ -217,6 +217,7 @@ class OrzPlaybackPlayer(
     // ── 引擎切换 ────────────────────────────────────────────────
 
     private fun switchTo(mediaItem: MediaItem?, startPositionMs: Long) {
+        SwitchTrace.mark("switchTo")
         releaseEngines()
         item = mediaItem
         onSubsongsListener?.invoke(emptyList())
@@ -282,6 +283,7 @@ class OrzPlaybackPlayer(
             when (state) {
                 NativePcmPlayback.State.BUFFERING -> nativeState = Player.STATE_BUFFERING
                 NativePcmPlayback.State.READY -> {
+                    SwitchTrace.mark("native-ready")
                     nativeState = Player.STATE_READY
                     nativeDurationMs = native?.durationMs ?: nativeDurationMs
                     if (playWhenReady) native?.play()
@@ -344,12 +346,15 @@ class OrzPlaybackPlayer(
     }
 
     private fun releaseNative() {
-        native?.release()
+        // 切歌路径上不要在播放线程/主线程等引擎收尾（join + AudioTrack.release
+        // 在 TV 上实测 100ms+，而它和被切换的新曲目毫无关系）。
+        native?.releaseAsync()
         native = null
         VisualizerBus.reset()
     }
 
     private fun releaseEngines() {
+        SwitchTrace.mark("releaseEngines")
         stopPolling()
         releaseNative()
     }

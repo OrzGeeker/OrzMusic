@@ -91,7 +91,7 @@ import kotlinx.coroutines.launch
  * 触屏就是普通点击。
  */
 @Composable
-fun AppRoot(vm: AppViewModel = viewModel(), stressSwitchRounds: Int = 0) {
+fun AppRoot(vm: AppViewModel = viewModel(), stressSwitchRounds: Int = 0, stressGapMs: Int = 250) {
     val state by vm.state.collectAsStateWithLifecycle()
     val visualizerLevels by VisualizerBus.levels.collectAsStateWithLifecycle()
     val latestState by rememberUpdatedState(state)
@@ -150,7 +150,7 @@ fun AppRoot(vm: AppViewModel = viewModel(), stressSwitchRounds: Int = 0) {
     LaunchedEffect(stressSwitchRounds) {
         if (stressSwitchRounds > 0) {
             delay(2500)
-            vm.runStressSwitch(stressSwitchRounds)
+            vm.runStressSwitch(stressSwitchRounds, stressGapMs)
         }
     }
 

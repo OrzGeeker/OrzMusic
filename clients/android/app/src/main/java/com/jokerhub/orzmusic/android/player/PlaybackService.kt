@@ -43,6 +43,8 @@ class PlaybackService : MediaSessionService() {
         val visualizer = VisualizerAudioProcessor()
         val created = OrzPlaybackPlayer(this, visualizer)
         player = created
+        // 同进程直连：UI 切歌时不再走 MediaController 的五条异步命令。
+        PlaybackBridge.player = created
 
         created.addListener(object : androidx.media3.common.Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -140,6 +142,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        if (PlaybackBridge.player === player) PlaybackBridge.player = null
         mediaSession?.run {
             player.release()
             release()
