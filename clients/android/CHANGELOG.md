@@ -5,76 +5,58 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [0.10.0] - 2026-12-03
+
+这一版把「列表行」和「切歌」两件事收口：三端交互完全一致（`Docs/row-states.md`），
+切歌延迟在电视上从 356ms 降到 221ms（`Docs/performance.md`）。
+
+### 新增
+
+- **列表行状态槽统一**（#110）：非当前行显示封面，当前行显示 **5 根薄荷柱**
+  （播放跳动 / 暂停静止），与 Apple `PlayingBars`、Web `.row-play-state` 同一套参数。
+- **点当前行 = 播放/暂停**（`playOrToggle`），与 Apple/Web 一致。
+- **滑到底自动续页**（阈值 240），与 Apple 一致。
+- **窄屏改成抽屉式分类侧栏**（+ 左缘 20dp 手势），分组计数改为信服务端（#106）。
+- **按分类筛选**：侧栏分组标题可点，按整组过滤（`GET /api/songs?group=…`），
+  再点一次取消；语义集中在 `core/browse/BrowseFilter`（#98）。
+
+### 修复
+
+- **抽屉手势层盖住整屏**：手势 Box 是 `fillMaxSize()` 且在最上层，把列表点击全吃掉；
+  改成只盖左缘 20dp。
+- **分组不能再点取消**：侧栏分组行与窄屏 chip 现在都支持「已选中整组时再点取消」。
+- 对照 Apple 0.5.2 的六条验收问题做了对齐（进度条 3dp、设置分组标题 10sp、
+  去掉顶栏队列按钮等，#108 / #113）。
 
 ### 性能
 
 - **切歌不再等引擎收尾**：`NativePcmPlayback.release()` 里的 `join` +
-  `AudioTrack.release()` 在 TV 上实测 136ms，而且卡在**下一首**的起播路径上。
-  现在主线程只标记停止，收尾交给 `orz-native-reaper` 线程（幂等，只做一次）。
+  `AudioTrack.release()` 在 TV 上实测 136ms，还卡在**下一首**的起播路径上；
+  现在主线程只标记停止，收尾交给 `orz-native-reaper` 线程（幂等）。
 - **同进程直连播放器**（`PlaybackBridge`）：切歌不再走 `MediaController` 的
-  `stop / clearMediaItems / setMediaItem / prepare / playWhenReady` 五条异步命令。
+  `stop / clearMediaItems / setMediaItem / prepare / playWhenReady` 五条异步命令；
   `MediaSession` 仍挂在同一个 `Player` 上，通知栏/锁屏行为不变。
-- **端到端**：快速连切 median 327ms → **221ms**、avg 355ms → **284ms**
-  （3 轮 66 次，TCL TV）。单次点击那组用 `-e direct_player 0` 做了 A/B，
-  两条路都是 ~300ms —— 那部分开销在主线程（声场刷新 + 重组），已记进
-  `Docs/performance.md` 作为下一步。
-- 新增 `MainLagProbe`（`-e main_lag 1`）：后台线程往主线程 post 空任务，量排队延迟。
-  实测播放中中位 10ms（声场不是瓶颈）、连切时 43ms；**UI 停掉后切歌延迟从 285ms 降到
-  137ms**，证明剩余开销在切歌那一刻的重组上（详见 `Docs/performance.md`）。
-- 新增 `SwitchTrace`（`OrzPerf` 日志）把切歌拆成
-  `stop / rawFor / switchTo / decoder / sink / native-ready / isPlaying`；
-  新增 `-e stress_gap_ms` 用于量「单次点击」而不是「快速连切」的延迟。
-
 - **预热下一首的解码器**（`WarmDecoders` + `core/util/WarmHandles`）：open 才是首播的
-  固定成本（TV 上 xm 121ms、sc68 618ms）。实测 3 轮 66 次切歌：median 356ms → **327ms**、
-  avg 386ms → **355ms**；预热后阶段拆解只剩 ~84ms（下载 40 + 准备 38 + 起流 6），
-  端到端剩下的 ~240ms 在 Media3/MediaSession 命令管线里，不是解码。
-  交接状态机有 8 个单测覆盖（等进行中的 open / 不误伤下一首 / 超时清理 / 幂等销毁）。
-
-- **同一首原始文件不再被下载两次**：预热和 `play()` 会同时要同一个 raw 文件，以前
-  两边都看不到缓存、各发一次请求 —— TV 上实测同一首 `it` 被下两次、各 ~500ms
-  （`OrzPerf` 日志 `rawFor cached=false ms=507` ×2）。新增
-  `core/util/SingleFlight`，`MediaCache.rawFor` 用它合并同 key 下载。
-- **预热深度 1 → 2**：模块文件几十 KB，多拉一首的代价远小于切歌等待。
+  固定成本（TV 上 xm 121ms、sc68 618ms），预热后阶段拆解只剩 ~84ms。
+  交接状态机有 8 个单测（等进行中的 open / 不误伤下一首 / 超时清理 / 幂等销毁）。
+- **同一首原始文件不再下载两次**：预热和 `play()` 曾各自发请求（实测同一首 `it`
+  被下两次、各 ~500ms）；新增 `core/util/SingleFlight` 合并，并把预热深度 1 → 2。
 - **声场复用缓冲**：`VisualizerAudioProcessor` 不再每块 PCM 新建
   `ByteArray`/`FloatArray`，降低音频线程 GC 压力。
+- **端到端**（TCL TV，生产服务端）：快速连切 median 356ms → **221ms**、
+  avg 386ms → **284ms**。单次点击 ~285ms，剩余 ~150ms 已定位在 Compose 重组
+  （见 `Docs/backlog/android-switch-latency.md`）。
 
-### 修复
+### 其他
 
-- **抽屉的左缘手势层盖住整屏**：手势 Box 是 `fillMaxSize()` 且在最上层，会把列表的
-  点击全部吃掉。改成只盖左缘 **20dp** 的一条，其余区域点击照常。
-- **分组不能再点取消**：侧栏分组行与窄屏 chip 现在都支持"已选中整组时再点取消"，
-  与 Apple / Web 一致。
+- 统一响应式阈值，补 `Docs/responsive.md`（#100）。
+- 新增诊断开关：`-e stress_switch N` / `-e stress_gap_ms N` /
+  `-e direct_player 0` / `-e main_lag 1`，以及 `SwitchTrace` 打点。
 
-### 新增
-
-- **按分类筛选**：侧栏的分组标题（模块音乐 / 复古主机 / 芯片与合成 / 常规音频）
-  现在可点，点它按整组过滤（`GET /api/songs?group=…`），再点一次取消；
-  窄屏把分组放到格式 chip 行最前面，手机也能按分类筛。筛选语义集中在
-  `core/browse/BrowseFilter`（格式与分组二选一、格式优先），与 Apple 端一致。
-  分组标题以前只是 `Text` 标签，点了没反应。
+## [Unreleased]
 
 ### 变更
-
-- **窄屏改成抽屉式分类侧栏**：与 Apple / Web 一致 —— 顶栏左上角汉堡或**左缘右滑**打开
-  （起点 28dp 内、横向 > 40dp、纵向抖动 < 90dp），点遮罩 / 抽屉上左滑 / 选中任意项 /
-  系统返回键都会收起。宽屏仍是常驻侧栏，同一套 `Sidebar` 组件。
-- **分组计数与列表一致**：`extraGroups` 不再覆盖 `ahx`/`thx`（它们在清单里已有正确分组），
-  并优先使用 `/api/songs/formats` 返回的 `group` —— 与 Apple 端同一个修法，
-  解决侧栏「复古主机」比列表少 63 首的问题。
-- **进度条轨道 4dp → 3dp**：与 Web（3px）、Apple（2.5pt）同一观感；触摸区域不变。
-- **设置页分组标题统一**：14sp 半粗 → 10sp 加粗 + 字距，和侧栏/列表的分组标题一致。
-- **播放指示对齐三端**：`PlayBars` 从 3 根静态柱改成 **5 根动画柱**（0.6s 周期），
-  暂停时静止成高低错落的一排（原来是 `●` 圆点）；点当前行 = 播放/暂停切换
-  （`playOrToggle`）。口径见 `Docs/row-states.md`。
-- **列表滑到底自动加载**：`LazyListState` 倒数第 4 条可见时自动 `loadMore`，
-  与 Web（240px）/ Apple（240pt）同一策略；底部按钮保留作兜底。
-- **去掉顶栏重复的队列入口**：只保留播放坞里的队列按钮。
-- **响应式阈值与另两端对齐**：正在播放双栏从 900dp 降到 **760dp**（与 Apple 一致）、
-  播放坞紧凑档从 760 提到 **840dp** 并显示时长（Web/Apple 窄屏都有）、
-  专辑/大小列从 800 提到 **1000dp**、音量从 980 提到 **1000dp**。
-  口径见 `Docs/responsive.md`。
+- （下一批改动）
 
 ## [0.9.0](https://github.com/OrzGeeker/OrzMusic/compare/android-v0.8.13...android-v0.9.0) - 2026-12-02
 
