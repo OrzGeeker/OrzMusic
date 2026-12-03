@@ -6,7 +6,8 @@
 |:-----|:-----|
 | [orz-audio-core-backlog.md](orz-audio-core-backlog.md) | OrzAudioCore SDK 后续任务清单。含 2026-11-30 Apple 客户端迁入后的三端对照结论（`下沉边界`）与 `优先级 P0` 下沉任务。 |
 | [android-pcm-streaming.md](android-pcm-streaming.md) | Android 从「整曲转 WAV」改为 `PcmStream` + `AudioTrack` 流式播放。**已实现**（含 Media3 `SimpleBasePlayer` 桥），WAV 死代码已删；验收状态见文末表格（只剩一次真机回归：首播数字 + 后台/锁屏组合，步骤也写在里面）。 |
-| [streaming-roadmap.md](streaming-roadmap.md) | 真流式播放的评估与阻塞项清单。**结论：不做全面流式**（p50 曲目 40KB，74% < 100KB，流式净收益 ≈0；服务端解码只作兜底）。附录保留 `S/K/C/T/A` 编号任务，供大文件窄场景启用时参考；含已知偏离 `W-1`（Web 的 sc68 走了服务端解码）。 |
+| [streaming-roadmap.md](streaming-roadmap.md) | 真流式播放的评估与阻塞项清单。**结论：不做全面流式**（p50 曲目 40KB，74% < 100KB，流式净收益 ≈0；服务端解码只作兜底）。附录保留 `S/K/C/T/A` 编号任务，供大文件窄场景启用时参考；已知偏离 `W-1`（Web 的 sc68 走了服务端解码）**已修**（2026-12-03）。 |
+| [android-switch-latency.md](android-switch-latency.md) | Android 切歌剩余 ~150ms 的开销定位与后续优化（声场限帧已排除、重组待 profiling）。含 `MainLagProbe` 用法与三组对照数据。 |
 | [web-client-split-evaluation.md](web-client-split-evaluation.md) | Web 与 Vapor 的目录/部署拆分评估。**结论:暂不做**(只拆目录拿不到收益,反而让部署变复杂);列了重开的触发条件。 |
 
 推进约定：

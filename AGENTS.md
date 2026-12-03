@@ -22,6 +22,15 @@ swift test
 # Run a single test
 swift test --filter testPlayStrategy
 
+# 快速切歌压测门禁（Apple 模拟器，遍历 22 个格式各播 250ms 就切走）
+cd clients/apple && ./scripts/test-ios-stress.sh            # CI 里跑 3 轮
+cd clients/apple && ./scripts/test-ios-stress.sh --rounds 5 # 本地加压
+#   Android 对应钩子（真机/电视）：
+#   adb shell am start -n com.jokerhub.orzmusic.android/.MainActivity -e stress_switch 3
+#   加 -e stress_gap_ms 2000 量「单次点击」而不是「快速连切」；
+#   加 -e direct_player 0 让切歌退回 MediaController（A/B 对照）；
+#   加 -e main_lag 1 量主线程排队延迟（判断延迟是否被 UI 拖住）。
+
 # Audit production audio fingerprint generation policy
 make audit-fingerprints
 make audit-fingerprints ALL=1
@@ -125,6 +134,13 @@ App (Vapor) → OrzAudioKit (Swift) → OrzAudioCoreSDK (C system library)
 - 模块/芯片/合成格式（如 `xm/mod/it/v2m/sc68/ym/sid/ahx/bp`）跳过指纹生成，避免 `fpcalc/ffmpeg` 对不支持格式长时间挂起。
 - `make audit-fingerprints` 按生产策略抽样验证；`ALL=1` 只全量验证会生成指纹的容器音频；`FORCE_ALL_FORMATS=1` 才强制跑所有格式，仅用于诊断超时保护。
 - 外部进程调用应保留超时保护。
+
+### 性能口径
+
+首播延迟与切歌延迟的测量方法、历史基线和已做的优化都记在
+[`Docs/performance.md`](Docs/performance.md)：Apple/Android 都有 `OrzPerf` 打点
+（Android 用 `SwitchTrace` 拆成 `stop / rawFor / switchTo / decoder / sink / ready / isPlaying`），
+不要凭感觉优化。
 
 ### 关键文件
 
