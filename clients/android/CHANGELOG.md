@@ -19,6 +19,9 @@
   （3 轮 66 次，TCL TV）。单次点击那组用 `-e direct_player 0` 做了 A/B，
   两条路都是 ~300ms —— 那部分开销在主线程（声场刷新 + 重组），已记进
   `Docs/performance.md` 作为下一步。
+- 新增 `MainLagProbe`（`-e main_lag 1`）：后台线程往主线程 post 空任务，量排队延迟。
+  实测播放中中位 10ms（声场不是瓶颈）、连切时 43ms；**UI 停掉后切歌延迟从 285ms 降到
+  137ms**，证明剩余开销在切歌那一刻的重组上（详见 `Docs/performance.md`）。
 - 新增 `SwitchTrace`（`OrzPerf` 日志）把切歌拆成
   `stop / rawFor / switchTo / decoder / sink / native-ready / isPlaying`；
   新增 `-e stress_gap_ms` 用于量「单次点击」而不是「快速连切」的延迟。
