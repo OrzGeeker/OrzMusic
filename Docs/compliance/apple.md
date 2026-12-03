@@ -39,7 +39,8 @@ XCFramework to the App Store without a compliance plan.**
 |---|---|---|---|
 | LIC-01 | libsidplayfp 3.0.2 | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 |
 | LIC-02 | asap 8.0.0 | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 |
-| LIC-03 | sc68 2.2.1（含本地改动） | 无官方 GitHub 仓库 → SourceForge 工单/邮件 | ⬜ 未发（需账号） |
+| LIC-03 | sc68 2.2.1（含本地改动） | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2) | 📤 已发，等回复 |
+| LIC-04 | webAudio68 包装层（同一份源码树） | Juergen Wothke（Bitbucket） | ⬜ 无渠道｜可改回 pristine 2.2.1 规避 |
 
 台账与邮件草稿：`Docs/compliance/license-exceptions.md`。**在回信之前不动架构**。
 
@@ -55,7 +56,10 @@ XCFramework to the App Store without a compliance plan.**
 
 ### 拿到结果后的两条路线
 
-#### A. 换 builtin-lite（Apache-2.0）+ 服务端转码 —— 可以上架
+#### A. 换 builtin-lite（Apache-2.0）+ 服务端转码 —— ⛔ 产品上已否决（2026-12-03）
+
+> 决定：**不为了过审牺牲原生播放**，服务端转码不作为妥协方案。若例外全部被拒，
+> 走工程路线（permissive 平替 / 自研 replay），而不是把解码挪到服务器。
 
 - 依赖已经具备：
   - 服务端已有 WAV 转码 + 缓存（`Sources/App/Controllers/SongController.swift`，`audio/wav`）
