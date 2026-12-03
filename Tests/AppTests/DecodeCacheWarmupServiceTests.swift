@@ -51,7 +51,7 @@ import Testing
             scheduleShutdown(app)
             try? FileManager.default.removeItem(atPath: root)
         }
-        let server = song(title: "server", sha: String(repeating: "a", count: 64), format: "sc68")
+        let server = song(title: "server", sha: String(repeating: "a", count: 64), format: "wav")
         let wasm = song(title: "wasm", sha: String(repeating: "b", count: 64), format: "xm")
         try await server.create(on: app.db)
         try await wasm.create(on: app.db)
@@ -75,7 +75,7 @@ import Testing
             scheduleShutdown(app)
             try? FileManager.default.removeItem(atPath: root)
         }
-        let server = song(title: "cached", sha: String(repeating: "c", count: 64), format: "sc68")
+        let server = song(title: "cached", sha: String(repeating: "c", count: 64), format: "wav")
         try await server.create(on: app.db)
         try createSource(for: server, cas: app.casStorage)
         let expectedPath = try createValidCache(for: server, cas: app.casStorage)
@@ -89,7 +89,7 @@ import Testing
         ).prepare(
             originalPath: app.casStorage.resolve(sha256: server.sha256, format: server.fileFormat),
             sha256: server.sha256,
-            format: .sc68
+            format: .wav
         )
 
         #expect(first.cacheHits == 1)
@@ -106,9 +106,9 @@ import Testing
             scheduleShutdown(app)
             try? FileManager.default.removeItem(atPath: root)
         }
-        let older = song(title: "older", sha: String(repeating: "d", count: 64), format: "sc68")
+        let older = song(title: "older", sha: String(repeating: "d", count: 64), format: "wav")
         older.createdAt = Date(timeIntervalSince1970: 100)
-        let newest = song(title: "newest", sha: String(repeating: "e", count: 64), format: "sc68")
+        let newest = song(title: "newest", sha: String(repeating: "e", count: 64), format: "wav")
         newest.createdAt = Date(timeIntervalSince1970: 200)
         let other = song(title: "other", sha: String(repeating: "f", count: 64), format: "xm")
         other.createdAt = Date(timeIntervalSince1970: 300)
@@ -118,7 +118,7 @@ import Testing
         }
 
         let summary = try await DecodeCacheWarmupService(database: app.db, cas: app.casStorage)
-            .run(options: .init(format: "sc68", recent: 1, dryRun: true))
+            .run(options: .init(format: "wav", recent: 1, dryRun: true))
 
         #expect(summary.selected == 1)
         #expect(summary.eligible == 1)

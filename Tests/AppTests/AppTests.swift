@@ -118,6 +118,10 @@ import FluentSQLiteDriver
         #expect(AudioFormat.from(fileExtension: "nsf")?.playStrategy.rawValue == "wasmDecode")
         #expect(AudioFormat.from(fileExtension: "bp")?.playStrategy.rawValue == "wasmDecode")
 
+        // sc68 用 WASM 本地解码：实测 WASM 侧是「open 时一次性解码、之后近乎零成本」，
+        // open 100–230ms（见 Docs/backlog/streaming-roadmap.md 的 W-1）。
+        #expect(AudioFormat.from(fileExtension: "sc68")?.playStrategy.rawValue == "wasmDecode")
+
         // serverDecode formats (WAV may have ADPCM/GSM encoding, needs ffmpeg)
         #expect(AudioFormat.from(fileExtension: "wav")?.playStrategy.rawValue == "serverDecode")
     }

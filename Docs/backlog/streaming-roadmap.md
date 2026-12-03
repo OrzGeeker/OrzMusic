@@ -54,7 +54,7 @@
 - 编码流（Opus/AAC）也不再评估：它会让客户端回到平台播放器，丢掉 subsong 与
   样本级 seek，且服务端 CPU 成本不可控。
 
-### 0.4 已知偏离（需要单独处理）
+### 0.4 已知偏离（W-1 已修，2026-12-03）
 
 | ID | 现象 | 说明 |
 |:--|:--|:--|
@@ -72,14 +72,25 @@
 | SCOOPEX - Exectutioner Playable Preview | 113ms | 2ms |
 
 结论：WASM 里的 sc68 是「open 时一次性解码、之后几乎零成本」，**不是逐帧模拟 68k**，
-所以 `AudioFormat.swift` 里那条注释已经不成立。修法（下一步）：
+所以 `AudioFormat.swift` 里那条注释已经不成立。
+
+**已完成第 1、3、4 步**（2026-12-03）；第 2 步（卡顿看门狗）**未做**，留作后续：
+目前只有「解码报错 → 回落并记住该格式」，没有「能解但卡」的检测 —— 需要在真机上
+先量出 sc68 的 under-run 基线，才知道阈值该定多少。
 
 1. `player.js` 把 `playStrategy` 当**能力提示**：`serverDecode` 且本地 WASM 支持该格式时
    先走 `_playWasm`，失败才落到 `/stream`；
-2. 加看门狗（首块 > 1.5s 或 under-run 超阈值 → 切服务端并记住该格式，避免每次重试）；
+2. ~~加看门狗~~（**未做**）：需要先量 under-run 基线，否则阈值只能拍脑袋；
 3. `AudioFormat.playStrategy` 的 `sc68` 改回 `wasmDecode`，让服务端预热逻辑不再为
    sc68 生成 WAV 缓存（`DecodeCacheWarmupService` 只预热 `serverDecode` 格式）；
 4. 门禁：`Tests/Browser` 加一条「`serverDecode` + WASM 支持 → 走 wasm 路由」的断言。
+
+配套测试改动：`Tests/AppTests/AppTests.swift` 的 `testPlayStrategy`（sc68 → `wasmDecode`）、
+`DecodeCacheWarmupServiceTests` 的 serverDecode 样例由 sc68 换成 wav。
+
+改动本身：`Tests/Browser/play-strategy.test.mjs`（4 例）、`Tests/AppTests/AppTests.swift`
+的 `testPlayStrategy`（sc68 → `wasmDecode`）、`DecodeCacheWarmupServiceTests` 的
+serverDecode 样例从 sc68 换成 wav。
 
 ---
 
