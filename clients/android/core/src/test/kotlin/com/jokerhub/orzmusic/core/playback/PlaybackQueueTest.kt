@@ -36,6 +36,24 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun peekUpcomingLooksAheadWithoutMovingCursor() {
+        val queue = PlaybackQueue()
+        queue.setFrom(listOf(a, b, c), a)
+        assertEquals(listOf(b, c), queue.peekUpcoming(2))
+        assertEquals(listOf(b), queue.peekUpcoming(1))
+        assertEquals(emptyList<Song>(), queue.peekUpcoming(0))
+        assertEquals(0, queue.index)
+        assertEquals(a, queue.current)
+    }
+
+    @Test
+    fun peekUpcomingStopsAtTheEnd() {
+        val queue = PlaybackQueue()
+        queue.setFrom(listOf(a, b, c), c)
+        assertEquals(emptyList<Song>(), queue.peekUpcoming(2))
+    }
+
+    @Test
     fun nextAndPreviousWalkTheQueue() {
         val queue = PlaybackQueue()
         queue.setFrom(listOf(a, b, c), a)

@@ -39,6 +39,13 @@ class PlaybackQueue(initial: List<Song> = emptyList(), startIndex: Int = -1) {
     }
 
     /** 只看下一首，不移动游标（预热用）。 */
+    /** 往后看 [count] 首，不移动游标。 */
+    fun peekUpcoming(count: Int): List<Song> {
+        if (count <= 0 || index < 0 || index + 1 >= items.size) return emptyList()
+        val end = minOf(items.size, index + 1 + count)
+        return items.subList(index + 1, end).toList()
+    }
+
     val peekNext: Song?
         get() = if (hasNext) _items[index + 1] else null
 

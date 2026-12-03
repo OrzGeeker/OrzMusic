@@ -55,6 +55,12 @@ class NativePcmPlayback(
     @Volatile
     private var released = false
 
+    @Volatile
+    private var readyAt = 0L
+
+    @Volatile
+    private var firstPcmLogged = false
+
     /** 出错信息（ERROR 状态时非空）。 */
     @Volatile
     var errorMessage: String? = null
@@ -106,6 +112,7 @@ class NativePcmPlayback(
     private var threadForPrepare: Thread? = null
 
     private fun doPrepare() {
+        val prepareStarted = android.os.SystemClock.elapsedRealtime()
         try {
             if (!OrzAudioCore.isAvailable) {
                 fail("当前设备没有加载 liborzaudio.so")
@@ -115,8 +122,12 @@ class NativePcmPlayback(
                 fail("原始文件不存在: ${file.absolutePath}")
                 return
             }
+            val readStarted = android.os.SystemClock.elapsedRealtime()
             val bytes = file.readBytes()
+            val readMs = android.os.SystemClock.elapsedRealtime() - readStarted
+            val openStarted = android.os.SystemClock.elapsedRealtime()
             val decoder = OrzAudioCore.createDecoder(bytes, format)
+            val openMs = android.os.SystemClock.elapsedRealtime() - openStarted
             subsongs = readSubsongs(decoder)
             val createdStream = PcmStream(decoder)
             val createdSink = PcmAudioSink(createdStream.sampleRate, createdStream.channels)
@@ -127,7 +138,9 @@ class NativePcmPlayback(
             }
             stream = createdStream
             sink = createdSink
+            readyAt = android.os.SystemClock.elapsedRealtime()
             createdStream.start()
+            Log.i("OrzPerf", "prepare format=$format bytes=${bytes.size} read=${readMs}ms open=${openMs}ms total=${android.os.SystemClock.elapsedRealtime() - prepareStarted}ms")
             onState(State.READY, null)
             startWriter()
         } catch (t: Throwable) {
@@ -180,6 +193,10 @@ class NativePcmPlayback(
                             break
                         }
                         continue
+                    }
+                    if (!firstPcmLogged) {
+                        firstPcmLogged = true
+                        Log.i("OrzPerf", "firstPcm format=$format afterReady=${android.os.SystemClock.elapsedRealtime() - readyAt}ms")
                     }
                     onSamples(buffer, frames, ch)
                     currentSink.write(buffer, frames)

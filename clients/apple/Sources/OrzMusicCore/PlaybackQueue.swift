@@ -46,6 +46,13 @@ public struct PlaybackQueue: Sendable {
         return items[index + 1]
     }
 
+    /// 往后看 [count] 首，不移动游标。预热多首时用（下一首往往还没播完就已落盘）。
+    public func peekUpcoming(_ count: Int) -> [Song] {
+        guard count > 0, index >= 0, index + 1 < items.count else { return [] }
+        let end = min(items.count, index + 1 + count)
+        return Array(items[(index + 1)..<end])
+    }
+
     public mutating func next() -> Song? {
         guard hasNext else { return nil }
         index += 1

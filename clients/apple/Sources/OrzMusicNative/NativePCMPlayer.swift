@@ -407,14 +407,52 @@ extension NativePCMPlayer {
 }
 
 /// 用一个临时解码句柄读子歌元数据（播放器本身只持有 `PCMStream`）。
+///
+/// 这里会**再开一次解码器**，成本不低（TV 上 sc68 开一次 ~600ms，xm ~120ms），
+/// 而子歌列表对同一个文件是确定的，所以结果按「路径 + 大小 + 修改时间」缓存。
+/// 同一次会话里同一首反复切（暂停/续播、上下首来回）就不用再开。
 public enum SubsongCatalog {
+    private static let lock = NSLock()
+    private static var cache: [String: [SubsongInfo]] = [:]
+    private static let cacheLimit = 64
+
     public static func load(path: String, format: String) -> [SubsongInfo] {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-              let decoder = try? OrzNativeDecoder(data: data, format: format),
-              decoder.info.subsongCount > 0 else {
-            return []
+        let key = cacheKey(path: path)
+        lock.lock()
+        if let cached = cache[key] {
+            lock.unlock()
+            return cached
         }
-        return decoder.subsongs()
+        lock.unlock()
+
+        let catalog: [SubsongInfo]
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+           let decoder = try? OrzNativeDecoder(data: data, format: format),
+           decoder.info.subsongCount > 0 {
+            catalog = decoder.subsongs()
+        } else {
+            catalog = []
+        }
+
+        lock.lock()
+        if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
+        cache[key] = catalog
+        lock.unlock()
+        return catalog
+    }
+
+    /// 测试用：清空缓存。
+    public static func resetCache() {
+        lock.lock()
+        cache.removeAll()
+        lock.unlock()
+    }
+
+    private static func cacheKey(path: String) -> String {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: path)
+        let size = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+        let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        return "\(path)|\(size)|\(modified)"
     }
 }
 

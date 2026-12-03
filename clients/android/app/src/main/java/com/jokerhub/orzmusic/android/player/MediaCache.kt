@@ -3,6 +3,7 @@ package com.jokerhub.orzmusic.android.player
 import android.content.Context
 import com.jokerhub.orzmusic.core.model.Song
 import com.jokerhub.orzmusic.core.util.CacheKey
+import com.jokerhub.orzmusic.core.util.SingleFlight
 import com.orzgeeker.audiocore.OrzAudioCore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,6 +27,9 @@ class MediaCache(context: Context) {
 
     private val root = File(context.cacheDir, "orzmusic")
 
+    /** 同一首曲子的并发下载合并：预热和 play() 会同时要同一个文件。 */
+    private val downloads = SingleFlight<String, File>()
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
@@ -45,11 +49,24 @@ class MediaCache(context: Context) {
         val raw = components.drop(1).fold(File(root, components.first())) { parent, part ->
             File(parent, part)
         }
-        if (!raw.isFile || raw.length() < 32L) {
-            raw.parentFile?.mkdirs()
-            download(rawUrl, raw)
+        val started = android.os.SystemClock.elapsedRealtime()
+        var cached = true
+        // 用文件路径做 key：同一首歌（或同一 sha256）共享一次下载。
+        val result = downloads.run(raw.absolutePath) {
+            if (raw.isFile && raw.length() >= 32L) {
+                raw
+            } else {
+                cached = false
+                raw.parentFile?.mkdirs()
+                download(rawUrl, raw)
+                raw
+            }
         }
-        raw
+        android.util.Log.i(
+            "OrzPerf",
+            "rawFor format=${song.fileFormat} cached=$cached ms=${android.os.SystemClock.elapsedRealtime() - started}"
+        )
+        result
     }
 
     private fun download(url: String, dest: File) {

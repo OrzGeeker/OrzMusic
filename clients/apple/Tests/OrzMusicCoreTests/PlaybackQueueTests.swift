@@ -95,4 +95,19 @@ struct PlaybackQueueTests {
         queue.enqueue(b)
         #expect(queue.items.map(\.id) == ["a", "b"])
     }
+    @Test func `PeekUpcoming looks ahead without moving the cursor`() {
+        var queue = PlaybackQueue()
+        queue.setFrom([a, b, c], song: a)
+        #expect(queue.peekUpcoming(2).map(\.id) == ["b", "c"])
+        #expect(queue.peekUpcoming(1).map(\.id) == ["b"])
+        #expect(queue.peekUpcoming(0).isEmpty)
+        #expect(queue.index == 0)
+    }
+
+    @Test func `PeekUpcoming stops at the end`() {
+        var queue = PlaybackQueue()
+        queue.setFrom([a, b, c], song: c)
+        #expect(queue.peekUpcoming(2).isEmpty)
+    }
+
 }

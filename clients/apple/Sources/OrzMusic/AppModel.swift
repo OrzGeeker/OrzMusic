@@ -532,16 +532,31 @@ final class AppModel {
     /// 最差 1060ms、中位 43ms；那几次最差几乎全是网络下载时间。
     /// 换歌时提前把下一首拉进本地缓存，切歌就只剩解码开销。
     private func prewarmNextTrack() {
-        guard let next = queue.peekNext else { return }
-        guard case let .native(rawURL) = PlaybackPolicy.route(
-            song: next,
-            transport: transport,
-            manifest: RuntimeDecoderManifest.shared
-        ) else { return }
+        // 预热 2 首：模块文件几十 KB，多拉一首的代价远小于切歌时的等待；
+        // 下载本身有 single-flight 合并，和真正的播放不会重复拉同一个文件。
+        let upcoming = queue.peekUpcoming(Self.prewarmDepth)
+        guard !upcoming.isEmpty else { return }
+        // 先在主 actor 上算好路由：`transport` 是 main actor 隔离的，
+        // 进了 detached 任务再读会报警告（Swift 6 下是错误）。
+        let transport = self.transport
+        let routable = upcoming.compactMap { song -> (Song, String)? in
+            guard case let .native(rawURL) = PlaybackPolicy.route(
+                song: song,
+                transport: transport,
+                manifest: RuntimeDecoderManifest.shared
+            ) else { return nil }
+            return (song, rawURL)
+        }
+        guard !routable.isEmpty else { return }
         Task.detached(priority: .utility) {
-            _ = try? await NativePlayback.download(song: next, rawURL: rawURL)
+            for (song, rawURL) in routable {
+                _ = try? await NativePlayback.download(song: song, rawURL: rawURL)
+            }
         }
     }
+
+    /// 预热深度（下一首 + 再下一首）。
+    static let prewarmDepth = 2
 
     /// 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去播放。
     /// 三端同一套交互（Web / Android 各自实现同样语义）。
