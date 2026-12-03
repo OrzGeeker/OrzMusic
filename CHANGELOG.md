@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.6] — 2026-12-03
 
 ### 变更
 - **`sc68` 改回 Web 本地解码**：`AudioFormat.playStrategy` 以前把 sc68 标成
