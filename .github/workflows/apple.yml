@@ -30,7 +30,10 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 35
     steps:
+      # 压测门禁要用 `keygenmusic/` 子模块里的真实曲目（本地假后端），
+      # 所以这里必须递归拉子模块。
       - uses: actions/checkout@v4
+        with: {submodules: recursive}
 
       - name: 改动范围
         id: scope
@@ -67,6 +70,14 @@ jobs:
         if: steps.scope.outputs.apple == 'true'
         working-directory: clients/apple
         run: ./scripts/test-ios.sh --device "iPhone 17"
+
+      # 快速切歌门禁：遍历 23 个格式各取一首、每首只播 250ms，反复切换。
+      # 2026-12-03 真机崩溃（OGG 播放中快速切歌，SIGSEGV/PAC）就是被它抓到的：
+      # 谱分析 tap 把 AVAudioPCMBuffer 的指针带进了异步队列。
+      - name: 快速切歌压测（模拟器）
+        if: steps.scope.outputs.apple == 'true'
+        working-directory: clients/apple
+        run: ./scripts/test-ios-stress.sh --rounds 3 --device "iPhone 17"
 
       - name: Build iOS Simulator app
         if: steps.scope.outputs.apple == 'true'

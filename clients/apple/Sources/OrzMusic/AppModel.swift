@@ -221,6 +221,19 @@ final class AppModel {
             await loadFirstPage()
         }
 
+        // 快速切歌压测：遍历 23 个格式各取一首，来回快速切换。
+        // 2026-12-03 真机反馈：OGG 播放中快速切歌会崩溃（tap 生命周期问题）。
+        if arguments.contains("-OrzStressSwitch") {
+            // `-OrzStressSwitchRounds N` 可覆盖轮数（CI 门禁用 3 轮 ≈ 66 次快速切歌）。
+            var rounds = 2
+            if let flag = arguments.firstIndex(of: "-OrzStressSwitchRounds"),
+               arguments.indices.contains(flag + 1),
+               let value = Int(arguments[flag + 1]), value > 0 {
+                rounds = value
+            }
+            runStressSwitch(rounds: rounds)
+        }
+
         guard let flag = arguments.firstIndex(of: "-OrzAutoPlayFormat"),
               arguments.indices.contains(flag + 1)
         else { return }
@@ -234,6 +247,65 @@ final class AppModel {
         }
         if arguments.contains("-OrzStressSeek") {
             runStressSeek()
+        }
+    }
+
+    /// 快速切歌压测：23 个格式各取一首，按顺序快速切换（每首只播 250ms）。
+    ///
+    /// 目的不是听，而是**制造重叠**：`play()` 会换 AVPlayerItem / 重建 PCM 流，
+    /// 上一个 item 的 MTAudioProcessingTap 可能还在回调。真机上 OGG 快速切歌
+    /// 崩溃就是这个场景。
+    private func runStressSwitch(rounds: Int) {
+        stressTask?.cancel()
+        stressTask = Task { [weak self] in
+            guard let self else { return }
+            NSLog("OrzStressSwitch armed rounds=%d", rounds)
+            var probes: [Song] = []
+            for format in DecoderManifest.formats {
+                if Task.isCancelled { return }
+                if let page = try? await self.transport.songs(
+                    page: 1, per: 1, format: format.id, group: nil
+                ), let song = page.items.first {
+                    probes.append(song)
+                }
+            }
+            NSLog("OrzStressSwitch probes=%d", probes.count)
+            guard !probes.isEmpty else { return }
+            var latencies: [Double] = []
+            for round in 0..<rounds {
+                for (index, song) in probes.enumerated() {
+                    if Task.isCancelled { return }
+                    let started = CFAbsoluteTimeGetCurrent()
+                    self.play(song, in: probes)
+                    // 计入"开始出声"的时刻：`isPlaying` 由播放器回调置位。
+                    var waited = 0.0
+                    while self.isPlaying == false, waited < 2.0 {
+                        try? await Task.sleep(nanoseconds: 20_000_000)
+                        waited += 0.02
+                    }
+                    let latency = (CFAbsoluteTimeGetCurrent() - started) * 1000
+                    latencies.append(latency)
+                    NSLog(
+                        "OrzStressSwitch round=%d step=%d format=%@ latency=%.0fms title=%@",
+                        round, index, song.fileFormat, latency, song.title
+                    )
+                    // 剩下的时间用来"听"一点点，然后立刻切走制造重叠。
+                    let remaining = max(0.0, 0.25 - (CFAbsoluteTimeGetCurrent() - started))
+                    if remaining > 0 {
+                        try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+                    }
+                }
+            }
+            if !latencies.isEmpty {
+                let sorted = latencies.sorted()
+                let median = sorted[sorted.count / 2]
+                NSLog(
+                    "OrzStressSwitch stats count=%d min=%.0fms median=%.0fms max=%.0fms avg=%.0fms",
+                    sorted.count, sorted.first ?? 0, median, sorted.last ?? 0,
+                    sorted.reduce(0, +) / Double(sorted.count)
+                )
+            }
+            NSLog("OrzStressSwitch done rounds=%d probes=%d", rounds, probes.count)
         }
     }
 
@@ -393,6 +465,11 @@ final class AppModel {
 
     // MARK: - 播放
 
+    /// 指定队列播放（压测/自动化用）。
+    func play(_ song: Song, in list: [Song]) {
+        start(song, in: list)
+    }
+
     func play(_ song: Song) {
         start(song, in: displayedSongs)
     }
@@ -449,6 +526,23 @@ final class AppModel {
         updateMediaSession()
     }
 
+    /// 预热下一首的 raw 文件（原生格式要先把整段文件下载下来才能开流）。
+    ///
+    /// 压测数据（2026-12-03，模拟器 66 次快速切歌）：不预热时首播延迟
+    /// 最差 1060ms、中位 43ms；那几次最差几乎全是网络下载时间。
+    /// 换歌时提前把下一首拉进本地缓存，切歌就只剩解码开销。
+    private func prewarmNextTrack() {
+        guard let next = queue.peekNext else { return }
+        guard case let .native(rawURL) = PlaybackPolicy.route(
+            song: next,
+            transport: transport,
+            manifest: RuntimeDecoderManifest.shared
+        ) else { return }
+        Task.detached(priority: .utility) {
+            _ = try? await NativePlayback.download(song: next, rawURL: rawURL)
+        }
+    }
+
     /// 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去播放。
     /// 三端同一套交互（Web / Android 各自实现同样语义）。
     func playOrToggle(_ song: Song) {
@@ -484,6 +578,7 @@ final class AppModel {
     // MARK: - 原生解码（OrzAudioCore apple-full）
 
     private func startNative(_ song: Song, in list: [Song], rawURL: String) {
+        defer { prewarmNextTrack() }
         cancelNativePreparation()
         useNativePlayer = true
 

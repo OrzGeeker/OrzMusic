@@ -239,11 +239,18 @@ final class SpectrumTapBox: @unchecked Sendable {
     static func makeTap(box: SpectrumTapBox) -> MTAudioProcessingTap? {
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
-            clientInfo: Unmanaged.passUnretained(box).toOpaque(),
+            // 必须 retained：tap 可能比 player 持有的 box 引用活得更久
+            // （换 item 后旧 tap 仍可能回调），unretained 会直接悬垂。
+            clientInfo: Unmanaged.passRetained(box).toOpaque(),
             init: { _, clientInfo, tapStorageOut in
                 tapStorageOut.pointee = clientInfo
             },
-            finalize: { _ in },
+            finalize: { tap in
+                // 与上面的 passRetained 配对：tap 销毁时释放 box。
+                Unmanaged<SpectrumTapBox>
+                    .fromOpaque(MTAudioProcessingTapGetStorage(tap))
+                    .release()
+            },
             prepare: { tap, _, format in
                 let storage = MTAudioProcessingTapGetStorage(tap)
                 Unmanaged<SpectrumTapBox>.fromOpaque(storage).takeUnretainedValue()

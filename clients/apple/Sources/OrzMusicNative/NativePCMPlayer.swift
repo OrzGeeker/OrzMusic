@@ -33,7 +33,6 @@ public final class NativePCMPlayer: OrzAudioPlayer {
     private let spectrumQueue = DispatchQueue(label: "cn.jokerhub.orzmusic.spectrum", qos: .utility)
     private var spectrumTapInstalled = false
     private var lastSpectrumPublish: CFAbsoluteTime = 0
-    private var spectrumMono: [Float] = []
     /// 反交织用的暂存区：只在音频线程上读写，避免实时回调里分配。
     private var scratch: [Float] = []
 
@@ -362,46 +361,47 @@ extension NativePCMPlayer {
     }
 
     /// 音频线程只做拷贝，FFT 在串行队列里跑，30 Hz 上限。
+    ///
+    /// ⚠️ 拷贝必须在**回调线程内**完成：`AVAudioPCMBuffer.floatChannelData` 指向的
+    /// 内存只在回调期间有效，异步队列里再读就是 use-after-free。
+    /// 2026-12-03 真机崩溃（OGG 播放中快速切歌，SIGSEGV + PAC failure）的栈就在
+    /// 这里 —— `spectrumQueue.async` 里读 `channels[0]`，而 buffer 早已复用。
     private func handleSpectrumTap(_ buffer: AVAudioPCMBuffer, handler: (([Float]) -> Void)?) {
         guard let channels = buffer.floatChannelData else { return }
         let frames = Int(buffer.frameLength)
         let channelCount = Int(buffer.format.channelCount)
         guard frames > 0, channelCount > 0 else { return }
 
-        if spectrumMono.count < frames {
-            spectrumMono = [Float](repeating: 0, count: frames)
-        }
-        var monoSamples = spectrumMono
+        // 自己拥有的样本数组：拷完再交给异步队列，队列里不再碰 buffer 的指针。
+        var mono = [Float](repeating: 0, count: frames)
         let rate = buffer.format.sampleRate
-        let isInterleaved = buffer.format.isInterleaved
+        if buffer.format.isInterleaved {
+            let interleaved = channels[0]
+            for frame in 0..<frames {
+                var sum: Float = 0
+                for channel in 0..<channelCount {
+                    sum += interleaved[frame * channelCount + channel]
+                }
+                mono[frame] = sum / Float(channelCount)
+            }
+        } else {
+            for frame in 0..<frames {
+                var sum: Float = 0
+                for channel in 0..<channelCount {
+                    sum += channels[channel][frame]
+                }
+                mono[frame] = sum / Float(channelCount)
+            }
+        }
 
         spectrumQueue.async { [analyzer = spectrumAnalyzer] in
-            monoSamples.withUnsafeMutableBufferPointer { mono in
-                guard let base = mono.baseAddress else { return }
-                if isInterleaved {
-                    let interleaved = channels[0]
-                    for frame in 0..<frames {
-                        var sum: Float = 0
-                        for channel in 0..<channelCount {
-                            sum += interleaved[frame * channelCount + channel]
-                        }
-                        base[frame] = sum / Float(channelCount)
-                    }
-                } else {
-                    for frame in 0..<frames {
-                        var sum: Float = 0
-                        for channel in 0..<channelCount {
-                            sum += channels[channel][frame]
-                        }
-                        base[frame] = sum / Float(channelCount)
-                    }
-                }
-                let levels = analyzer.levels(mono: base, count: frames, sampleRate: rate)
-                let now = CFAbsoluteTimeGetCurrent()
-                guard now - self.lastSpectrumPublish >= 1.0 / 30.0 else { return }
-                self.lastSpectrumPublish = now
-                DispatchQueue.main.async { handler?(levels) }
+            let levels = mono.withUnsafeBufferPointer { buffer in
+                analyzer.levels(mono: buffer.baseAddress!, count: frames, sampleRate: rate)
             }
+            let now = CFAbsoluteTimeGetCurrent()
+            guard now - self.lastSpectrumPublish >= 1.0 / 30.0 else { return }
+            self.lastSpectrumPublish = now
+            DispatchQueue.main.async { handler?(levels) }
         }
     }
 }
