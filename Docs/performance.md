@@ -346,8 +346,50 @@ Android 的中位没怎么动，符合上面的分析：它的瓶颈是 **sc68 o
 
 **所以 Android 剩下的 ~240ms 不在解码，而在 Media3/MediaSession 的命令管线**
 （`stop → clearMediaItems → setMediaItem → prepare → playWhenReady` 每一步都要过
-`MediaController` 的跨进程命令队列，状态再回推）。要再往下压必须动这一层，
-不是继续优化解码。已记为下一步。
+`MediaController` 的跨进程命令队列，状态再回推）。
+
+### Media3 命令管线优化（2026-12-03）
+
+播放服务和 UI 在同一个进程，所以切歌可以直接调播放器对象，不必过
+`MediaController` 的五条异步命令。做了两件事：
+
+1. **同进程直连**（`PlaybackBridge`）：`stop` / 切歌直接调 `OrzPlaybackPlayer`；
+   `MediaSession` 仍然挂在同一个 `Player` 上（它只是监听者），通知栏/锁屏行为不变
+   （`dumpsys media_session` 的 metadata 可验证）。其它命令继续走 `MediaController`。
+2. **引擎收尾异步化**（`NativePcmPlayback.releaseAsync`）：`release()` 里的
+   `join` + `AudioTrack.release()` 在 TV 上实测 **136ms**，而且它卡在下一首的起播路径上。
+   现在主线程只做「标记停止」，join/close 交给专用收尾线程（`orz-native-reaper`）。
+
+实测（TCL TV，生产服务端）：
+
+| 场景 | 优化前 median / avg | 优化后 median / avg |
+|:--|--:|--:|
+| 快速连切（250ms 间隔，3 轮 66 次） | 327ms / 355ms | **221ms / 284ms** |
+| 单次点击（2s 间隔，22 次） | 297ms / 345ms | 304ms / 587ms※ |
+
+※ 单次点击这一组**没有变快**，说明 MediaController 不是它的瓶颈 ——
+用 `-e direct_player 0` 做了同参数 A/B，两条路都是 ~300ms。
+
+### 单次点击剩下的 ~300ms 在哪（下一步）
+
+打点（`SwitchTrace`，日志 tag `OrzPerf`）显示：
+
+```
+startSong=0  stop-direct=15   coroutine-start=17
+rawFor-io-done=19      ← IO 侧 19ms 就干完了
+raw-ready=223          ← 回到主线程花了 200ms
+switchTo=225  decoder-ready=248  sink-ready=288  native-ready≈400  isPlaying≈420
+```
+
+`rawFor` 在 IO 线程 19ms 完成，但协程**回到主线程**等了 200ms；`native-ready` 的
+`handler.post` 同样排队 100–200ms。即主线程被占满，而不是播放器慢。
+最可疑的是**声场波形每帧刷新 + 全量 state 更新引起的重组**（TV 的 GPU/CPU 都很弱）。
+
+下一步方向（按性价比）：
+
+1. 声场刷新限帧（60fps → 20–30fps，TV 上甚至只在播放页刷新）
+2. 切歌时避免 `_state.update` 带上整份 `queue` 列表（减少列表重组范围）
+3. 用 `Choreographer` 打点确认主线程每帧耗时，再决定阈值
 
 ### 真流式（服务端增量 PCM）的完整阻塞项
 

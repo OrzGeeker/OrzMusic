@@ -42,6 +42,7 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) SwitchTrace.mark("isPlaying")
             onPlayingChanged?.invoke(isPlaying)
         }
 
@@ -122,6 +123,14 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
 
     override fun play(source: AudioSource) {
         val item = source.toMediaItem()
+        val started = android.os.SystemClock.elapsedRealtime()
+        // 快路径：同进程直接调播放器，把 stop/clear/setMediaItem/prepare/play
+        // 五条异步命令压成一次同步调用（实测这一段原本占 ~240ms 的大头）。
+        if (PlaybackBridge.directEnabled && PlaybackBridge.playDirect(item)) {
+            Log.i("OrzPerf", "play direct cost=${android.os.SystemClock.elapsedRealtime() - started}ms")
+            SwitchTrace.mark("play-direct-return")
+            return
+        }
         withController { c ->
             c.stop()
             c.clearMediaItems()
@@ -129,6 +138,8 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
             c.prepare()
             c.playWhenReady = true
         }
+        Log.i("OrzPerf", "play controller enqueue=${android.os.SystemClock.elapsedRealtime() - started}ms")
+        SwitchTrace.mark("play-controller-enqueue")
     }
 
     override fun toggle() {
@@ -142,10 +153,15 @@ class PlaybackController(context: Context) : OrzAudioPlayer {
     override fun stop() {
         subsongCache = emptyList()
         onSubsongsChanged?.invoke(emptyList())
+        if (PlaybackBridge.directEnabled && PlaybackBridge.stopDirect()) {
+            SwitchTrace.mark("stop-direct")
+            return
+        }
         withController {
             it.stop()
             it.clearMediaItems()
         }
+        SwitchTrace.mark("stop-controller")
     }
 
     override val subsongs: List<SubsongInfo> get() = subsongCache

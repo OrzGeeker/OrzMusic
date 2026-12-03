@@ -58,6 +58,9 @@ class NativePcmPlayback(
     @Volatile
     private var readyAt = 0L
 
+    /** 收尾只允许做一次（`releaseAsync` 与 `release` 可能都到）。 */
+    private val teardownStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
     @Volatile
     private var firstPcmLogged = false
 
@@ -135,10 +138,13 @@ class NativePcmPlayback(
             val openStarted = android.os.SystemClock.elapsedRealtime()
             val decoder = warm ?: OrzAudioCore.createDecoder(bytes, format)
             owned = decoder
+            SwitchTrace.mark("decoder-ready")
             val openMs = android.os.SystemClock.elapsedRealtime() - openStarted
             subsongs = readSubsongs(decoder)
             val createdStream = PcmStream(decoder)
+            SwitchTrace.mark("stream-ready")
             val createdSink = PcmAudioSink(createdStream.sampleRate, createdStream.channels)
+            SwitchTrace.mark("sink-ready")
             if (released) {
                 createdSink.close()
                 createdStream.close()
@@ -341,10 +347,30 @@ class NativePcmPlayback(
         sink?.volume = volume
     }
 
-    fun release() {
-        if (released) return
+    /**
+     * 切歌用：主线程只做「标记停止」，真正的 join/close 交到后台。
+     *
+     * `release()` 里的 `join` + `AudioTrack.release()` 在 TV 上实测要 100ms+，
+     * 而且它卡在**下一首的起播路径**上（`stop → 切歌 → prepare`）。
+     * 这些收尾工作和新曲目完全无关，没理由让用户等。
+     */
+    fun releaseAsync() {
+        // 立刻标记停止（写线程/seek 线程会自己退出），再排到后台收尾。
         released = true
         playing = false
+        reaper.execute { runCatching { teardown() } }
+    }
+
+    /** 同步释放（应用退出、引擎替换时的兜底路径）。 */
+    fun release() {
+        released = true
+        playing = false
+        teardown()
+    }
+
+    /** 真正的收尾：幂等，只做一次。 */
+    private fun teardown() {
+        if (!teardownStarted.compareAndSet(false, true)) return
         // 先停写线程，再关 sink，最后关 stream（PcmStream.close 内部会 cancel+join+destroy）。
         worker?.let { runCatching { it.join(1000) } }
         worker = null
@@ -354,5 +380,12 @@ class NativePcmPlayback(
         sink = null
         runCatching { stream?.close() }
         stream = null
+    }
+
+    private companion object {
+        /** 串行收尾线程：一次只关一个引擎，避免同时释放多个 AudioTrack。 */
+        private val reaper = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "orz-native-reaper").apply { isDaemon = true }
+        }
     }
 }

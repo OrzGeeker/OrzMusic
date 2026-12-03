@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
+import com.jokerhub.orzmusic.android.player.PlaybackBridge
 import com.jokerhub.orzmusic.android.ui.AppRoot
 import com.jokerhub.orzmusic.android.ui.OrzTheme
 import com.jokerhub.orzmusic.android.ui.WindowFocusEvents
@@ -80,10 +81,19 @@ class MainActivity : ComponentActivity() {
         // 压测钩子（仅 debug）：`adb shell am start -n <pkg>/.MainActivity -e stress_switch 3`
         // 与 Apple 端 `-OrzStressSwitch` 对应，用来覆盖"快速切歌"这类生命周期问题。
         if (BuildConfig.DEBUG) {
+            // 对照实验：`-e direct_player 0` 让切歌退回 MediaController 路径
+            // （用来量同进程直连到底省了多少，见 PlaybackBridge.directEnabled）。
+            intent?.getStringExtra("direct_player")?.let { value ->
+                PlaybackBridge.directEnabled = value != "0"
+                android.util.Log.i("OrzPerf", "directEnabled=${PlaybackBridge.directEnabled}")
+            }
             intent?.getStringExtra("stress_switch")?.toIntOrNull()?.let { rounds ->
+                // `-e stress_gap_ms 2000` 让每次切换之间空 2 秒，用来量「单次点击」
+                // 的真实首播延迟（默认 250ms 是快速连切压测）。
+                val gap = intent?.getStringExtra("stress_gap_ms")?.toIntOrNull() ?: 250
                 setContent {
                     OrzTheme {
-                        AppRoot(stressSwitchRounds = rounds)
+                        AppRoot(stressSwitchRounds = rounds, stressGapMs = gap)
                     }
                 }
                 return

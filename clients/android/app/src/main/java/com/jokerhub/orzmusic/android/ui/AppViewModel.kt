@@ -10,6 +10,7 @@ import com.jokerhub.orzmusic.android.data.ApiFactory
 import com.jokerhub.orzmusic.android.data.DEFAULT_SERVER_URL
 import com.jokerhub.orzmusic.android.data.MusicRepository
 import com.jokerhub.orzmusic.android.player.MediaCache
+import com.jokerhub.orzmusic.android.player.SwitchTrace
 import com.jokerhub.orzmusic.android.player.WarmDecoders
 import com.jokerhub.orzmusic.android.player.SEEK_TAG
 import com.jokerhub.orzmusic.core.browse.BrowseFilter
@@ -446,7 +447,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 就切走，制造"上一个流还没拆完、下一个已经开始"的重叠。真机崩溃多是这类生命
      * 周期问题，单测覆盖不到。
      */
-    fun runStressSwitch(deviceRounds: Int) {
+    fun runStressSwitch(deviceRounds: Int, gapMs: Int = 250) {
         if (stressSwitchJob != null) return
         stressSwitchJob = viewModelScope.launch {
             val probes = mutableListOf<Song>()
@@ -470,9 +471,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         delay(20); waited += 20
                     }
                     val latency = SystemClock.elapsedRealtime() - started
+                    SwitchTrace.mark("stress-playing")
+                    SwitchTrace.finish()
                     latencies += latency
                     Log.i("OrzStress", "switch round=$round step=$index format=${song.fileFormat} latency=${latency}ms")
-                    val remaining = 250 - (SystemClock.elapsedRealtime() - started)
+                    val remaining = gapMs - (SystemClock.elapsedRealtime() - started)
                     if (remaining > 0) delay(remaining)
                 }
             }
@@ -492,6 +495,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 与 Web 端 `OrzAudioPlayer.play(song)` 同层:决定走 direct/server/native。 */
     private fun startSong(song: Song) {
+        SwitchTrace.arm(song.id)
+        SwitchTrace.mark("startSong")
         // 先把上一首停掉再换歌：否则下载/准备新文件期间旧歌还在放，进度条会
         // 「带着上一首的进度」显示新歌（真机反馈过）。
         playback.stop()
@@ -577,11 +582,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
 
+        SwitchTrace.mark("native-state-set")
         playJob = viewModelScope.launch {
             try {
+                SwitchTrace.mark("coroutine-start")
                 val raw = mediaCache.rawFor(song, rawUrl)
+                SwitchTrace.mark("raw-ready")
                 if (_state.value.current?.id != song.id) return@launch
                 prewarmNextTrack()
+                SwitchTrace.mark("prewarm-spawned")
                 playback.play(
                     AudioSource.Local(
                         path = raw.absolutePath,

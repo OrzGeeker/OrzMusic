@@ -9,6 +9,20 @@
 
 ### 性能
 
+- **切歌不再等引擎收尾**：`NativePcmPlayback.release()` 里的 `join` +
+  `AudioTrack.release()` 在 TV 上实测 136ms，而且卡在**下一首**的起播路径上。
+  现在主线程只标记停止，收尾交给 `orz-native-reaper` 线程（幂等，只做一次）。
+- **同进程直连播放器**（`PlaybackBridge`）：切歌不再走 `MediaController` 的
+  `stop / clearMediaItems / setMediaItem / prepare / playWhenReady` 五条异步命令。
+  `MediaSession` 仍挂在同一个 `Player` 上，通知栏/锁屏行为不变。
+- **端到端**：快速连切 median 327ms → **221ms**、avg 355ms → **284ms**
+  （3 轮 66 次，TCL TV）。单次点击那组用 `-e direct_player 0` 做了 A/B，
+  两条路都是 ~300ms —— 那部分开销在主线程（声场刷新 + 重组），已记进
+  `Docs/performance.md` 作为下一步。
+- 新增 `SwitchTrace`（`OrzPerf` 日志）把切歌拆成
+  `stop / rawFor / switchTo / decoder / sink / native-ready / isPlaying`；
+  新增 `-e stress_gap_ms` 用于量「单次点击」而不是「快速连切」的延迟。
+
 - **预热下一首的解码器**（`WarmDecoders` + `core/util/WarmHandles`）：open 才是首播的
   固定成本（TV 上 xm 121ms、sc68 618ms）。实测 3 轮 66 次切歌：median 356ms → **327ms**、
   avg 386ms → **355ms**；预热后阶段拆解只剩 ~84ms（下载 40 + 准备 38 + 起流 6），
