@@ -113,9 +113,16 @@ public final class NativePCMPlayer: OrzAudioPlayer {
 
         stopInternal(notify: false)
         do {
-            let configuration = PCMStream.Configuration()
-            let stream = try PCMStream.open(contentsOfFile: path, format: format,
+            // 预热命中时直接接管（open 才是首播的固定成本：TV 上 xm 121ms / sc68 618ms）。
+            let warm = PCMStreamWarmup.shared.take(path: path, format: format)
+            let stream: PCMStream
+            if let warm {
+                stream = warm
+            } else {
+                let configuration = PCMStream.Configuration()
+                stream = try PCMStream.open(contentsOfFile: path, format: format,
                                             configuration: configuration)
+            }
             let catalog = SubsongCatalog.load(path: path, format: format)
             stateLock.withLock {
                 itemID = id

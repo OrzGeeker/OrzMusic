@@ -8,6 +8,11 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ### 性能
 
+- **预热下一首的解码器**（`PCMStreamWarmup`）：首播的固定成本是解码器 open，
+  不是下载。预热时直接 `PCMStream.open` 并把句柄留给下一次切歌 `take()` 接管。
+  压测 44 次切换：median 51ms → **34ms**、avg 71ms → **56ms**。
+  交接逻辑有 4 个单测覆盖（命中转移 / 换曲销毁 / 重复预热 / 缺文件）。
+
 - **同一首原始文件不再被下载两次**：预热和真正播放会同时要同一个 raw 文件，以前两边
   都看不到缓存、各发一次请求（TV 上实测同一首 `it` 被下两次、各 ~500ms）。新增
   `RawDownloadCoordinator`（actor，single-flight）合并同 key 请求。
