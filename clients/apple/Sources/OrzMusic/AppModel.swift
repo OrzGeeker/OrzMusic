@@ -449,6 +449,16 @@ final class AppModel {
         updateMediaSession()
     }
 
+    /// 列表行点击：点当前曲目 = 播放/暂停，点别的曲目 = 切过去播放。
+    /// 三端同一套交互（Web / Android 各自实现同样语义）。
+    func playOrToggle(_ song: Song) {
+        if queue.current?.id == song.id {
+            togglePlayback()
+        } else {
+            play(song)
+        }
+    }
+
     func playNext() {
         guard let song = queue.next() else { return }
         start(song, in: queue.items)

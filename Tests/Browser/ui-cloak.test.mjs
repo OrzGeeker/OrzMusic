@@ -30,10 +30,12 @@ test('cloak rule is inlined before external CSS to prevent first-paint state fla
 });
 
 test('playback icons update atomically instead of toggling sibling elements', () => {
-    assert.match(view, /class="row-play-state"[\s\S]*?:class="\{'is-playing':currentSong\?\.id===song\.id && isPlaying\}"/);
+    // 行首状态槽现在是多行 :class（播放中 / 暂停两态），语义不变：
+    // 图标是同一个节点，靠 class 切换外观，而不是两个兄弟元素互相 x-show。
+    assert.match(view, /class="row-play-state"[\s\S]*?'is-playing':currentSong\?\.id===song\.id && isPlaying/);
     assert.match(view, /<button class="main-play"[\s\S]*?<svg[^>]*>[\s\S]*?<path :d="isPlaying/);
-    assert.match(css, /\.row-play-state\.is-playing::before\{content:none\}/);
-    assert.match(css, /\.row-play-state\.is-playing i\{display:block/);
+    assert.match(css, /\.row-play-state\.is-playing::before/);
+    assert.match(css, /\.row-play-state\.is-playing i,?\.row-play-state\.is-paused i\{display:block/);
     assert.doesNotMatch(view, /x-show="!?isPlaying"/);
     assert.doesNotMatch(view, /class="playing-bars" x-show=/);
 });

@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -79,6 +81,21 @@ fun LibraryContent(
         val showSize = tierWidth >= 1000.dp
         val pagePadding = if (table) 22.dp else 12.dp
         val listState = rememberLazyListState()
+
+        // 滚到接近底部自动加载下一页（与 Web `onScroll` 的 240px 阈值、Apple
+        // `onScrollGeometryChange` 同一策略）。底部「加载更多」按钮保留作兜底。
+        val nearBottom by remember {
+            derivedStateOf {
+                val layout = listState.layoutInfo
+                val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+                lastVisible >= layout.totalItemsCount - 4
+            }
+        }
+        LaunchedEffect(nearBottom, songs.size, totalSongs) {
+            if (nearBottom && !isSearching && !loading && songs.size < totalSongs) {
+                onLoadMore()
+            }
+        }
         val groups = remember(formats) { FormatCatalog.groups(formats) }
 
         LaunchedEffect(locatedSongId) {

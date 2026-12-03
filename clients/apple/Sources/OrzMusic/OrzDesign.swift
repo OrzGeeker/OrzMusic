@@ -113,10 +113,19 @@ struct Eyebrow: View {
 
 /// 封面占位：后端没有 album artwork，用近黑面板 + 品牌标记 + 格式色微光代替。
 /// 与 Web 的 `.track-art`（黑底 + 品牌 logo）同一语义，格式色只做识别，不整块铺色。
+/// 封面 tile 的三种状态。**状态槽只渲染一种内容** —— 以前把波动条叠在
+/// 中间的 O 形标上，两个图形重叠（2026-12-03 反馈）。
+enum CoverState {
+    case idle
+    case playing
+    case paused
+}
+
 struct CoverArt: View {
     let format: String
     var seed: String = ""
     var size: CGFloat = 44
+    var state: CoverState = .idle
 
     var body: some View {
         let tint = OrzTheme.formatColor(format: format)
@@ -135,7 +144,14 @@ struct CoverArt: View {
                 .clipShape(shape)
             }
             .overlay {
-                OrzMark(size: size * 0.52, ringColor: OrzTheme.text.opacity(0.92))
+                switch state {
+                case .idle:
+                    OrzMark(size: size * 0.52, ringColor: OrzTheme.text.opacity(0.92))
+                case .playing:
+                    PlayingBars(active: true)
+                case .paused:
+                    PlayingBars(active: false)
+                }
             }
             .overlay {
                 shape.strokeBorder(OrzTheme.line, lineWidth: 1)
@@ -178,28 +194,34 @@ struct FormatBadge: View {
 }
 
 /// 播放中的三根柱，替代 SF Symbol，和 Web/Android 的 `playing-bars` 一致。
+/// 「正在播放」的跳动柱：三端同一套（5 根、2pt 宽、活动高度 4…11）。
+///
+/// 暂停时不是消失，而是**静止**成高低错落的一排 —— 既表示"这首是当前曲目"，
+/// 又不会和播放态混淆。
 struct PlayingBars: View {
     var active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// 静止时的高度（暂停 / Reduce Motion），刻意做成参差，读起来像"被按住的波形"。
+    private static let restingHeights: [CGFloat] = [5, 9, 6, 11, 7]
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.16, paused: !active || reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: 0.12, paused: !active || reduceMotion)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(0..<3, id: \.self) { index in
+            HStack(alignment: .center, spacing: 1.5) {
+                ForEach(0..<5, id: \.self) { index in
                     Capsule()
-                        .fill(OrzTheme.accent)
+                        .fill(active ? OrzTheme.accent : OrzTheme.muted)
                         .frame(width: 2, height: height(index: index, time: time))
                 }
             }
         }
-        .frame(width: 12, height: 12)
+        .frame(height: 11)
         .accessibilityHidden(true)
     }
 
     private func height(index: Int, time: TimeInterval) -> CGFloat {
-        guard active else { return 4 }
-        guard !reduceMotion else { return [6, 11, 8][index] }
+        guard active, !reduceMotion else { return Self.restingHeights[index] }
         let phase = time * 7 + Double(index) * 1.1
         return 4 + CGFloat(abs(sin(phase))) * 7
     }
