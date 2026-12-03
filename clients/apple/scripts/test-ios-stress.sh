@@ -50,10 +50,27 @@ fi
 [ -n "$UDID" ] || die "找不到模拟器: $DEVICE_NAME"
 
 note "启动模拟器 $DEVICE_NAME ($UDID)"
-xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
-xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
+
+# CoreSimulator 在 CI 上偶发 `(ipc/mig) server died`，安装会直接失败。
+# 装不上就重启一次该模拟器再试，最多 3 次 —— 这是环境抖动，不该让门禁变红。
+install_with_retry() {
+  local attempt=1
+  while [ "$attempt" -le 3 ]; do
+    xcrun simctl boot "$UDID" >/dev/null 2>&1 || true
+    xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
+    if xcrun simctl install "$UDID" "$BUNDLE" 2>/tmp/orz-ios-stress-install.log; then
+      return 0
+    fi
+    warn "第 $attempt 次安装失败：$(tail -2 /tmp/orz-ios-stress-install.log | tr '\n' ' ')"
+    xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+    sleep 5
+    attempt=$((attempt + 1))
+  done
+  return 1
+}
+
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-xcrun simctl install "$UDID" "$BUNDLE" || die "安装失败"
+install_with_retry || die "安装失败（重试 3 次仍失败）"
 
 note "压测：$ROUNDS 轮 × 23 格式（每首 250ms 快速切换）"
 # 压测依赖真实曲库与解码（合成音频无法覆盖解码/tap 路径），默认打生产实例；
