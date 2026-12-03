@@ -317,6 +317,13 @@ single-flight、全局并发 1、显式预热和容量治理让生产请求尽�
 Android 的中位没怎么动，符合上面的分析：它的瓶颈是 **sc68 open 618ms** 和
 「必须先整段下载」，不是下载重复。
 
+### 真流式（服务端增量 PCM）的完整阻塞项
+
+「边下边解」在客户端走不通（所有后端 open 都要完整输入），真流式只能是
+「服务端解码 → 增量 PCM → 客户端边收边播」。所有阻塞项、ADR 与阶段计划见
+[`backlog/streaming-roadmap.md`](backlog/streaming-roadmap.md)
+（`S-1..S-9` / `K-1..K-4` / `C-1..C-8` / `T-1..T-3` / `A-1..A-3`）。
+
 ### 还能做的优化（按性价比）
 
 1. **预热解码器（next-handle pre-open）**：open 才是真正的固定成本。
