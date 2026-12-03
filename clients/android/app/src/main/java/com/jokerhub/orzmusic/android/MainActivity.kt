@@ -87,6 +87,10 @@ class MainActivity : ComponentActivity() {
                 PlaybackBridge.directEnabled = value != "0"
                 android.util.Log.i("OrzPerf", "directEnabled=${PlaybackBridge.directEnabled}")
             }
+            // 诊断：`-e main_lag 1` 量主线程排队延迟（判断切歌延迟是否被 UI 拖住）。
+            if (intent?.getStringExtra("main_lag") == "1") {
+                com.jokerhub.orzmusic.android.player.MainLagProbe.start()
+            }
             intent?.getStringExtra("stress_switch")?.toIntOrNull()?.let { rounds ->
                 // `-e stress_gap_ms 2000` 让每次切换之间空 2 秒，用来量「单次点击」
                 // 的真实首播延迟（默认 250ms 是快速连切压测）。
