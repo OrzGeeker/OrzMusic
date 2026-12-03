@@ -73,9 +73,28 @@ xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 install_with_retry || die "安装失败（重试 3 次仍失败）"
 
 note "压测：$ROUNDS 轮 × 23 格式（每首 250ms 快速切换）"
-# 压测依赖真实曲库与解码（合成音频无法覆盖解码/tap 路径），默认打生产实例；
-# 需要别的后端时用 ORZ_STRESS_SERVER 覆盖。
-SERVER="${ORZ_STRESS_SERVER:-https://music.jokerhub.cn}"
+
+# 默认用**本地假后端**打 `keygenmusic/` 子模块里的真实曲目：
+#   - 真曲目才会走真实解码路径（合成音频覆盖不到 tap / 解码器）
+#   - 不打生产，CI 不会因为网络抖动而超时（2026-12-03 就这么红过）
+# 想打别的后端：ORZ_STRESS_SERVER=https://... ./scripts/test-ios-stress.sh
+SERVER="${ORZ_STRESS_SERVER:-}"
+STUB_PID=""
+if [ -z "$SERVER" ]; then
+  LIBRARY_ROOT="${ORZ_STRESS_LIBRARY:-$REPO_ROOT/keygenmusic}"
+  [ -d "$LIBRARY_ROOT" ] || die "找不到曲库 $LIBRARY_ROOT（子模块没初始化？跑 git submodule update --init）"
+  PORT="${ORZ_STRESS_PORT:-8097}"
+  python3 "$APPLE_DIR/scripts/stub-api.py" --root "$LIBRARY_ROOT" --port "$PORT" >/tmp/orz-ios-stress-stub.log 2>&1 &
+  STUB_PID=$!
+  trap 'rm -f "$LOG"; [ -n "${STUB_PID:-}" ] && kill "$STUB_PID" 2>/dev/null' EXIT
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break
+    sleep 0.3
+  done
+  SERVER="http://127.0.0.1:$PORT"
+  note "本地假后端就绪：${SERVER}（曲库 ${LIBRARY_ROOT}）"
+fi
+
 xcrun simctl spawn "$UDID" defaults write "$BUNDLE_ID" orzmusic.serverURL "$SERVER"
 
 ( xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" \

@@ -30,7 +30,10 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 35
     steps:
+      # 压测门禁要用 `keygenmusic/` 子模块里的真实曲目（本地假后端），
+      # 所以这里必须递归拉子模块。
       - uses: actions/checkout@v4
+        with: {submodules: recursive}
 
       - name: 改动范围
         id: scope
