@@ -4,22 +4,40 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
-## [Unreleased]
+## [0.5.3] - 2026-12-03
+
+### 修复
+
+- **OGG 播放中快速切歌必崩**（#113）：`NativePCMPlayer.handleSpectrumTap` 把
+  `AVAudioPCMBuffer.floatChannelData` 的指针带进了异步队列，而 buffer 内存只在
+  tap 回调期间有效 —— 切歌后立刻复用，队列里再读就是 use-after-free
+  （真机栈：`EXC_BAD_ACCESS` + PAC failure，线程 `cn.jokerhub.orzmusic.spectrum`）。
+  现在回调线程内先拷贝样本再交给 FFT 队列；同时把 `MTAudioProcessingTap` 的
+  `clientInfo` 从 `passUnretained` 改为 `passRetained` + `finalize` 释放。
 
 ### 性能
 
-- **预热下一首的解码器**（`PCMStreamWarmup`）：首播的固定成本是解码器 open，
-  不是下载。预热时直接 `PCMStream.open` 并把句柄留给下一次切歌 `take()` 接管。
+- **预热下一首的解码器**（`PCMStreamWarmup`）：首播的固定成本是解码器 open，不是下载。
+  预热时直接 `PCMStream.open` 并把句柄留给下一次切歌 `take()` 接管。
   压测 44 次切换：median 51ms → **34ms**、avg 71ms → **56ms**。
-  交接逻辑有 4 个单测覆盖（命中转移 / 换曲销毁 / 重复预热 / 缺文件）。
-
-- **同一首原始文件不再被下载两次**：预热和真正播放会同时要同一个 raw 文件，以前两边
-  都看不到缓存、各发一次请求（TV 上实测同一首 `it` 被下两次、各 ~500ms）。新增
-  `RawDownloadCoordinator`（actor，single-flight）合并同 key 请求。
+- **同一首原始文件不再被下载两次**（`RawDownloadCoordinator`）：预热和真正播放会同时
+  要同一个 raw 文件，以前各发一次请求（TV 上实测同一首 `it` 被下两次、各 ~500ms）。
 - **预热深度 1 → 2**：模块文件几十 KB，多拉一首的代价远小于切歌等待。
-- **子歌目录缓存**：`SubsongCatalog` 以前每次播放都要**另开一个解码器**读子歌列表
-  （TV 上 sc68 开一次 ~600ms、xm ~121ms），现在按「路径 + 大小 + mtime」缓存。
-  压测 44 次切换：median 51ms → **36ms**、avg 71ms → **65ms**。
+- **子歌目录缓存**（`SubsongCatalog`）：读子歌要另开一个解码器，现在按
+  「路径 + 大小 + mtime」缓存，同一首反复切不再重复付 open 成本。
+
+### 新增
+
+- **快速切歌压测门禁**（`scripts/test-ios-stress.sh`，已接入 `apple.yml`）：
+  遍历 22 个格式各播 250ms 就切走，断言进程不崩。默认用 `keygenmusic/` 子模块的
+  真实曲目起一个本地假后端（`scripts/stub-api.py`），不依赖生产网络。
+  自动化钩子：`-OrzStressSwitch` / `-OrzStressSwitchRounds N`。
+
+## [Unreleased]
+
+### 变更
+- （下一批改动）
+
 
 ## [0.5.2] - 2026-12-03
 
