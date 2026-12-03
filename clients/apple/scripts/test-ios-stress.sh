@@ -86,17 +86,15 @@ status=""
 while [ "$(date +%s)" -lt "$deadline" ]; do
   if grep -qa "OrzStressSwitch done" "$LOG"; then status="done"; break; fi
   if grep -qaE "SIGSEGV|EXC_BAD_ACCESS|Fatal error" "$LOG"; then status="crash"; break; fi
-  # 进程消失 = 崩溃（或被系统杀掉）
-  if ! xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "$BUNDLE_ID"; then
-    sleep 2
-    if ! grep -qa "OrzStressSwitch done" "$LOG"; then status="exited"; fi
-    break
-  fi
   sleep 3
 done
 
-probes="$(grep -aoE "OrzStressSwitch probes=[0-9]+" "$LOG" | tail -1 | cut -d= -f2)"
-done_lines="$(grep -ac "OrzStressSwitch round=" "$LOG" || true)"
+# 解析日志时不要让 `set -e` 因为 grep 没匹配到就静默退出（CI 上就踩过：
+# 只看到 note 之后直接 exit 1，没有任何错误信息）。
+probes="$(grep -aoE "OrzStressSwitch probes=[0-9]+" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2 || true)"
+done_lines="$(grep -ac "OrzStressSwitch round=" "$LOG" 2>/dev/null || true)"
+: "${probes:=0}"
+: "${done_lines:=0}"
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
 
@@ -116,7 +114,8 @@ case "$status" in
     die "压测进程提前退出（未打印完成标记）"
     ;;
   *)
-    tail -30 "$LOG" >&2
+    warn "日志尾部："
+    tail -40 "$LOG" >&2 || true
     die "压测超时（${TIMEOUT}s）：既没有完成标记也没有崩溃"
     ;;
 esac
