@@ -1059,7 +1059,8 @@ fun SeekBar(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val trackHeight = 4.dp.toPx()
+            // 3dp：之前 4dp 在小屏上像一条粗杠，跟 Web(3px)/Apple(2.5pt) 对齐。
+            val trackHeight = 3.dp.toPx()
             val y = size.height / 2f
             val radius = trackHeight / 2f
             val trackWidth = size.width

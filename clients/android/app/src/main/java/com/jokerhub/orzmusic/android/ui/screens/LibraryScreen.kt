@@ -139,7 +139,10 @@ fun LibraryContent(
                             label = group.label,
                             count = group.count.takeIf { it > 0 },
                             selected = selectedGroup == group.id && selectedFormat == null,
-                            onClick = { onGroup(group.id) }
+                            onClick = {
+                                val wholeGroup = selectedGroup == group.id && selectedFormat == null
+                                onGroup(if (wholeGroup) null else group.id)
+                            }
                         )
                     }
                     items(formats, key = { it.format }) { item ->

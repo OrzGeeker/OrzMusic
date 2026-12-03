@@ -213,7 +213,13 @@ fun SettingsContent(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("服务器", color = OrzColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "服务器",
+                color = OrzColors.MutedDim,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp
+            )
             Text(
                 "默认连官方实例。自建实例填你自己的地址；设备必须能访问它。",
                 color = OrzColors.Muted,
@@ -237,7 +243,13 @@ fun SettingsContent(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("播放与界面", color = OrzColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "播放与界面",
+                color = OrzColors.MutedDim,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp
+            )
             Text(
                 "底部播放坞、播放队列、音量与进度条都已对齐网页端。声场是装饰性动画，不请求录音权限。",
                 color = OrzColors.Muted,
