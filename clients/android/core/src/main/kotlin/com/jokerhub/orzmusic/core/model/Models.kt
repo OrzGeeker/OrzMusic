@@ -41,7 +41,9 @@ data class FormatSummary(
 @Serializable
 data class FormatCount(
     val format: String = "",
-    val count: Int = 0
+    val count: Int = 0,
+    /** 服务端给的分组（`/api/songs/formats`）；旧服务端没有 → null，回退本地清单。 */
+    val group: String? = null
 )
 
 @Serializable
