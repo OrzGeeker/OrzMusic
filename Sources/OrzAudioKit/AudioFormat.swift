@@ -39,9 +39,8 @@ public enum AudioFormat: String, CaseIterable, Codable, Sendable {
     /// 该格式对应的播放策略
     public var playStrategy: PlayStrategy {
         switch self {
-        case .wav, .sc68:
-            // WAV: ADPCM/GSM 编码服务端转 PCM
-            // SC68: 68K CPU 模拟在 WASM 中极慢，服务端原生解码更快
+        case .wav:
+            // WAV: ADPCM/GSM 编码需要服务端转 PCM（WASM 没有 wav 解码器）
             return .serverDecode
         case .mp3, .ogg, .flac, .m4a, .aac:
             return .directFile
@@ -49,7 +48,11 @@ public enum AudioFormat: String, CaseIterable, Codable, Sendable {
             return .wasmDecode
         case .xm, .mod, .it, .s3m, .mo3, .mtm:
             return .wasmDecode
-        case .v2m, .hsc, .sid, .nsf, .spc:
+        case .v2m, .hsc, .sid, .nsf, .spc, .sc68:
+            // SC68 曾经因为「68K 模拟在 WASM 里极慢」被划到 serverDecode；
+            // 实测（2026-12-03，6 首真实 sc68）WASM 侧是「open 时一次性解码、
+            // 之后近乎零成本」，open 100–230ms，远快于实时 —— 改回本地解码。
+            // 见 Docs/backlog/streaming-roadmap.md 的 W-1。
             return .wasmDecode
         case .ahx, .amd, .fc13, .fc14, .sap, .ym, .rad, .d00:
             return .wasmDecode

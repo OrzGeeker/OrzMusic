@@ -3,7 +3,18 @@
 ## [Unreleased]
 
 ### 变更
-- （下一批改动）
+- **`sc68` 改回 Web 本地解码**：`AudioFormat.playStrategy` 以前把 sc68 标成
+  `serverDecode`，理由是「68K 模拟在 WASM 里极慢」。实测（6 首真实 sc68）
+  WASM 侧是「open 时一次性解码、之后近乎零成本」，open 100–230ms —— 那个理由
+  已经过期。改回 `wasmDecode` 后 Web 不再为 sc68 生成/读取服务端 WAV，
+  `DecodeCacheWarmupService` 也不再预热它。
+  见 `Docs/backlog/streaming-roadmap.md` 的 `W-1`。
+
+### 修复
+- **`playStrategy` 被当成命令而不是提示**（Web）：`serverDecode` 曲目现在先试本地
+  WASM 解码，失败才回落服务端流，并记住该格式（本次会话不再重试）。这样
+  subsong / 样本级 seek 保留在本地，也省掉服务端 CPU 与 WAV 缓存。
+  新增 `Tests/Browser/play-strategy.test.mjs`。
 
 ## [0.1.5] — 2026-12-03
 

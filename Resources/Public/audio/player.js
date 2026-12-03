@@ -68,6 +68,8 @@ class OrzAudioPlayer {
         this.onPlaybackStateChange = null;
         this.onDiagnostic = null;
         this._diagnostic = null;
+        // 本次会话里本地解码确认失败的格式（见 _markWasmUnusable）
+        this._wasmUnusable = new Set();
         this._pendingDirectSeek = null;
         this._audioBuffer = null;
         this._audioBufferClockStart = 0;
@@ -211,7 +213,26 @@ class OrzAudioPlayer {
         try {
             switch (strategy) {
                 case 'directFile':
+                    await this._playDirect(song.streamUrl || song.rawUrl, playGen);
+                    break;
+
                 case 'serverDecode':
+                    // 服务端 `serverDecode` 只是「我可以转码」的**能力提示**，不是命令。
+                    // 本机 WASM 能解就本地解（保 subsong / 样本级 seek，也省掉服务端
+                    // CPU 与 WAV 缓存）；只有在本地试过且失败时才回落到服务端流。
+                    if (this._wasmCanDecode(song.fileFormat)) {
+                        try {
+                            // 必须用 rawUrl：`serverDecode` 曲目的 streamUrl 是服务端转码的
+                            // WAV，拿它喂 WASM 只会解出噪声。
+                            await this._playWasm(song.rawUrl || song.streamUrl, song.fileFormat, song.subsong || 0, playGen);
+                            break;
+                        } catch (wasmError) {
+                            if (playGen !== this._playGen || wasmError?.name === 'AbortError') return;
+                            console.warn(`WASM (${song.fileFormat}) 失败，回落服务端解码:`, wasmError?.message || wasmError);
+                            this._markWasmUnusable(song.fileFormat);
+                            if (this._diagnostic?.generation === playGen) this._diagnostic.fallbackUsed = true;
+                        }
+                    }
                     await this._playDirect(song.streamUrl || song.rawUrl, playGen);
                     break;
 
@@ -237,6 +258,33 @@ class OrzAudioPlayer {
                 if (this.onError) this.onError(e);
             }
         }
+    }
+
+    /**
+     * 本机 WASM 是否支持该格式。
+     *
+     * 以随包发布的 SDK 清单（`ORZ_DECODER_FORMATS`，由
+     * `script/update-audio-core-web.sh` 从 build info 生成）为准，避免为了
+     * 一次判断去初始化整个 WASM 运行时。
+     */
+    _wasmCanDecode(format) {
+        const fmt = String(format || '').toLowerCase();
+        if (!fmt) return false;
+        if (this._wasmUnusable.has(fmt)) return false;
+        const listed = Array.isArray(globalThis.ORZ_DECODER_FORMATS) && globalThis.ORZ_DECODER_FORMATS.length > 0;
+        if (listed) return globalThis.ORZ_DECODER_FORMATS.some(item => String(item.id).toLowerCase() === fmt);
+        // 清单缺失（老页面/缓存混用）时保守处理：交给平台播放器或服务端。
+        return false;
+    }
+
+    /**
+     * 记录「这个格式在本次会话里本地解不动」。
+     *
+     * 避免每次切歌都先失败一次再回落 —— 回落的代价是双倍等待。
+     */
+    _markWasmUnusable(format) {
+        const fmt = String(format || '').toLowerCase();
+        if (fmt) this._wasmUnusable.add(fmt);
     }
 
     /**
