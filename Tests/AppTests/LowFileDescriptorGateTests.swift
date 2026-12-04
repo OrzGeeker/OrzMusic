@@ -29,7 +29,13 @@ import FluentSQLiteDriver
     /// 当前进程的 `RLIMIT_NOFILE` 软上限。
     private func descriptorLimit() -> Int? {
         var limit = rlimit()
-        guard getrlimit(RLIMIT_NOFILE, &limit) == 0 else { return nil }
+        // glibc 的 getrlimit 收 `Int32`，Darwin 的 RLIMIT_* 已经就是 Int32。
+        #if canImport(Darwin)
+        let resource = RLIMIT_NOFILE
+        #else
+        let resource = Int32(RLIMIT_NOFILE.rawValue)
+        #endif
+        guard getrlimit(resource, &limit) == 0 else { return nil }
         return Int(limit.rlim_cur)
     }
 
