@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### 修复
+- **`/api/scan` 逐文件泄漏 2 个 pipe fd**（issue #125）：`ProcessRunner` 以前在
+  `terminationHandler` 里 `readDataToEndOfFile()` 读完就不再管 pipe。Linux
+  （swift-corelibs-foundation）上 `FileHandle` 析构不保证 `close(2)`，每个走 ffmpeg CLI
+  的文件固定漏 2 个 pipe 读端；Docker 默认 `nofile=1024` 时导入约 448 首后 EMFILE，
+  剩余文件全部计入 `failedFiles` 且日志里没有任何错误，随后 `POST /api/upload` 也连带 500。
+  现在读端读到 EOF 后显式关闭，超时路径（SIGTERM → SIGKILL）与启动失败路径同样关闭。
+  同时改为**子进程运行期间并发排空 pipe**：旧实现等进程退出后才读，输出超过 pipe 缓冲
+  （Linux 64 KiB）时子进程会卡死在 `write(2)` 上永远退不出去。
+  新增 `Tests/AppTests/ProcessRunnerTests.swift`（fd 增长、启动失败、超时、大输出、退出码）。
+
+### 变更
+- **扫描失败可观测**：`POST /api/scan` 的响应新增 `failedReasons`（原因分类 → 次数，例如
+  `{"too_many_open_files": 5085}`）与 `failedSamples`（前 10 条路径 + 原始错误）；
+  单文件失败现在按 `error` 级别写日志（带 `path`/`reason`/`error`），扫描结束再记一条汇总。
+  以前只有 `failedFiles` 一个数字，`LOG_LEVEL=debug` 也看不到原因。
+
 ## [0.1.6] — 2026-12-03
 
 ### 变更

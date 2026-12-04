@@ -86,7 +86,8 @@ struct ScannerController: RouteCollection {
         let service = MusicScannerService(
             sourceRoot: scanRoot,
             cas: req.application.casStorage,
-            db: req.db
+            db: req.db,
+            logger: req.logger
         )
 
         do {

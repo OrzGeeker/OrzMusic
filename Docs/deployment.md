@@ -201,6 +201,26 @@ curl -fsS -X POST "http://127.0.0.1:8080/api/scan" \
 
 该接口没有请求体。它只会扫描启动时配置的 `SCAN_ROOT`，因此客户端无法选择或探测任意服务器目录。
 
+返回体带失败可观测信息，便于区分「格式不支持」与「资源耗尽」：
+
+```json
+{
+  "totalScanned": 5533,
+  "songsCreated": 5533,
+  "duplicatesSkipped": 0,
+  "failedFiles": 0,
+  "elapsed": "294.3s",
+  "failedReasons": {},
+  "failedSamples": []
+}
+```
+
+- `failedReasons` 是失败原因分类 → 次数（如 `unsupported_format`、`decode_failed`、
+  `too_many_open_files`、`disk_full`）；出现 `too_many_open_files` 说明进程 fd 上限不够，
+  先用 `docker exec <app> sh -c 'ls /proc/1/fd | wc -l'` 确认，再给 `app` 抬高 `ulimits.nofile`。
+- `failedSamples` 是前 10 条失败明细（`path` + `reason` + `error`）；完整明细在服务端日志的
+  `scan failed` 行里（按 `error` 级别输出，带 `path`/`reason`）。
+
 ## 从管理员浏览器导入本地目录
 
 无需把管理员电脑上的目录挂载到服务器。打开播放器，使用右上角的“导入目录”，输入与服务器 `ADMIN_API_TOKEN` 相同的令牌后选择本地目录；浏览器在用户授权后读取文件内容并上传，服务端不能直接读取管理员电脑的路径。

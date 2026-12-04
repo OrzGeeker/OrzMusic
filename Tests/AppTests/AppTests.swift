@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 @testable import App
 @testable import OrzAudioKit
 import VaporTesting
@@ -6,6 +11,44 @@ import Testing
 import Fluent
 import FluentSQL
 import FluentSQLiteDriver
+
+/// 捕获日志行的最小 `LogHandler`，用于断言「扫描失败必须留痕」（issue #125）。
+final class RecordingLogHandler: LogHandler, @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [String] = []
+
+    var lines: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
+
+    var metadata: Logger.Metadata = [:]
+    var logLevel: Logger.Level = .trace
+
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+
+    func log(
+        level: Logger.Level,
+        message: Logger.Message,
+        metadata: Logger.Metadata?,
+        source: String,
+        file: String,
+        function: String,
+        line: UInt
+    ) {
+        let fields = (metadata ?? [:]).sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value)" }
+            .joined(separator: " ")
+        let rendered = "\(level) \(message) \(fields)"
+        lock.lock()
+        storage.append(rendered)
+        lock.unlock()
+    }
+}
 
 @Suite(.serialized) struct AppTests {
 
@@ -1363,6 +1406,8 @@ import FluentSQLiteDriver
             #expect(result.songsCreated == 1)
             #expect(result.duplicatesSkipped == 0)
             #expect(result.failedFiles == 0)
+            #expect(result.failedReasons.isEmpty)
+            #expect(result.failedSamples.isEmpty)
         }
 
         let count = try await Song.query(on: app.db).count()
@@ -1432,12 +1477,74 @@ import FluentSQLiteDriver
         #expect(result.totalScanned == 1)
         #expect(result.songsCreated == 0)
         #expect(result.failedFiles == 1)
+        // 失败必须留下原因与样本，而不是只剩一个数字（issue #125 的可观测性缺口）。
+        #expect(result.failedReasons == ["source_changed": 1])
+        #expect(result.failedSamples.count == 1)
+        #expect(result.failedSamples.first?.path == "candidate.v2m")
+        #expect(result.failedSamples.first?.reason == "source_changed")
         let songCount = try await Song.query(on: app.db).count()
         #expect(songCount == 0)
         let casFiles = FileManager.default.enumerator(atPath: app.casStorage.root)?
             .compactMap { $0 as? String }
             .filter { $0.contains(".") } ?? []
         #expect(casFiles.isEmpty)
+    }
+
+    @Test func testScannerFailureReasonSeparatesResourceExhaustion() {
+        // issue #125：fd 耗尽的 5085 个失败必须先能一眼认出来，而不是混进 "other"。
+        #expect(
+            MusicScannerService.failureReason(
+                for: NSError(domain: NSPOSIXErrorDomain, code: Int(EMFILE), userInfo: nil)
+            ) == "too_many_open_files"
+        )
+        #expect(
+            MusicScannerService.failureReason(
+                for: NSError(domain: NSPOSIXErrorDomain, code: Int(ENFILE), userInfo: nil)
+            ) == "too_many_open_files"
+        )
+        #expect(
+            MusicScannerService.failureReason(
+                for: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC), userInfo: nil)
+            ) == "disk_full"
+        )
+        #expect(MusicScannerService.failureReason(for: AudioError.decodeFailed("boom")) == "decode_failed")
+        #expect(MusicScannerService.failureReason(for: MusicImportError.unsupportedFormat("xyz")) == "unsupported_format")
+        #expect(MusicScannerService.failureReason(for: ScanAPIError.rootUnavailable("changed")) == "source_changed")
+        #expect(MusicScannerService.failureReason(for: CancellationError()) == "other")
+    }
+
+    @Test func testScannerLogsEachFailureWithPathAndReason() async throws {
+        let app = try await createAsyncTestApp()
+        defer { scheduleShutdown(app) }
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("scan-log-test-\(UUID().uuidString)")
+            .appendingPathComponent("root")
+        defer { try? FileManager.default.removeItem(at: root.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let candidate = root.appendingPathComponent("broken.v2m")
+        try Data("audio".utf8).write(to: candidate)
+
+        let recorder = RecordingLogHandler()
+        var logger = Logger(label: "scan-test")
+        logger.handler = recorder
+
+        let scanner = MusicScannerService(
+            sourceRoot: root.path,
+            cas: app.casStorage,
+            db: app.db,
+            snapshotDidCopy: { source in
+                try! FileManager.default.removeItem(at: source)
+            },
+            logger: logger
+        )
+        let result = try await scanner.scan()
+
+        #expect(result.failedFiles == 1)
+        let failureLines = recorder.lines.filter { $0.contains("scan failed") }
+        #expect(failureLines.count == 1)
+        #expect(failureLines.first?.contains("broken.v2m") == true)
+        #expect(failureLines.first?.contains("source_changed") == true)
+        #expect(recorder.lines.contains { $0.contains("scan finished with failures") })
     }
 
     @Test func testScannerRejectsConcurrentScanWithStableErrorCode() async throws {
