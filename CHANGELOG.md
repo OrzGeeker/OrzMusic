@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.7] — 2026-12-04
 
 ### 修复
 - **`/api/scan` 逐文件泄漏 2 个 pipe fd**（issue #125）：`ProcessRunner` 以前在
