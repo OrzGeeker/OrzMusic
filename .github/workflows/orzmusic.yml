@@ -69,6 +69,15 @@ jobs:
         if: steps.scope.outputs.server == 'true'
         run: swift test
 
+      # issue #125 门禁：Docker 默认 nofile=1024，即报告里出事的那条线。
+      # 低 fd 上限下跑「600 次子进程调用」+「扫 500 个文件」，旧实现会在这里
+      # EMFILE（每文件 2 个 pipe fd）；现在必须全绿。
+      - name: fd 泄漏门禁（nofile=1024）
+        if: steps.scope.outputs.server == 'true'
+        env:
+          ORZ_LOW_NOFILE_GATE: "1"
+        run: bash -c 'ulimit -n 1024 && swift test --skip-build --filter LowFileDescriptorGateTests'
+
       # ---- 前端：WASM 与浏览器测试 ----
       - name: 安装 Web WASM SDK
         if: steps.scope.outputs.web == 'true'
