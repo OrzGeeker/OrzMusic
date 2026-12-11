@@ -68,3 +68,5 @@
 | 2026-12-03 | 本批 | LIC-03 / LIC-04 | sc68 通过 GitHub issue 发出（zingzong#2）；发现源码树含 Wothke 的 webAudio68，需第二个许可或改回 pristine 2.2.1；决定**不用服务端解码妥协** |
 | 2026-12-03 | `v0.1.3` | — | 服务端 0.1.3 已发布（含 `?group=` 与备案号占位），镜像 digest `sha256:ea74ad79…d4d94a`，待部署生产 |
 | 2026-12-02 | 本批 | LIC-01 / LIC-02 | 改用 GitHub issue 发出：libsidplayfp#289、asap#5；LIC-03（sc68）无官方 GitHub 仓库，待 SourceForge 账号 |
+| 2026-12-11 | — | LIC-01~03 | 巡检：三个 issue 均 OPEN 且 **0 评论**（等 9/9/8 天），按规则 12-16 / 12-17 起 ping |
+| 2026-12-11 | 本批 | LIC-04 | 找到渠道 `info@wothke.ch`（About 页）并**发出**（用户手动）；核实他的代码**已在原生 libsc68.a 里**（`-DEMSCRIPTEN=1`），不是可绕过的形式问题 |
