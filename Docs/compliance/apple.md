@@ -40,7 +40,7 @@ XCFramework to the App Store without a compliance plan.**
 | LIC-01 | libsidplayfp 3.0.2 | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 |
 | LIC-02 | asap 8.0.0 | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 |
 | LIC-03 | sc68 2.2.1（含本地改动） | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2) | 📤 已发，等回复 |
-| LIC-04 | webAudio68 包装层（同一份源码树） | Juergen Wothke（Bitbucket） | ⬜ 无渠道｜可改回 pristine 2.2.1 规避 |
+| LIC-04 | webAudio68 包装层（同一份源码树） | Juergen Wothke `info@wothke.ch` | 📤 已发（2026-12-11），等回复；他的代码已在原生 `libsc68.a` 里，必须拿到 |
 
 台账与邮件草稿：`Docs/compliance/license-exceptions.md`。**在回信之前不动架构**。
 

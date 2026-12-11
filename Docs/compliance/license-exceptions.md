@@ -13,7 +13,9 @@
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | 2 周无回复 → 在 issue 里礼貌 ping；6 周仍无 → 记为无回复 |
 | LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | 同上 |
 | LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（sc68 无官方仓库，选了他维护、README 引用 sc68、且有过许可讨论的仓库） | 📤 已发，等回复 | 2026-12-03 | 2 周 ping；6 周记无回复 |
-| LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | Juergen Wothke：GitHub 仓库已迁 Bitbucket（`wothke/sc68-2.2.1`），需 Bitbucket 账号或站内联系方式 | ⬜ 未发 | — | **若 LIC-03 获批但 LIC-04 无渠道，就重新 vendor 上游 pristine 2.2.1（只受 benjihan 约束）** |
+| LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开；备选：Bitbucket `wothke/sc68-2.2.1` 的 PR 通道、[博客文章](https://jwothke.wordpress.com/2023/09/18/an-old-player-revisited/)评论区） | 📤 已发，等回复 | 2026-12-11 | 2026-12-25 ping（先去博客留评论，**顺带写明是从 QQ 邮箱发的、可能进垃圾箱**）；2027-01-22 记无回复 |
+
+草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
 
 状态取值：📝 待发 / 📤 已发 / 💬 有回复 / ✅ 获批 / ❌ 拒绝 / ⏳ 超时无回复。
 
@@ -24,6 +26,15 @@ Gerard）。只拿到 benjihan 的许可不够 —— 除非改回上游 pristin
 
 **渠道选择**：优先 GitHub issue —— 公开、可追踪、不需要对方邮箱，而且对方在 issue 里的一句
 确认就是书面许可，链接直接留在台账里。只有没有官方 GitHub 仓库的（sc68）才退回工单/邮件。
+
+**2026-12-11 更正：LIC-04 是有渠道的。** 之前记的"需 Bitbucket 账号或站内联系方式"是错的 ——
+Wothke 主页 About 页公开了邮箱 `info@wothke.ch`（域 `wothke.ch` MX 正常、SPF 已配）。
+
+**同时更正一个更要紧的事实：LIC-04 不是形式问题。** `script/build-native-libs.sh:521` 的原生构建
+带 `-DEMSCRIPTEN=1 -DEMSCRIPTEN_KEEPALIVE=`，`build_libsc68()` 编译 `api68 emu68 file68 io68 unice68`
+全部 `.c`，所以他的 `#ifdef EMSCRIPTEN` 改动和 `file68/replay.c` **确实在 iOS/Android/macOS 的
+`libsc68.a` 里**（只有 `emscripten/adapter.c` 被排除）。结论：这条不拿到许可，sc68 依然过不了
+商店分发；"改回 pristine 2.2.1"也因此不是半天工程 —— 原生端目前依赖他的内存 I/O 分支。
 
 原稿保留在 `license-exceptions/`（LIC-01/02 的内容与 issue 正文一致，作为存档；
 LIC-03 仍可照 [`sc68.md`](license-exceptions/sc68.md) 去 SourceForge 提工单）。
@@ -76,12 +87,15 @@ gh issue view 5 --repo pfusik/asap --json state,comments \
 | ⏳ 超时 | 记为"无回复"，按拒绝处理；后续如果有版本升级可以再问一次 |
 | 💬 反问细节 | 回信要能立刻给：链接、版本、链接方式（静态）、补丁 diff、分发渠道、我们的许可证 |
 
-## 三个结果组合下客户端的样子
+## 结果组合下客户端的样子
+
+SC68 需要 **LIC-03 与 LIC-04 同时**获批（两者任一被拒 → sc68 走服务端）。SID / SAP 各自独立。
 
 | 结果 | 客户端原生 | 走服务端 |
 |---|---|---|
-| 3 个全批准 | 23 个格式 | 无 |
+| 3 个全批准（sid + sap + sc68 的两个作者） | 23 个格式 | 无 |
 | 只批 sid | 23 − sap/sc68 | sap、sc68 |
+| 批了 LIC-03 但 LIC-04 被拒 | 仍是 23 − sap/sc68 | sap、sc68 |
 | 全拒绝 | 20 个格式 | sid、sap、sc68（或按 [替代库调研](../compliance/apple.md) 换 SAP） |
 
 **在等回复期间不要动架构**：`store` profile 的方案已经写清楚，随时可以启动，不必提前付代价。
