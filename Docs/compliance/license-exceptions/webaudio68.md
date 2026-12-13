@@ -1,7 +1,11 @@
 # LIC-04 · webAudio68 例外请求草稿
 
-> 📤 2026-12-11：**已发出**（用户手动从邮箱发出，等回复）。渠道 **`info@wothke.ch`**。
-> 跟进：2026-12-25 未回 → 去博客文章留一条简短评论；2027-01-22 仍无 → 台账记"无回复"。
+> ✅ **2026-12-11 已获批**（附条件）：Jürgen 回信 "Fine by me, however Benjamin Gerard is the author
+> of the original sc68 code and you'll have to make sure that he is fine with it too."
+> 原文见 [`approvals/webaudio68.md`](approvals/webaudio68.md)。不需要 12-25 的 ping，不用走博客/PR 兜底。
+> 条件项 = LIC-03（[`sc68.md`](sc68.md)，[benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)），仍在等回复。
+
+> 📤 2026-12-11：**已发出**（用户手动从邮箱发出）。渠道 **`info@wothke.ch`**。
 > 上一版台账写"需 Bitbucket 账号或站内联系方式"是错的 —— 他主页 About 页公开了邮箱和邮政地址。
 
 ## 发送记录
@@ -166,6 +170,6 @@ GPLv3 sections 6 and 11, provided that:
 
 | 回复 | 动作 |
 |---|---|
-| ✅ 同意（邮件一句也算） | 存 `approvals/webaudio68.md`（含邮件原文/日期）；APP-01 的 sc68 阻塞只剩 LIC-03 |
+| ✅ 同意（邮件一句也算） | ✅ 已发生：`approvals/webaudio68.md`；APP-01 的 sc68 阻塞只剩 LIC-03 |
 | ❌ 拒绝 | 走"重新 vendor 上游 pristine 2.2.1"：需要补原生端的内存 I/O 与 replay 注册（他这层要重写），并重跑 conformance；在台账记原因与日期 |
 | 💬 反问 | 立刻能给的：diff、版本 `2.2.1`、静态链接、分发渠道、我们的许可证、如何署名 |

@@ -12,10 +12,29 @@
 |---|---|---|---|---|---|---|---|
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | 2 周无回复 → 在 issue 里礼貌 ping；6 周仍无 → 记为无回复 |
 | LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | 同上 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（sc68 无官方仓库，选了他维护、README 引用 sc68、且有过许可讨论的仓库） | 📤 已发，等回复 | 2026-12-03 | 2 周 ping；6 周记无回复 |
-| LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开；备选：Bitbucket `wothke/sc68-2.2.1` 的 PR 通道、[博客文章](https://jwothke.wordpress.com/2023/09/18/an-old-player-revisited/)评论区） | 📤 已发，等回复 | 2026-12-11 | 2026-12-25 ping（先去博客留评论，**顺带写明是从 QQ 邮箱发的、可能进垃圾箱**）；2027-01-22 记无回复 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **邮件 `benjihan@users.sourceforge.net`**（主路）= 2026-12-11 发；② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更） | 📤 已发（issue + 邮件），等回复 | 2026-12-03（issue）/ 2026-12-11（邮件） | **2026-12-18** 邮件一周无回 → 回 issue ping（写明已发邮件）；2027-01-22 仍无回 → 记无回复 |
+| LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
 草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
+
+**2026-12-11 回信：LIC-04 获批。** Jürgen Wothke（同一天）回复 "Fine by me, however
+Benjamin Gerard is the author of the original sc68 code and you'll have to make sure that he is fine
+with it too." —— 他自己那一层（`#ifdef EMSCRIPTEN` 分支 + `file68/replay.c`）不要求改措辞，
+直接按我们 proposed wording 算数。于是 sc68 进商店的**唯一剩余阻塞是 LIC-03**。
+回信里他把 `benjihan@users.sourceforge.net` 抄送了，属已知情况，不影响两条线各自独立。
+
+**2026-12-11 新发现：LIC-03 有邮件通道了。** Jürgen 回信的 `抄送` 字段给出
+`benjihan@users.sourceforge.net` —— SourceForge 用户名别名（`benjihan` 即 Benjamin Gérard），
+与 LIC-01 记录的 `drfiemost@users.sourceforge.net` 同一套规则，可信度高。
+两个后果：① Benjamin **今天已经收到过**这封请求（Jürgen 把回信抄给了他），直接发邮件不再是冷启动；
+② 不再依赖安静的 `zingzong#2` issue 当唯一入口，但 issue 仍留作书面凭证。
+邮件稿见 [`license-exceptions/sc68.md`](license-exceptions/sc68.md) 的「邮件跟进稿」。
+**2026-12-11 当天已发出**（收件人 `benjihan@users.sourceforge.net`，无抄送，署名 `wangzhizhou`）；
+首封不附 tarball，只报了 sha256，他索要 diff 再给。
+
+⚠️ SF 别名只在对方账号仍开着邮件转发时有效（老账号经常不看）。所以顺序是：先发邮件 →
+一周无回再回 issue ping（issue 里写明"已于某日发过邮件"，给两边留痕）。
+原文存 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)。
 
 状态取值：📝 待发 / 📤 已发 / 💬 有回复 / ✅ 获批 / ❌ 拒绝 / ⏳ 超时无回复。
 
@@ -52,6 +71,42 @@ gh issue view 5 --repo pfusik/asap --json state,comments \
 每次有回信**立刻**做三件事：更新本表 → 把回复原文（或评论链接）存进
 `license-exceptions/approvals/<project>.md` → 同步 `Docs/licensing.md` 与两端
 `THIRD_PARTY_NOTICES.md` 的 GPL 小节。
+
+### 2026-12-11 通道核查（`gh` 实测）
+
+| ID | issue | 状态 | 评论 | 对方最近活动 | 结论 |
+|---|---|---|---|---|---|
+| LIC-01 | [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | OPEN | 0 | `pushed_at` 2026-12-09（“Bump version”），仓库活跃，20 个 open issue | 人在、只是没回。**12-16 起可以 ping**，最多催一次 |
+| LIC-02 | [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | OPEN | 0 | `pushed_at` 2026-11-26，全仓只有 2 个 open issue | 小仓库、低噪声，9 天未回略反常但不算异常。**12-16 起 ping** |
+| LIC-03 | [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2) | OPEN | 0 | `pushed_at` **2023-11-17**（仓库基本停更，1 个 open issue） | ⚠️ **issue 基本没人看**，别再等。邮件通道是主路 |
+
+结论：LIC-03 必须走邮件（`benjihan@users.sourceforge.net`）；LIC-01/02 的 issue 渠道是健康的，
+只需耐心等 + 一次礼貌 ping。
+
+附注：zingzong 最近一次提交的 author 名是 **`Ben G. Han`** —— Benjamin Gérard 常用的合并笔名（BGH），
+不是另一个人；写信称呼 `Benjamin` 即可。
+
+### 2026-12-13 第二次核查：能不能靠 issue 解决
+
+三条仍 **0 评论、0 label、`updatedAt` = 创建时间**。但查到了三个能决定策略的证据：
+
+| 证据 | 内容 | 含义 |
+|---|---|---|
+| [libsidplayfp#59](https://github.com/libsidplayfp/libsidplayfp/issues/59)（2022-12-23，标题 `GPLv3`，已关） | 有人问“能不能 GPLv2/v3 双许可”，drfiemost 回：README 已写 "or later"，所以没问题——并补一句 **"Also please use the discussion section for questions."** | 他不排斥谈许可，但**讨厌在 issues 里展开讨论**。我们这条请求被归到了“该去 Discussions 的问题” |
+| drfiemost 的技术 issue 响应 | #276 十月连续 5 天来回；12-09 还在合 PR | 人没跑，只是我们这条被跳过 |
+| pfusik 的响应 + 代码来源 | 11-28 当天回设计讨论；asap 由他自己的 `fut` 生成，基本**单一作者**（GPL-2.0-or-later） | 一人点头就够，授权面最小，风险最低 |
+
+策略修正：
+
+1. **LIC-01** 仍有希望，但 ping 要改形式：3 行以内 + 一个现成的决策链接（请求正文 / proposed wording /
+   sha256 都不再重复），并明确“一句话 yes/no 即可，no 我也接受”。若想更贴他的习惯，可以同时在
+   Discussions 开一条同内容的帖，在 issue 里留链接（不要两边都说一遍全部内容）。
+2. **LIC-02** 同理，但他没有“别在 issue 里提问”的偏好记录，先按 issue ping，不动渠道。
+3. **LIC-03** issue 无望（仓库停更），只看邮件 `benjihan@users.sourceforge.net`。
+
+待注意：libsidplayfp 内含多处第三方代码（reSIDfp 等），维护者点头
+doesn't 自动等于所有贡献者同意 —— 业界惯例就是这么做的，风险低，但对外表述不要说成“全体版权人同意”。
+asap / zingzong 都是单作者，无此问题。
 
 ## 建议的许可条款文本（随信附上，供他们直接采用或改写）
 
@@ -90,6 +145,7 @@ gh issue view 5 --repo pfusik/asap --json state,comments \
 ## 结果组合下客户端的样子
 
 SC68 需要 **LIC-03 与 LIC-04 同时**获批（两者任一被拒 → sc68 走服务端）。SID / SAP 各自独立。
+LIC-04 已于 2026-12-11 ✅ 获批，所以 sc68 现在**只看 LIC-03**。
 
 | 结果 | 客户端原生 | 走服务端 |
 |---|---|---|
