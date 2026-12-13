@@ -32,11 +32,11 @@
     <link rel="icon" href="/brand/favicon.ico?v=20260727-rounded-v5" sizes="any">
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
-    <link rel="stylesheet" href="/audio/share.css?v=20261213-share-head-v1">
+    <link rel="stylesheet" href="/audio/share.css?v=20261213-share-space-v1">
 
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
-    <script defer src="/audio/share.js?v=20261213-share-head-v1"></script>
+    <script defer src="/audio/share.js?v=20261213-share-space-v1"></script>
 </head>
 <body class="share-page #if(isEmbed):is-embed#else:is-standalone#endif"
       data-share-url="#(shareURL)" data-embed-url="#(embedURL)"
@@ -113,11 +113,12 @@
             </button>
         </div>
 
-        <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
-
-        <p class="share-foot">
-            由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码
-        </p>
+        <div class="share-bottom">
+            <p class="share-foot">
+                由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码
+            </p>
+            <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+        </div>
     </main>
 
     <noscript>

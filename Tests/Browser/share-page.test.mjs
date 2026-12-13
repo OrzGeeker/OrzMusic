@@ -324,6 +324,26 @@ test('actions sit in the header in a fixed order, and no embed code is shown', (
     }
 });
 
+test('footer and status share one row, and embed mode fits 360×120', async () => {
+    const css = await readFile(new URL('../../Resources/Public/audio/share.css', import.meta.url), 'utf8');
+    const flat = css.replace(/\s+/g, ' ');
+
+    // 状态行并入署名行：复制/报错时不顶动布局，也不在中间留空洞
+    const bottom = view.match(/<div class="share-bottom">([\s\S]*?)<\/div>/);
+    assert.ok(bottom, '.share-bottom 必须存在');
+    assert.match(bottom[1], /class="share-foot"/);
+    assert.match(bottom[1], /id="shareStatus"/);
+    assert.match(flat, /\.share-bottom \{ display: flex; align-items: baseline; justify-content: space-between/);
+    assert.match(flat, /\.share-status \{ margin: 0; min-height: 0; text-align: right/);
+
+    // 嵌入版必须真的放得下：grid 的 place-items:center 会让卡片按 max-content 撑宽，
+    // 实测 360 的 iframe 里卡片会变成 405，所以这里钉住 display:block 与紧凑尺寸。
+    assert.match(flat, /\.is-embed \{ display: block; padding: 0; \}/);
+    assert.match(flat, /\.is-embed \.share-card \{[^}]*padding: 10px 12px/);
+    assert.match(flat, /\.is-embed \.share-play \{ width: 30px; height: 30px/);
+    assert.match(flat, /\.is-embed \.share-bottom \{ display: none; \}/);
+});
+
 test('there is no platform-specific share button — copy link covers every platform', () => {
     // 2026-12-13：删掉了「分享到 X」。没有平台支持站内播放，专用按钮只省一次粘贴，
     // 却暗示了一个我们做不到的能力；复制链接 + 系统分享已经覆盖全部场景。

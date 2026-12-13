@@ -39,12 +39,14 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     background: linear-gradient(180deg, #131714, #0e1210);
     border: 1px solid var(--line);
     border-radius: 20px;
-    padding: 20px 22px 18px;
+    padding: 22px 24px 20px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, .38);
 }
 
-/* 嵌入模式：撑满 iframe，不要外卡片阴影 */
-.is-embed { padding: 0; }
+/* 嵌入模式：撑满 iframe，不要外卡片阴影。
+   注意必须把 .share-page 的 grid 关掉：place-items:center 会让卡片按 max-content
+   撑宽（360 的 iframe 里卡片会变成 405），高度也跟着溢出。 */
+.is-embed { display: block; padding: 0; }
 .is-embed .share-card {
     width: 100%;
     height: 100vh;
@@ -54,18 +56,35 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 14px 16px;
+    /* 360×120 是推荐尺寸：只放「品牌 + 曲目 + 传输」，内容总高要压在 100 以内 */
+    padding: 10px 12px;
 }
 .is-embed .share-actions,
-.is-embed .share-foot { display: none; }
-.is-embed .share-head { margin-bottom: 12px; }
+.is-embed .share-bottom { display: none; }
+.is-embed .share-head { margin-bottom: 4px; }
+.is-embed .share-brand { gap: 6px; }
+.is-embed .share-brand img { width: 18px; height: 18px; }
+.is-embed .share-brand span { display: none; }
+.is-embed .share-format { display: none; }
+.is-embed .share-track h1 { margin: 0 0 1px; font-size: 14px; line-height: 1.2; }
+.is-embed .share-meta { font-size: 10px; line-height: 1.3; }
+.is-embed .share-transport {
+    margin-top: 8px;
+    grid-template-columns: 30px minmax(0, 1fr) auto auto;
+    gap: 8px;
+}
+.is-embed .share-play { width: 30px; height: 30px; border-width: 2px; }
+.is-embed .share-play svg { width: 13px; height: 13px; }
+.is-embed .share-mode { width: 22px; height: 22px; padding: 0; justify-content: center; }
+.is-embed .share-mode svg { width: 12px; height: 12px; }
+.is-embed .share-clock { font-size: 10px; min-width: 24px; }
 
 .share-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 
 .share-brand {
@@ -100,7 +119,7 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
 }
 
 .share-track h1 {
-    margin: 10px 0 4px;
+    margin: 12px 0 6px;
     font-size: 22px;
     line-height: 1.25;
     letter-spacing: -.02em;
@@ -120,7 +139,7 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     grid-template-columns: 52px 1fr auto;
     align-items: center;
     gap: 14px;
-    margin: 20px 0 6px;
+    margin: 20px 0 0;
 }
 
 .share-play {
@@ -174,9 +193,18 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     text-align: right;
 }
 
+/* 状态与署名同一行：复制/报错时既不顶动布局，也不在中间留一段空白 */
+.share-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 14px;
+}
 .share-status {
-    margin: 4px 0 0;
-    min-height: 16px;
+    margin: 0;
+    min-height: 0;
+    text-align: right;
     color: var(--muted);
     font-size: 11px;
 }
@@ -204,7 +232,8 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
 .share-actions button:hover { color: var(--text); background: #1a1f1b; border-color: var(--line); }
 
 .share-foot {
-    margin: 14px 0 0;
+    margin: 0;
+    min-width: 0;
     color: #626a65;
     font-size: 11px;
 }
@@ -253,7 +282,6 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
 }
 .share-mode svg { flex: none; opacity: .85; }
 .is-embed .share-mode span { display: none; }
-.is-embed .share-mode { width: 30px; height: 30px; padding: 0; justify-content: center; }
 @media (max-width: 420px) {
     .share-mode span { display: none; }
     .share-mode { width: 30px; height: 30px; padding: 0; justify-content: center; }
