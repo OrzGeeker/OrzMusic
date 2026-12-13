@@ -232,6 +232,29 @@ curl -fsS -X POST "http://127.0.0.1:8080/api/scan" \
 
 该导入方式不提供分片上传、断点续传、目录监听或关闭页面后的任务恢复。大文件或需要长期同步的曲库应先在服务器/NAS 上挂载为 `MUSIC_DIR`，再使用主服务扫描。
 
+## 分享页基址（反代部署建议配置）
+
+`/s/:id` 与 `/embed/:id` 的 Open Graph 里 `og:url` / `og:image` / `og:audio` 必须是绝对地址。
+
+| 变量 | 示例 | 缺省表现 |
+|---|---|---|
+| `PUBLIC_BASE_URL` | `https://music.jokerhub.cn` | 按请求头 `Host` + `X-Forwarded-Proto` 推导 |
+
+反代后面拿到的 `Host` 未必是对外域名（内网容器名、`localhost`、端口映射都会漏出来），
+所以**对外部署建议显式配一条**，否则分享出去的卡片链接指向内网地址。
+
+```bash
+# docker（写进 .env 或 compose environment）
+PUBLIC_BASE_URL=https://music.jokerhub.cn docker compose up -d
+```
+
+确认方式：
+
+```bash
+curl -s https://<host>/s/<song-id> | grep -o 'og:url" content="[^"]*"'
+# 期望输出对外域名，而不是容器内网 Host
+```
+
 ## 站点合规信息（可选）
 
 前端的备案号与"对应源码"入口由三个环境变量控制，**全部可缺省**：
