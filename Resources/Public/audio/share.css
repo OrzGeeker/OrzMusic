@@ -57,8 +57,16 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     padding: 14px 16px;
 }
 .is-embed .share-actions,
-.is-embed .share-embed-code,
 .is-embed .share-foot { display: none; }
+.is-embed .share-head { margin-bottom: 12px; }
+
+.share-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
 
 .share-brand {
     display: inline-flex;
@@ -66,7 +74,6 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
     gap: 8px;
     text-decoration: none;
     color: inherit;
-    margin-bottom: 18px;
 }
 .share-brand img { width: 30px; height: 30px; }
 .share-brand strong { font-size: 14px; letter-spacing: -.02em; }
@@ -177,42 +184,24 @@ button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
 
 .share-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
+    align-items: center;
+    gap: 4px;
+    flex: none;
 }
+/* 嵌入代码不再展示在页面上：点「复制嵌入代码」直接拿到，页面对普通听众保持干净。 */
 .share-actions button {
-    border: 1px solid var(--line);
-    background: #171b18;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--muted);
     border-radius: 9px;
-    padding: 7px 12px;
-    font-size: 12px;
-    transition: .15s;
+    padding: 0;
+    transition: color .15s, background .15s, border-color .15s;
 }
-.share-actions button:hover { color: var(--text); border-color: #3b443e; }
-
-.share-embed-code { margin-top: 12px; }
-.share-embed-code summary {
-    cursor: pointer;
-    color: var(--muted);
-    font-size: 12px;
-    padding: 4px 0;
-}
-.share-embed-code pre {
-    margin: 8px 0 0;
-    padding: 10px;
-    background: #0a0d0b;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    color: #9aa39d;
-    font-size: 11px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
+.share-actions button:hover { color: var(--text); background: #1a1f1b; border-color: var(--line); }
 
 .share-foot {
     margin: 14px 0 0;

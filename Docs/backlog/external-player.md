@@ -39,6 +39,7 @@ legacy 文档地址 `developer.x.com/en/docs/x-for-websites/cards/overview/playe
 | `Sources/App/Controllers/ShareController.swift` | `/s/:id` 与 `/embed/:id`，服务端算好标题/描述/绝对地址/MIME |
 | `Resources/Views/share.leaf` | 分享页与嵌入页共用的模板（`isEmbed` 区分） |
 | `Resources/Public/audio/share.js` | 播放/拖动/模式切换/复制链接/复制嵌入代码/系统分享 |
+| — | 三个动作（复制链接 / 复制嵌入代码 / 分享…）放在页头品牌行右侧，页面**不展示**嵌入代码本身：普通听众不需要读 `<iframe>`，需要的人点一下就在剪贴板里。
 | `Resources/Public/audio/share.css` | 独立样式，**不加载 app.css**（那套是主播放器外壳） |
 | `Resources/Public/brand/orz-og-1200x630.{svg,png}` | 1.91:1 社交卡片图。改图只动 SVG，再跑 `rsvg-convert -w 1200 -h 630 Resources/Public/brand/orz-og-1200x630.svg -o Resources/Public/brand/orz-og-1200x630.png` |
 | `Resources/Views/player.leaf` + `app.js` | 播放坞「正在播放」右侧的复制短链按钮 |

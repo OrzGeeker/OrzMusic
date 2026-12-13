@@ -55,7 +55,6 @@ async function bootSharePage({ search = '/s/song-1', shareTitle = 'Ocean Loader'
         shareClock: fakeElement(),
         shareTime: fakeElement(),
         shareStatus: fakeElement(),
-        shareEmbedSnippet: fakeElement(),
         shareMode: fakeElement(),
         shareModeLabel: fakeElement(),
     };
@@ -247,7 +246,6 @@ test('share actions copy the canonical link and the embed snippet', async () => 
     assert.equal(page.copied[0], 'https://music.example.com/s/song-1');
     assert.match(page.copied[1], /<iframe src="https:\/\/music\.example\.com\/embed\/song-1"/);
     assert.equal(page.elements.shareStatus.textContent, '嵌入代码已复制');
-    assert.match(page.elements.shareEmbedSnippet.textContent, /\/embed\/song-1/);
 });
 
 test('mode toggle switches to loop and carries the mode into links', async () => {
@@ -258,7 +256,6 @@ test('mode toggle switches to loop and carries the mode into links', async () =>
     page.click(page.elements.shareMode);
     assert.equal(page.elements.shareModeLabel.textContent, '单曲循环');
     assert.equal(page.elements.shareMode.attributes['aria-pressed'], 'true');
-    assert.match(page.elements.shareEmbedSnippet.textContent, /\/embed\/song-1\?mode=loop/);
     assert.equal(page.history.replaced.at(-1), 'https://music.example.com/s/song-1?mode=loop');
 
     page.click(page.actions['copy-link']);
@@ -279,7 +276,9 @@ test('a link shared with ?mode=loop starts in loop mode', async () => {
     const page = await bootSharePage({ mode: 'loop' });
     assert.equal(page.elements.shareModeLabel.textContent, '单曲循环');
     assert.equal(page.elements.shareMode.attributes['aria-pressed'], 'true');
-    assert.match(page.elements.shareEmbedSnippet.textContent, /\?mode=loop/);
+    page.click(page.actions['copy-embed']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.match(page.copied.at(-1), /\/embed\/song-1\?mode=loop/);
 });
 
 test('loop mode replays on end, once mode stops', async () => {
@@ -300,6 +299,29 @@ test('loop mode replays on end, once mode stops', async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(once.calls.play.length, 1, '单次模式下播完不再自动播');
     assert.equal(once.elements.sharePlay.classes.has('is-playing'), false);
+});
+
+test('actions sit in the header in a fixed order, and no embed code is shown', () => {
+    // 页面只给听众看：嵌入代码不再展示，点「复制嵌入代码」直接进剪贴板。
+    assert.doesNotMatch(view, /<details/, '不要再把 iframe 代码摊在页面上');
+    assert.doesNotMatch(view, /shareEmbedSnippet/, '容器元素已删除');
+
+    const head = view.match(/<div class="share-head">([\s\S]*?)<div class="share-track">/);
+    assert.ok(head, '.share-head 必须包含品牌与动作区');
+    assert.match(head[1], /class="share-brand"/);
+    assert.match(head[1], /class="share-actions"/);
+
+    const order = [...head[1].matchAll(/data-action="([a-z-]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(order, ['copy-link', 'copy-embed', 'share-native'],
+        '按钮顺序：复制链接 → 复制嵌入代码 → 分享…');
+
+    // 图标按钮不能只剩一个没有文字说明的方块
+    for (const action of ['copy-link', 'copy-embed', 'share-native']) {
+        const button = head[1].match(new RegExp(`<button[^>]*data-action="${action}"[\\s\\S]*?</button>`));
+        assert.ok(button, `${action} 按钮缺失`);
+        assert.match(button[0], /aria-label="/, `${action} 需要 aria-label`);
+        assert.match(button[0], /<svg/, `${action} 要用内联 SVG 图标`);
+    }
 });
 
 test('there is no platform-specific share button — copy link covers every platform', () => {

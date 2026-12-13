@@ -65,8 +65,6 @@
             modeButton.title = info.title;
         }
         if (modeLabel) modeLabel.textContent = info.label;
-        const pre = document.getElementById('shareEmbedSnippet');
-        if (pre) pre.textContent = embedSnippet();
         try {
             // 让地址栏里的链接直接可以被复制；replaceState 不新增历史记录。
             history.replaceState(null, '', isEmbedPage ? embedURLFor(mode) : shareURLFor(mode));

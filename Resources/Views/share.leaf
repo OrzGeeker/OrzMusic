@@ -32,21 +32,49 @@
     <link rel="icon" href="/brand/favicon.ico?v=20260727-rounded-v5" sizes="any">
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
-    <link rel="stylesheet" href="/audio/share.css?v=20261213-share-v1">
+    <link rel="stylesheet" href="/audio/share.css?v=20261213-share-head-v1">
 
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
-    <script defer src="/audio/share.js?v=20261213-share-v1"></script>
+    <script defer src="/audio/share.js?v=20261213-share-head-v1"></script>
 </head>
 <body class="share-page #if(isEmbed):is-embed#else:is-standalone#endif"
       data-share-url="#(shareURL)" data-embed-url="#(embedURL)"
       data-canonical-url="#(canonicalURL)" data-mode="#(playMode)">
 
     <main class="share-card">
-        <a class="share-brand" href="/" title="打开 OrzMusic">
-            <img src="/brand/orz-logo.svg" alt="">
-            <span><strong>Orz<span>Music</span></strong><small>CHIP AUDIO</small></span>
-        </a>
+        <div class="share-head">
+            <a class="share-brand" href="/" title="打开 OrzMusic">
+                <img src="/brand/orz-logo.svg" alt="">
+                <span><strong>Orz<span>Music</span></strong><small>CHIP AUDIO</small></span>
+            </a>
+            <div class="share-actions">
+                <button type="button" data-action="copy-link" title="复制链接" aria-label="复制链接">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                </button>
+                <button type="button" data-action="copy-embed" title="复制嵌入代码" aria-label="复制嵌入代码">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m16 18 6-6-6-6"></path>
+                        <path d="M8 6l-6 6 6 6"></path>
+                    </svg>
+                </button>
+                <button type="button" data-action="share-native" title="分享" aria-label="分享" hidden>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <path d="m8.6 13.5 6.8 4"></path>
+                        <path d="m15.4 6.5-6.8 4"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
 
         <div class="share-track">
             <em class="share-format">#(formatLabel)</em>
@@ -86,17 +114,6 @@
         </div>
 
         <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
-
-        <div class="share-actions">
-            <button type="button" data-action="copy-link">复制链接</button>
-            <button type="button" data-action="share-native" hidden>分享…</button>
-            <button type="button" data-action="copy-embed">复制嵌入代码</button>
-        </div>
-
-        <details class="share-embed-code" open>
-            <summary>嵌入到你的网页</summary>
-            <pre id="shareEmbedSnippet"></pre>
-        </details>
 
         <p class="share-foot">
             由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码
