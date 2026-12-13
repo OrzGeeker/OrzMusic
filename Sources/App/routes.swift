@@ -4,6 +4,8 @@ import Vapor
 func routes(_ app: Application) throws {
     // 前端页面
     try app.register(collection: FrontendController())
+    // 外链分享页 / 嵌入页（issue #19）
+    try app.register(collection: ShareController())
 
     // API
     try app.register(collection: SongController())

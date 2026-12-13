@@ -83,3 +83,19 @@
 .site-legal{margin:22px 10px 4px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10.5px;line-height:1.5;color:#5d655f}
 .site-legal a{color:#6d766f;text-decoration:none;white-space:nowrap}
 .site-legal a:hover{color:var(--accent)}
+
+/* 分享入口（issue #19）：播放坞左侧「正在播放」块里的复制短链按钮。 */
+.now-playing-body{min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;flex:1}
+.now-playing-copy{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1}
+.share-link-btn{flex:none;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:#151916;border-radius:9px;color:var(--muted);cursor:pointer;transition:color .15s,border-color .15s}
+.share-link-btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+.share-link-btn:disabled{opacity:.28;cursor:not-allowed}
+
+/* 播放模式切换（顺序 / 列表循环 / 单曲循环 / 随机）。
+   默认「顺序播放」保持原来的行为，非默认模式才高亮。 */
+.transport .play-mode-btn{width:auto;height:26px;gap:6px;padding:0 9px;display:inline-flex;align-items:center;border:1px solid var(--line);background:#151916;border-radius:8px;color:var(--muted);font-size:11px;cursor:pointer;transition:color .15s,border-color .15s,background .15s;white-space:nowrap;filter:none;box-shadow:none}
+.transport .play-mode-btn svg{width:15px;height:15px;filter:none}
+.transport .play-mode-btn:hover{color:var(--text);border-color:#3b443e}
+.transport .play-mode-btn.is-active{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-dim)}
+.transport .play-mode-btn svg{flex:none;opacity:.85}
+@media(max-width:720px){.play-mode-btn span{display:none}.transport .play-mode-btn{width:32px;height:32px;padding:0;justify-content:center;border-radius:10px}}

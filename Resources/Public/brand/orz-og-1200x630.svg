@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow" cx="72%" cy="-15%" r="70%">
+      <stop offset="0" stop-color="#1c2b23"/>
+      <stop offset="1" stop-color="#0b0d0c"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F4F2EA"/>
+      <stop offset="1" stop-color="#c9d2cc"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect x="1.5" y="1.5" width="1197" height="627" rx="0" fill="none" stroke="#20272200" />
+
+  <!-- 品牌标记：圆角近黑底 + 暖白 O 环 + 薄荷绿五柱 -->
+  <g transform="translate(96 176) scale(4.35)">
+    <rect width="64" height="64" rx="14" fill="#0B0D0C" stroke="#242a26" stroke-width="0.4"/>
+    <circle cx="32" cy="32" r="25" fill="none" stroke="url(#ring)" stroke-width="8"/>
+    <g fill="#39E58C">
+      <rect x="16" y="28" width="4" height="8" rx="2"/>
+      <rect x="23" y="24" width="4" height="16" rx="2"/>
+      <rect x="30" y="20" width="4" height="24" rx="2"/>
+      <rect x="37" y="24" width="4" height="16" rx="2"/>
+      <rect x="44" y="28" width="4" height="8" rx="2"/>
+    </g>
+  </g>
+
+  <text x="400" y="300" font-family="Inter, -apple-system, 'Helvetica Neue', sans-serif"
+        font-size="104" font-weight="700" letter-spacing="-3" fill="#F4F2EA">Orz<tspan fill="#39E58C">Music</tspan></text>
+
+  <text x="402" y="366" font-family="Inter, -apple-system, 'Helvetica Neue', sans-serif"
+        font-size="27" font-weight="600" letter-spacing="7" fill="#89918B">CHIP AUDIO PLAYER</text>
+
+  <!-- 底部一条频谱示意：呼应播放器里的可视化器 -->
+  <g fill="#39E58C" opacity="0.5">
+    <rect x="96"  y="520" width="6" height="26" rx="3"/>
+    <rect x="114" y="506" width="6" height="54" rx="3"/>
+    <rect x="132" y="492" width="6" height="82" rx="3"/>
+    <rect x="150" y="512" width="6" height="42" rx="3"/>
+    <rect x="168" y="498" width="6" height="70" rx="3"/>
+    <rect x="186" y="516" width="6" height="34" rx="3"/>
+    <rect x="204" y="504" width="6" height="58" rx="3"/>
+    <rect x="222" y="522" width="6" height="22" rx="3"/>
+  </g>
+
+  <text x="1104" y="536" text-anchor="end" font-family="Inter, -apple-system, 'Helvetica Neue', sans-serif"
+        font-size="24" fill="#626a65">SID · XM · MOD · SC68 · YM · SAP</text>
+</svg>

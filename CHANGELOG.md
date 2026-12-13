@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+### 新增
+- **播放模式**（Web）：顺序播放 / 列表循环 / 单曲循环 / 随机，播放坞右侧按钮循环切换，
+  选择存 `localStorage`（`orz.playMode`），管理令牌仍只进 `sessionStorage`。
+  以前播完列表最后一首就停住、要再点一次播放；现在「列表循环」会回到第一首，
+  「单曲循环」在播完时重复当前曲目（手动下一首仍前进，按各家播放器约定）。
+  新增 `Tests/Browser/playback-mode.test.mjs`（9 例）。
+- **分享页支持播放模式**：`/s/:id?mode=loop` 让分享出去的链接默认循环；`/s/` 与 `/embed/`
+  卡片里都能切换「单次播放 / 单曲循环」，切换会同步地址栏、复制链接和嵌入代码。
+  同时**移除「分享到 X」按钮**：没有平台支持站内播放，专用按钮只省一次粘贴，
+  复制链接 + 系统分享已覆盖全部场景。
+  主播放器在「单曲循环」下复制分享链接会自动带上 `?mode=loop`。
+  `Tests/Browser/share-page.test.mjs` 增至 12 例，`SharePageTests` 增至 9 例。
+- **外链独立播放器与分享页**（issue #19）：新增 `GET /s/:id`（可分享的独立页面）与
+  `GET /embed/:id`（`<iframe>` 嵌入版）。页面服务端渲染 Open Graph / Twitter
+  `summary_large_image` 元数据（标题、艺术家、专辑、格式、时长、`og:audio`），播放直接复用
+  `/audio/player.js` 的 `OrzAudioPlayer`，不复制解码逻辑。播放坞左侧新增「复制分享链接」按钮。
+  `og:audio` 按 `playStrategy` 选地址：容器格式给 `/raw`，芯片/模块格式给 `/stream`。
+  `og:image` 换成新做的 1.91:1 卡片图 `Resources/Public/brand/orz-og-1200x630.png`（1200×630）。
+  新增环境变量 **`PUBLIC_BASE_URL`**（反代场景必配，否则按 `Host`/`X-Forwarded-Proto` 推导）。
+  新增 `Tests/AppTests/SharePageTests.swift`（7 例）与
+  `Tests/Browser/share-page.test.mjs`（8 例，真跑 `share.js` 断言播放/切换/seek/复制/X intent）。
+  说明：X 的 Player Card 文档已下线，所以不做 `twitter:player`；平台上呈现为卡片 + 外链，
+  真正的内嵌播放走自己的 `<iframe>`。细节见 `Docs/backlog/external-player.md`。
+
 ## [0.1.7] — 2026-12-04
 
 ### 修复

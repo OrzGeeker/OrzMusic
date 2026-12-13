@@ -1,0 +1,271 @@
+/* 外链分享页 / 嵌入页（issue #19）。刻意不加载 app.css：
+   那套样式是主播放器的外壳（侧栏、播放坞、可视化器），分享页不需要。 */
+:root {
+    --bg: #0b0d0c;
+    --panel: #101311;
+    --line: #242a26;
+    --text: #f4f2ea;
+    --muted: #89918b;
+    --accent: #39e58c;
+    --accent-dim: rgba(57, 229, 140, .12);
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 70% -10%, #19231e 0, transparent 42%), var(--bg);
+    color: var(--text);
+    font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.share-page {
+    display: grid;
+    place-items: center;
+    padding: 28px 18px;
+    gap: 14px;
+}
+
+.share-card {
+    width: min(520px, 100%);
+    background: linear-gradient(180deg, #131714, #0e1210);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px 22px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .38);
+}
+
+/* 嵌入模式：撑满 iframe，不要外卡片阴影 */
+.is-embed { padding: 0; }
+.is-embed .share-card {
+    width: 100%;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 14px 16px;
+}
+.is-embed .share-actions,
+.is-embed .share-embed-code,
+.is-embed .share-foot { display: none; }
+
+.share-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: inherit;
+    margin-bottom: 18px;
+}
+.share-brand img { width: 30px; height: 30px; }
+.share-brand strong { font-size: 14px; letter-spacing: -.02em; }
+.share-brand strong span { color: var(--accent); font-weight: 650; }
+.share-brand small {
+    display: block;
+    color: #626a65;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .18em;
+}
+
+.share-format {
+    display: inline-block;
+    font-style: normal;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(57, 229, 140, .24);
+    border-radius: 6px;
+    padding: 3px 7px;
+}
+
+.share-track h1 {
+    margin: 10px 0 4px;
+    font-size: 22px;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+}
+.share-meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.share-sep { opacity: .5; margin: 0 4px; }
+.share-time { color: #666e69; }
+
+.share-transport {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    margin: 20px 0 6px;
+}
+
+.share-play {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: rgba(8, 13, 11, .5);
+    color: #f3f6f4;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(57, 229, 140, .28);
+    transition: transform .15s, box-shadow .15s;
+}
+.share-play:hover { transform: scale(1.04); box-shadow: 0 0 24px rgba(57, 229, 140, .4); }
+.share-play svg { width: 24px; height: 24px; fill: currentColor; }
+/* 播放/暂停图标靠 .is-playing 切换；不要用 hidden 属性（对 SVG <path> 无效） */
+.share-play .share-icon-pause { display: none; }
+.share-play.is-playing .share-icon-play { display: none; }
+.share-play.is-playing .share-icon-pause { display: block; }
+
+.share-seek {
+    position: relative;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+}
+.share-seek::before {
+    content: "";
+    position: absolute;
+    inset: 9px 0 auto;
+    height: 3px;
+    border-radius: 2px;
+    background: #303631;
+}
+.share-seek-fill {
+    position: relative;
+    height: 3px;
+    width: 0;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.share-clock {
+    color: var(--muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    min-width: 30px;
+    text-align: right;
+}
+
+.share-status {
+    margin: 4px 0 0;
+    min-height: 16px;
+    color: var(--muted);
+    font-size: 11px;
+}
+.share-status.is-error { color: #ff8b8b; }
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.share-actions button {
+    border: 1px solid var(--line);
+    background: #171b18;
+    color: var(--muted);
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12px;
+    transition: .15s;
+}
+.share-actions button:hover { color: var(--text); border-color: #3b443e; }
+
+.share-embed-code { margin-top: 12px; }
+.share-embed-code summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 0;
+}
+.share-embed-code pre {
+    margin: 8px 0 0;
+    padding: 10px;
+    background: #0a0d0b;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: #9aa39d;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.share-foot {
+    margin: 14px 0 0;
+    color: #626a65;
+    font-size: 11px;
+}
+.share-foot a { color: var(--accent); text-decoration: none; }
+
+.share-noscript {
+    max-width: 520px;
+    color: var(--muted);
+    text-align: center;
+}
+.share-noscript a { color: var(--accent); }
+
+@media (max-width: 420px) {
+    .share-card { padding: 16px; border-radius: 16px; }
+    .share-track h1 { font-size: 19px; }
+    .share-transport { grid-template-columns: 46px 1fr auto; gap: 10px; }
+    .share-play { width: 46px; height: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* 分享页播放模式：单次播放 / 单曲循环。只有两种 —— 单曲页面没有队列，
+   列表循环和随机在这里没有意义（主播放器那四模式是另一套）。 */
+.share-transport { grid-template-columns: 52px 1fr auto auto; }
+.share-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    background: #151916;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+    transition: color .15s, border-color .15s, background .15s;
+}
+.share-mode:hover { color: var(--text); border-color: #3b443e; }
+.share-mode[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    background: var(--accent-dim);
+}
+.share-mode svg { flex: none; opacity: .85; }
+.is-embed .share-mode span { display: none; }
+.is-embed .share-mode { width: 30px; height: 30px; padding: 0; justify-content: center; }
+@media (max-width: 420px) {
+    .share-mode span { display: none; }
+    .share-mode { width: 30px; height: 30px; padding: 0; justify-content: center; }
+}

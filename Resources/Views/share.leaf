@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d0c">
+    <title>#(songTitle) · #(artistText) | OrzMusic</title>
+    <meta name="description" content="#(description)">
+    <link rel="canonical" href="#(canonicalURL)">
+
+    <meta property="og:type" content="music.song">
+    <meta property="og:site_name" content="#(siteName)">
+    <meta property="og:title" content="#(songTitle) · #(artistText)">
+    <meta property="og:description" content="#(description)">
+    <meta property="og:url" content="#(canonicalURL)">
+    <meta property="og:image" content="#(imageURL)">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="OrzMusic · #(songTitle) — #(artistText)">
+    <meta property="og:audio" content="#(audioURL)">
+    <meta property="og:audio:type" content="#(audioType)">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="#(songTitle) · #(artistText)">
+    <meta name="twitter:description" content="#(description)">
+    <meta name="twitter:image" content="#(imageURL)">
+    <meta name="twitter:image:alt" content="OrzMusic · #(songTitle) — #(artistText)">
+
+    <link rel="icon" href="/brand/favicon.ico?v=20260727-rounded-v5" sizes="any">
+    <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
+    <link rel="stylesheet" href="/audio/share.css?v=20261213-share-v1">
+
+    <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
+    <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
+    <script defer src="/audio/share.js?v=20261213-share-v1"></script>
+</head>
+<body class="share-page #if(isEmbed):is-embed#else:is-standalone#endif"
+      data-share-url="#(shareURL)" data-embed-url="#(embedURL)"
+      data-canonical-url="#(canonicalURL)" data-mode="#(playMode)">
+
+    <main class="share-card">
+        <a class="share-brand" href="/" title="打开 OrzMusic">
+            <img src="/brand/orz-logo.svg" alt="">
+            <span><strong>Orz<span>Music</span></strong><small>CHIP AUDIO</small></span>
+        </a>
+
+        <div class="share-track">
+            <em class="share-format">#(formatLabel)</em>
+            <h1>#(songTitle)</h1>
+            <p class="share-meta">
+                <span>#(artistText)</span>
+                #if(hasAlbum):
+                <span class="share-sep">·</span><span>#(albumText)</span>
+                #endif
+                <span class="share-time" id="shareTime" hidden></span>
+            </p>
+        </div>
+
+        <div class="share-transport">
+            <button type="button" class="share-play" id="sharePlay" aria-label="播放">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="share-icon-play" d="M8 5v14l11-7z"/>
+                    <path class="share-icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/>
+                </svg>
+            </button>
+            <div class="share-seek" id="shareSeek" role="slider" tabindex="0"
+                 aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span class="share-seek-fill" id="shareSeekFill"></span>
+            </div>
+            <span class="share-clock" id="shareClock">0:00</span>
+            <button type="button" class="share-mode" id="shareMode" aria-pressed="false"
+                    title="切换播放模式：单次播放 / 单曲循环">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 16V9a3 3 0 0 1 3-3h11"></path>
+                    <path d="m15 3 3 3-3 3"></path>
+                    <path d="M20 8v7a3 3 0 0 1-3 3H6"></path>
+                    <path d="m9 21-3-3 3-3"></path>
+                </svg>
+                <span id="shareModeLabel">单次播放</span>
+            </button>
+        </div>
+
+        <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+
+        <div class="share-actions">
+            <button type="button" data-action="copy-link">复制链接</button>
+            <button type="button" data-action="share-native" hidden>分享…</button>
+            <button type="button" data-action="copy-embed">复制嵌入代码</button>
+        </div>
+
+        <details class="share-embed-code" open>
+            <summary>嵌入到你的网页</summary>
+            <pre id="shareEmbedSnippet"></pre>
+        </details>
+
+        <p class="share-foot">
+            由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码
+        </p>
+    </main>
+
+    <noscript>
+        <p class="share-noscript">这个页面需要 JavaScript 才能播放。<a href="#(audioURL)">直接下载音频</a></p>
+    </noscript>
+</body>
+</html>
