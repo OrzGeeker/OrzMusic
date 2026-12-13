@@ -10,6 +10,15 @@ const ORZ_FORMATS = [
 const ORZ_IMPORT_EXTENSIONS=new Set(ORZ_FORMATS.map(item=>item.id).filter(id=>id!=='thx'));
 const ORZ_MAX_UPLOAD_BYTES=32*1024*1024;
 const ORZ_GROUPS=[['modules','模块音乐'],['retro','复古主机'],['synth','芯片与合成'],['standard','常规音频'],['other','其他格式']];
+// 播放模式：顺序（播完列表停止）/ 列表循环 / 单曲循环 / 随机。
+// 顺序是默认值 —— 与三端既有行为一致，不因为升级突然变成循环播放。
+const PLAY_MODE_KEY='orz.playMode';
+const PLAY_MODES={
+    sequential:{label:'顺序播放',hint:'按顺序播到列表最后一首后停止'},
+    repeatAll:{label:'列表循环',hint:'播完最后一首后回到第一首'},
+    repeatOne:{label:'单曲循环',hint:'重复当前曲目，手动下一首仍会前进'},
+    shuffle:{label:'随机播放',hint:'随机挑选下一首，尽量不连续重复'}
+};
 const clamp=(value,min=0,max=1)=>Math.min(max,Math.max(min,Number(value)||0));
 // 进度条拖动：把指针位置换算成 0…1 的比例（时长/宽度为 0 时退回 0）。
 const seekFraction=(clientX,left,width)=>width>0?clamp((Number(clientX)-Number(left))/width):0;
@@ -40,12 +49,13 @@ const shortcutAction=(event,editable=isEditableTarget(event.target))=>{
 let player=null;
 function playerApp(){return{
     songs:[],page:1,perPage:50,hasMore:false,isLoading:false,totalResults:0,searchQuery:'',formatFilter:'',groupFilter:'',formatCounts:{},libraryTotal:0,
-    currentSong:null,selectedSong:null,queue:[],queueIndex:-1,isPlaying:false,isLoadingTrack:false,volume:.7,lastVolume:.7,progressPercent:0,currentTime:0,duration:0,seekPreview:null,seeking:false,seekTargetPercent:0,_seekPointerUp:null,
+    currentSong:null,selectedSong:null,queue:[],queueIndex:-1,playMode:'sequential',isPlaying:false,isLoadingTrack:false,volume:.7,lastVolume:.7,progressPercent:0,currentTime:0,duration:0,seekPreview:null,seeking:false,seekTargetPercent:0,_seekPointerUp:null,
     sidebarOpen:false,playlistOpen:false,shortcutOpen:false,importOpen:false,adminEnabled:false,adminToken:'',importItems:[],importRunning:false,_importPromise:null,playlists:[],newPlaylistName:'',toasts:[],toastId:0,_playlistsLoaded:false,_playlistsRequest:null,
     locating:false,locatedSongId:null,visualizerOpen:true,visualizerMode:'holographic',_visualizer:null,_visualizerInited:false,
     _shortcuts:[{key:'Space',label:'播放 / 暂停'},{key:'← / →',label:'前后 5 秒'},{key:'Shift + ← / →',label:'前后 15 秒'},{key:'↑ / ↓',label:'调整音量'},{key:'M',label:'静音'},{key:'P / N',label:'上一首 / 下一首'},{key:'L',label:'定位当前曲目'},{key:'V',label:'展开 / 收起声场'},{key:'Shift + V',label:'切换声场类型'},{key:'⌘K 或 /',label:'搜索'},{key:'Q',label:'播放队列'},{key:'I',label:'导入本地目录'},{key:'? 或 H',label:'显示快捷键帮助'},{key:'Esc',label:'关闭面板 / 清空搜索'}],
     get shortcuts(){return this._shortcuts.filter(item=>this.adminEnabled||item.key!=='I')},
     async init(){
+        this.playMode=this.readPlayMode();
         player=new OrzAudioPlayer(); player.volume=this.volume; this.attachPlayerCallbacks(); player.initWasm();
         this.adminToken=this.readAdminToken();
         this.refreshAdminStatus();
@@ -56,7 +66,7 @@ function playerApp(){return{
         // 拖动进度条时 `currentTime/progressPercent` 由手指位置决定，这里只同步时长，
         // 否则每帧 tick 都会把预览值弹回真实播放位置。
         player.onTimeUpdate=(ct,dur)=>{this.duration=dur||this.duration;this.isPlaying=player.isPlaying;if(this.seeking)return;this.currentTime=ct;this.progressPercent=dur>0?clamp(ct/dur)*100:0;if(dur>0&&this.currentSong&&!this.currentSong.duration)this.currentSong.duration=dur};
-        player.onEnded=()=>this.next(); player.onNext=()=>this.next(); player.onPrev=()=>this.prev();
+        player.onEnded=()=>this.handleEnded(); player.onNext=()=>this.next(); player.onPrev=()=>this.prev();
         player.onPlaybackStateChange=value=>{this.isPlaying=value;this.isLoadingTrack=false;this._syncVisualizer()};
         player.onError=error=>{this.isLoadingTrack=false;this.notify(`无法播放：${error?.message||'未知错误'}`,'error')};
         if(globalThis.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED===true)player.onDiagnostic=payload=>{void fetch('/api/diagnostics/playback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{})};
@@ -89,7 +99,11 @@ function playerApp(){return{
     get nowPlayingMeta(){if(!this.currentSong)return '支持 Native · WASM · Server 解码';const artist=this.currentSong.artist?.name||'未知艺术家';return `${artist} · ${this.currentSong.fileFormat.toUpperCase()} · ${this.strategyLabel(this.currentSong.playStrategy)}`},
     get activeList(){return this.songs.some(s=>s.id===this.currentSong?.id)?this.songs:this.queue},
     get currentIndex(){return this.activeList.findIndex(s=>s.id===this.currentSong?.id)},
-    get canPrev(){return this.currentIndex>0},get canNext(){return this.currentIndex>=0&&this.currentIndex<this.activeList.length-1},
+    get canPrev(){const i=this.currentIndex;if(i<0)return false;if(i>0)return true;return this.playMode==='repeatAll'&&this.activeList.length>1},
+    get canNext(){const i=this.currentIndex,list=this.activeList;if(i<0||!list.length)return false;if(i<list.length-1)return true;return this.playMode==='repeatAll'&&list.length>1},
+    get playModeLabel(){return PLAY_MODES[this.playMode]?.label||'顺序播放'},
+    get playModeHint(){return PLAY_MODES[this.playMode]?.hint||''},
+    get playModePrimary(){return this.playMode!=='sequential'},
     get importCreated(){return this.importItems.filter(item=>item.status==='created').length},
     get importDuplicates(){return this.importItems.filter(item=>item.status==='duplicate').length},
     get importFailed(){return this.importItems.filter(item=>item.status==='failed').length},
@@ -193,7 +207,41 @@ function playerApp(){return{
         await this.playSong(song);
     },
     async togglePlay(){if(player&&this.currentSong)this.isPlaying=await player.togglePlay()},
-    prev(){if(this.canPrev)this.playSong(this.activeList[this.currentIndex-1])},next(){if(this.canNext)this.playSong(this.activeList[this.currentIndex+1])},
+    // 分享当前曲目（issue #19）：只复制 `/s/:id` 短链，页面由服务端渲染，
+    // 带 OG/Twitter 元数据和独立播放器，不依赖本页状态。
+    // 分享链接带上默认播放模式：单曲循环 → `?mode=loop`，其余模式按「播完停止」。
+    // 分享页只有 once/loop 两种模式（单曲没有队列），所以这里不是四模式直传。
+    async copyShareLink(){const song=this.currentSong;if(!song)return;
+        const suffix=this.playMode==='repeatOne'?'?mode=loop':'';
+        const url=`${location.origin}/s/${song.id}${suffix}`;
+        try{await navigator.clipboard.writeText(url);this.notify(`分享链接已复制（${this.playModeLabel}）`)}catch(error){this.notify('复制失败，请手动复制地址栏链接','error')}},
+    prev(){const list=this.activeList,i=this.currentIndex;if(!list.length||i<0)return;
+        if(i>0){this.playSong(list[i-1]);return}
+        if(this.playMode==='repeatAll'&&list.length>1)this.playSong(list[list.length-1])},
+    // 手动「下一首」：单曲循环也照样前进（这是各家播放器的一致约定），
+    // 只有播完自动切歌时单曲循环才停留在当前曲目（见 handleEnded）。
+    next(){const list=this.activeList,i=this.currentIndex;if(!list.length)return;
+        if(i<0){this.playSong(list[0]);return}
+        if(this.playMode==='shuffle'){this.playAt(this.randomIndex());return}
+        if(i<list.length-1){this.playSong(list[i+1]);return}
+        if(this.playMode==='repeatAll'&&list.length>1)this.playSong(list[0])},
+    playAt(index){const list=this.activeList;if(index<0||index>=list.length)return;this.playSong(list[index])},
+    // 随机：尽量不连续重复同一首；只有一首时原地不动。
+    randomIndex(){const list=this.activeList;if(list.length<2)return this.currentIndex;
+        let index=this.currentIndex;let guard=0;
+        while(index===this.currentIndex&&guard++<32)index=Math.floor(Math.random()*list.length);
+        return index},
+    // 播完一首之后的行为，由播放模式决定。
+    handleEnded(){const list=this.activeList,i=this.currentIndex;
+        if(this.playMode==='repeatOne'&&this.currentSong){void this.playSong(this.currentSong);return}
+        if(this.playMode==='shuffle'&&list.length>1){this.playAt(this.randomIndex());return}
+        if(i>=0&&i<list.length-1){this.playSong(list[i+1]);return}
+        if(this.playMode==='repeatAll'&&list.length){this.playSong(list[0]);return}
+        this.stopAtEnd()},
+    stopAtEnd(){this.isPlaying=false;this.progressPercent=100;this.currentTime=this.duration},
+    readPlayMode(){try{const saved=localStorage.getItem(PLAY_MODE_KEY);return PLAY_MODES[saved]?saved:'sequential'}catch(error){return 'sequential'}},
+    setPlayMode(mode){if(!PLAY_MODES[mode])return;this.playMode=mode;try{localStorage.setItem(PLAY_MODE_KEY,mode)}catch(error){}},
+    cyclePlayMode(){const order=Object.keys(PLAY_MODES);const index=order.indexOf(this.playMode);this.setPlayMode(order[(index+1)%order.length]);this.notify(`播放模式：${this.playModeLabel}`)},
     // 进度条：按下即进入“拖动预览”，移动只更新填充/时间/气泡，抬手才真正 seek。
     // 对齐 Apple（Slider 的 scrubValue）与 Android（SeekBar 拖动中实时显示）。
     seekPercentOf(event){const rect=event.currentTarget.getBoundingClientRect();return{x:clamp(event.clientX-rect.left,0,rect.width),pct:seekFraction(event.clientX,rect.left,rect.width)}},

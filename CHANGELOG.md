@@ -1,5 +1,45 @@
 # Changelog
 
+## [Unreleased]
+
+### 新增
+- **播放模式**（Web）：顺序播放 / 列表循环 / 单曲循环 / 随机，播放坞右侧按钮循环切换，
+  选择存 `localStorage`（`orz.playMode`），管理令牌仍只进 `sessionStorage`。
+  以前播完列表最后一首就停住、要再点一次播放；现在「列表循环」会回到第一首，
+  「单曲循环」在播完时重复当前曲目（手动下一首仍前进，按各家播放器约定）。
+  新增 `Tests/Browser/playback-mode.test.mjs`（9 例）。
+- **分享页支持播放模式**：`/s/:id?mode=loop` 让分享出去的链接默认循环；`/s/` 与 `/embed/`
+  卡片里都能切换「单次播放 / 单曲循环」，切换会同步地址栏、复制链接和嵌入代码。
+  同时**移除「分享到 X」按钮**：没有平台支持站内播放，专用按钮只省一次粘贴，
+  复制链接 + 系统分享已覆盖全部场景。
+- **分享页动作区上移到页头**：复制链接 / 复制嵌入代码 / 分享… 三个图标按钮放到品牌行右侧，
+  页面不再展示 `<iframe>` 代码块（点「复制嵌入代码」直接进剪贴板），听众看到的只有
+  品牌、曲目、传输控件与模式切换。
+- **分享页垂直间距校准**：统一到 16/12/6/20/14 的节奏（页头→格式→标题→元信息→传输→署名），
+  状态提示并入署名行，复制成功/失败不再顶动布局或留出空洞。
+- **修嵌入版撑破 iframe**：`.share-page` 的 `place-items:center` 让卡片按 max-content 宽度
+  撑开（360 的 iframe 里实测 405 宽、120 高放不下内容）；嵌入模式改为 `display:block` 并
+  收紧字号/内边距，现在 360×120 正好放得下品牌、曲目与传输控件。
+  主播放器在「单曲循环」下复制分享链接会自动带上 `?mode=loop`。
+  `Tests/Browser/share-page.test.mjs` 增至 12 例，`SharePageTests` 增至 9 例。
+- **播放坞重排 + 图标全量 SVG 化**：主控制组（上一首/播放/下一首）固定窗口居中，
+  时间/分享/播放模式作为 `.transport-meta` 次级信息浮在右侧，音量独立；份额按钮
+  （分享、播放模式）收敛为 28px 图标按钮，视觉 28px、可点区域 44×44，非默认播放模式
+  才高亮。关闭/菜单/搜索/上传/折叠/队列移除/提示关闭等按钮一律改用内联 SVG，
+  列表行播放三角改用 CSS mask 而非 `content:"▶"`，避免 emoji/字体字形在
+  macOS/Windows/Android/Linux 上渲染不一致。新增 `Tests/Browser/icons-svg.test.mjs`（9 例）。
+- **外链独立播放器与分享页**（issue #19）：新增 `GET /s/:id`（可分享的独立页面）与
+  `GET /embed/:id`（`<iframe>` 嵌入版）。页面服务端渲染 Open Graph / Twitter
+  `summary_large_image` 元数据（标题、艺术家、专辑、格式、时长、`og:audio`），播放直接复用
+  `/audio/player.js` 的 `OrzAudioPlayer`，不复制解码逻辑。播放坞左侧新增「复制分享链接」按钮。
+  `og:audio` 按 `playStrategy` 选地址：容器格式给 `/raw`，芯片/模块格式给 `/stream`。
+  `og:image` 换成新做的 1.91:1 卡片图 `Resources/Public/brand/orz-og-1200x630.png`（1200×630）。
+  新增环境变量 **`PUBLIC_BASE_URL`**（反代场景必配，否则按 `Host`/`X-Forwarded-Proto` 推导）。
+  新增 `Tests/AppTests/SharePageTests.swift`（7 例）与
+  `Tests/Browser/share-page.test.mjs`（8 例，真跑 `share.js` 断言播放/切换/seek/复制/X intent）。
+  说明：X 的 Player Card 文档已下线，所以不做 `twitter:player`；平台上呈现为卡片 + 外链，
+  真正的内嵌播放走自己的 `<iframe>`。细节见 `Docs/backlog/external-player.md`。
+
 ## [0.1.7] — 2026-12-04
 
 ### 修复

@@ -94,7 +94,7 @@ function createApp(fetchImpl = defaultFetch, xhrHandler = defaultXhr) {
 
 const file = (name, size = 128, relativePath = '') => ({ name, size, webkitRelativePath: relativePath });
 
-test('directory import UI provides picker buttons that trigger hidden file inputs, never uses localStorage, and exposes the I shortcut', () => {
+test('directory import UI provides picker buttons that trigger hidden file inputs, keeps the admin token out of localStorage, and exposes the I shortcut', () => {
     assert.match(playerView, /webkitdirectory directory multiple/);
     assert.match(playerView, /app\.css\?v=[a-z0-9-]+/); // 版本号会随缓存失效策略调整，这里只钉“带版本参数”
     assert.match(playerView, /id="filePicker"[^>]*type="file" multiple/);
@@ -115,7 +115,10 @@ test('directory import UI provides picker buttons that trigger hidden file input
     assert.match(playerView, /class="import-hint-key">I<\/kbd>/);
     assert.match(source, /key:'I',label:'导入本地目录'/);
     assert.match(source, /sessionStorage\.getItem\('orz-admin-api-token'\)/);
-    assert.doesNotMatch(source, /localStorage/);
+    // 规则是「管理令牌只进 sessionStorage」，不是「app.js 一律不许用 localStorage」：
+    // 播放模式这类非敏感偏好本来就该跨会话保留（见 playback-mode.test.mjs）。
+    assert.doesNotMatch(source, /localStorage[^\n]*admin-api-token/);
+    assert.doesNotMatch(source, /localStorage[^\n]*adminToken/);
 });
 
 test('directory preflight accepts server-supported formats and rejects unsupported or oversized files', async () => {
