@@ -110,7 +110,6 @@
 .transport .play-mode-btn::after,.transport .share-link-btn::after{content:"";position:absolute;inset:-8px;border-radius:12px}
 .transport .share-link-btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.7}
 .transport .play-mode-btn svg{width:16px;height:16px;filter:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.transport .play-mode-btn svg text{stroke:none;fill:currentColor}
 .transport .play-mode-btn:hover,.transport .share-link-btn:hover{color:var(--text);background:#1a1f1b}
 .transport .play-mode-btn.is-active{color:var(--accent);background:var(--accent-dim);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
 

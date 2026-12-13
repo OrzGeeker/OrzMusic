@@ -54,6 +54,15 @@ test('dock and panel icon buttons carry real SVG', () => {
     assert.match(view, /class="search-icon"[^>]*>\s*<svg/);
 });
 
+test('no icon relies on <text> inside SVG', () => {
+    // 单曲循环原本用 <text>1</text> 画数字：那仍然是字体渲染，跨平台字宽/基线会跑。
+    // 数字类标记必须画成 path。
+    const svgText = view.match(/<svg[\s\S]*?<\/svg>/g) || [];
+    for (const svg of svgText) {
+        assert.doesNotMatch(svg, /<text[\s>]/, 'SVG 里不要用 <text>，改用 path');
+    }
+});
+
 test('list-row play state draws its triangle with a mask, not a glyph', () => {
     const rule = css.match(/\.row-play-state::before\{[^}]*\}/);
     assert.ok(rule, '.row-play-state::before 必须存在');
