@@ -17,7 +17,7 @@
 
 | 端 | 上线形态 | 版本 | 最大阻塞 |
 |---|---|---|---|
-| Web | 已公网可访问 `https://music.jokerhub.cn` | 服务端 0.1.2 | 无许可/隐私页、无限流（备案号占位已就绪） |
+| Web | 已公网可访问 `https://music.jokerhub.cn` | 服务端 0.2.0 | 无许可/隐私页、无限流（备案号占位已就绪） |
 | Apple | 未分发 | 0.5.0（iOS/macOS 26.0+） | **GPLv3 与 App Store 冲突**、无归档/上传管线 |
 | Android | 未上架 | 0.9.0（versionCode 900） | 隐私政策未托管、表单未填、账号未注册 |
 
@@ -70,3 +70,5 @@
 | 2026-12-02 | 本批 | LIC-01 / LIC-02 | 改用 GitHub issue 发出：libsidplayfp#289、asap#5；LIC-03（sc68）无官方 GitHub 仓库，待 SourceForge 账号 |
 | 2026-12-11 | — | LIC-01~03 | 巡检：三个 issue 均 OPEN 且 **0 评论**（等 9/9/8 天），按规则 12-16 / 12-17 起 ping |
 | 2026-12-11 | 本批 | LIC-04 | 找到渠道 `info@wothke.ch`（About 页）并**发出**（用户手动）；核实他的代码**已在原生 libsc68.a 里**（`-DEMSCRIPTEN=1`），不是可绕过的形式问题 |
+| 2026-12-13 | `v0.2.0` | LIC-04 | Jürgen 回复 "Fine by me" → LIC-04 ✅ 获批（附条件：Benjamin 也要同意），原文存 `license-exceptions/approvals/webaudio68.md`；LIC-03 增加邮件通道 `benjihan@users.sourceforge.net` 并已发出 |
+| 2026-12-13 | `v0.2.0` | — | 服务端 0.2.0 已发布（外链分享页 `/s/:id`、嵌入版 `/embed/:id`、四种播放模式），镜像 digest `sha256:075a2323…3e2517`，**已部署生产**（`/api/health` 返回 `version=0.2.0`、`commit=8ef386a`） |
