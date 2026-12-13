@@ -98,17 +98,21 @@ import VaporTesting
         }
     }
 
-    @Test func testDecodedFormatPointsOgAudioAtServerStream() async throws {
+    @Test func testWasmDecodeFormatOmitsOgAudioInsteadOfClaimingWav() async throws {
         let app = try await makeApp()
         defer { scheduleShutdown(app) }
-        // xm 走 wasmDecode，原始文件浏览器放不了，链接必须指向服务端解码流
+        // xm 走 wasmDecode：`/stream` 只是把原始模块字节吐回来，浏览器必须自己用 WASM 解码。
+        // 标成 audio/wav 会让抓取方拿到放不出来的东西，所以宁可不输出 og:audio。
         let song = try await makeSong(app, format: "xm")
         let id = try song.requireID()
 
         try await app.test(.GET, "/s/\(id)") { response in
             let body = response.body.string
-            #expect(body.contains("/api/songs/\(id)/stream"))
-            #expect(body.contains("audio/wav"))
+            #expect(!body.contains("og:audio"))
+            #expect(!body.contains("audio/wav"))
+            // noscript 兜底仍然给原始文件下载地址
+            #expect(body.contains("直接下载原始文件"))
+            #expect(body.contains("/api/songs/\(id)/raw"))
         }
     }
 

@@ -40,8 +40,14 @@ struct ShareController: RouteCollection {
         /// `once` / `loop`：分享链接可以带默认播放模式，页面内也能切换。
         let playMode: String
         let imageURL: String
+        /// `og:audio` 只在真的存在浏览器可播地址时才给：
+        /// 容器格式给原始文件，`serverDecode` 给转码 WAV；
+        /// `wasmDecode` 的 `/stream` 返回的是原始模块字节（浏览器放不了），所以不撒谎。
+        let hasPlayableAudio: Bool
         let audioURL: String
         let audioType: String
+        /// noscript 兜底下载地址：永远指向原始文件，和可播地址不是一回事。
+        let downloadURL: String
         let siteName: String
         let hasAlbum: Bool
         let isEmbed: Bool
@@ -82,11 +88,19 @@ struct ShareController: RouteCollection {
         let durationText = ShareController.durationText(song.duration)
         let formatLabel = song.fileFormat.uppercased()
 
-        // 抓取器只会看一眼 `<audio>` 的 MIME：容器格式给原始文件，
-        // 芯片/模块格式走服务端解码的 WAV，保证链接本身可播放。
-        let usesRaw = response.playStrategy == "directFile"
-        let audioURL = base + (usesRaw ? response.rawUrl : response.streamUrl)
-        let audioType = usesRaw ? ShareController.mimeType(for: song.fileFormat) : "audio/wav"
+        // 只有这两类策略能给出「抓取方点开真能放」的地址：
+        //   directFile   → 容器原件（mp3/ogg/flac/wav/m4a/aac）
+        //   serverDecode → `/stream` 是服务端转码出来的 WAV
+        // `wasmDecode` 的 `/stream` 只是把原始模块字节吐回来（浏览器必须靠 WASM 解码），
+        // 标成 audio/wav 属于误导，宁可不输出 og:audio。
+        let strategy = response.playStrategy
+        let hasPlayableAudio = strategy == "directFile" || strategy == "serverDecode"
+        let audioURL = hasPlayableAudio
+            ? base + (strategy == "directFile" ? response.rawUrl : response.streamUrl)
+            : ""
+        let audioType = hasPlayableAudio
+            ? (strategy == "directFile" ? ShareController.mimeType(for: song.fileFormat) : "audio/wav")
+            : ""
 
         var descriptionParts = [artistText]
         if let album = song.album?.title, !album.isEmpty {
@@ -113,8 +127,10 @@ struct ShareController: RouteCollection {
             canonicalURL: "\(base)/s/\(songID)",
             playMode: playMode.rawValue,
             imageURL: base + "/brand/orz-og-1200x630.png",
+            hasPlayableAudio: hasPlayableAudio,
             audioURL: audioURL,
             audioType: audioType,
+            downloadURL: base + response.rawUrl,
             siteName: "OrzMusic",
             hasAlbum: !(song.album?.title.isEmpty ?? true),
             isEmbed: isEmbed

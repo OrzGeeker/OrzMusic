@@ -18,8 +18,10 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="OrzMusic · #(songTitle) — #(artistText)">
+    #if(hasPlayableAudio):
     <meta property="og:audio" content="#(audioURL)">
     <meta property="og:audio:type" content="#(audioType)">
+    #endif
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="#(songTitle) · #(artistText)">
@@ -102,7 +104,7 @@
     </main>
 
     <noscript>
-        <p class="share-noscript">这个页面需要 JavaScript 才能播放。<a href="#(audioURL)">直接下载音频</a></p>
+        <p class="share-noscript">这个页面需要 JavaScript 才能播放。<a href="#(downloadURL)">直接下载原始文件</a></p>
     </noscript>
 </body>
 </html>
