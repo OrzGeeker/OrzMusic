@@ -49,10 +49,18 @@ function makeState({ mode = 'sequential', songs = SONGS, currentId = 'b', localS
 test('play mode control exists in the dock and is styled', () => {
     assert.match(view, /class="play-mode-btn"/);
     assert.match(view, /@click="cyclePlayMode"/);
-    assert.match(view, /x-text="playModeLabel"/);
-        const rule = css.match(/\.transport \.play-mode-btn\{[^}]*\}/);
-    assert.ok(rule, '.transport .play-mode-btn 必须有样式，否则按钮会退化成裸文字');
+    // 纯图标：四个形态各自 x-show，文字只进 title/aria-label，不再占常驻空间
+    for (const mode of ['sequential', 'repeatAll', 'repeatOne', 'shuffle']) {
+        assert.match(view, new RegExp(`x-show="playMode==='${mode}'"`), `缺少 ${mode} 图标`);
+    }
+    assert.match(view, /:aria-label="`播放模式：\$\{playModeLabel\}，点击切换`"/);
+    assert.match(view, /:title="`\$\{playModeLabel\} · \$\{playModeHint\}（点击切换）`"/);
+        // 分享与模式共用同一套「28px 图标按钮」样式（选择器是并列的）
+    const rule = css.match(/\.transport \.play-mode-btn,\.transport \.share-link-btn\{[^}]*\}/);
+    assert.ok(rule, '.transport .play-mode-btn / .share-link-btn 必须有样式');
     assert.match(rule[0], /display:inline-flex/);
+    assert.match(rule[0], /width:28px/, '图标按钮要小，不能带文字块宽度');
+    assert.match(rule[0], /background:transparent/, '默认不画底色，只有非默认模式才高亮');
     // 不能放进 .volume-control：那块在 ≤1000px 会 display:none，模式按钮会跟着消失
     const volume = view.match(/<div class="volume-control">[\s\S]*?<\/div>\s*<\/div>/);
     assert.ok(volume, 'volume-control 必须存在');
@@ -142,6 +150,37 @@ test('cycling walks sequential → repeatAll → repeatOne → shuffle → seque
     assert.equal(state.playMode, 'repeatAll');
     assert.equal(state.playModeLabel, '列表循环');
     assert.match(state.playModeHint, /第一首/);
+});
+
+test('share and mode live in a secondary cluster so the controls stay centered', () => {
+    // 主控制组（上一首/播放/下一首）必须保持视觉居中：时间 + 分享 + 模式
+    // 三者作为 .transport-meta 绝对定位在右侧，而不是挤在按钮中间。
+    const meta = view.match(/<div class="transport-meta">([\s\S]*?)<\/div>/);
+    assert.ok(meta, '.transport-meta 必须存在');
+    assert.match(meta[1], /dock-time/);
+    assert.match(meta[1], /share-link-btn/);
+    assert.match(meta[1], /play-mode-btn/);
+
+    const transport = view.match(/<div class="transport">([\s\S]*?)<div class="transport-meta">/);
+    assert.ok(transport);
+    assert.doesNotMatch(transport[1], /dock-time|share-link-btn|play-mode-btn/,
+        '主控制组里不能混入次级控件');
+
+    const cssFlat = css.replace(/\s+/g, ' ');
+    assert.match(cssFlat, /\.transport\{position:relative;display:flex;justify-content:center/);
+    assert.match(cssFlat, /\.transport-meta\{position:absolute;right:0;top:50%;transform:translateY\(-50%\)/);
+    // 窄屏必须回到文档流，否则绝对定位会压到播放按钮上
+    assert.match(cssFlat, /\.transport-meta\{position:static;transform:none;margin-left:auto/);
+});
+
+test('responsive dock rules stay inside their breakpoints', () => {
+    // 2026-12-13 踩过的坑：把 .dock-grid 的断点规则追加到文件末尾的另一个
+    // @media(max-width:1000px) 里，结果覆盖了 840 的单列规则，宽屏正常、窄屏溢出。
+    const flat = css.replace(/\s+/g, ' ');
+    assert.match(flat, /\.dock-grid\{grid-template-columns:minmax\(0,1fr\);grid-template-rows:52px 50px/,
+        '≤840 必须是单列，且用 minmax(0,1fr) 避免被内容撑宽');
+    assert.match(flat, /\.dock-grid\{grid-template-columns:minmax\(0,1fr\) minmax\(320px,1\.4fr\) minmax\(0,1fr\)/,
+        '≤1000 收起音量列后要用等宽空列，中间列才在窗口正中');
 });
 
 test('sharing carries the single-loop mode into the link', async () => {

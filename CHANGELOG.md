@@ -14,6 +14,12 @@
   复制链接 + 系统分享已覆盖全部场景。
   主播放器在「单曲循环」下复制分享链接会自动带上 `?mode=loop`。
   `Tests/Browser/share-page.test.mjs` 增至 12 例，`SharePageTests` 增至 9 例。
+- **播放坞重排 + 图标全量 SVG 化**：主控制组（上一首/播放/下一首）固定窗口居中，
+  时间/分享/播放模式作为 `.transport-meta` 次级信息浮在右侧，音量独立；份额按钮
+  （分享、播放模式）收敛为 28px 图标按钮，视觉 28px、可点区域 44×44，非默认播放模式
+  才高亮。关闭/菜单/搜索/上传/折叠/队列移除/提示关闭等按钮一律改用内联 SVG，
+  列表行播放三角改用 CSS mask 而非 `content:"▶"`，避免 emoji/字体字形在
+  macOS/Windows/Android/Linux 上渲染不一致。新增 `Tests/Browser/icons-svg.test.mjs`（9 例）。
 - **外链独立播放器与分享页**（issue #19）：新增 `GET /s/:id`（可分享的独立页面）与
   `GET /embed/:id`（`<iframe>` 嵌入版）。页面服务端渲染 Open Graph / Twitter
   `summary_large_image` 元数据（标题、艺术家、专辑、格式、时长、`og:audio`），播放直接复用

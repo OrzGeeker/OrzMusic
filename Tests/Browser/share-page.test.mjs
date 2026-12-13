@@ -143,6 +143,8 @@ test('share page carries Open Graph and player-facing metadata', () => {
                             'og:image', 'og:audio', 'og:audio:type']) {
         assert.match(view, new RegExp(`property="${property}"`), `缺少 ${property}`);
     }
+    // og:audio 必须被条件包住：wasmDecode 格式没有可播地址，不能撒谎
+    assert.match(view, /#if\(hasPlayableAudio\):[\s\S]*?og:audio[\s\S]*?#endif/);
     assert.match(view, /property="og:type" content="music.song"/);
     assert.match(view, /name="twitter:card" content="summary_large_image"/);
     // X 的 Player Card 文档已下线，写了也不保证渲染，别再引入
@@ -156,7 +158,7 @@ test('share page carries Open Graph and player-facing metadata', () => {
 test('share routes are registered and derive og:audio from play strategy', () => {
     assert.match(controller, /routes\.get\("s", ":id", use: page\)/);
     assert.match(controller, /routes\.get\("embed", ":id", use: embed\)/);
-    assert.match(controller, /usesRaw \? response\.rawUrl : response\.streamUrl/);
+    assert.match(controller, /let hasPlayableAudio = strategy == "directFile" \|\| strategy == "serverDecode"/);
     assert.match(controller, /PUBLIC_BASE_URL/);
 });
 
