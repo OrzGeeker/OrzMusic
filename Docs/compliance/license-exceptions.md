@@ -12,10 +12,27 @@
 |---|---|---|---|---|---|---|---|
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
 | LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **邮件 `benjihan@users.sourceforge.net`**（主路）= 2026-12-11 发；② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更） | 📤 已发（issue + 邮件），等回复 | 2026-12-03（issue）/ 2026-12-11（邮件） | **2026-12-18** 邮件一周无回 → 回 issue ping（写明已发邮件）；2027-01-22 仍无回 → 记无回复 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 🟡 邮件通道失效，待走转交 | issue 2026-12-03；邮件 2026-12-11（退信） | **2026-12-18** 回 issue ping（写明邮件退信、只剩此渠道）；2027-01-22 仍无回 → 记无回复 |
 | LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
 草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
+
+### 2026-12-14：LIC-03 邮件通道确认退信
+
+QQ 邮箱发送状态显示 **「投递失败，已退信」（2026-12-11 22:31）**，收件服务器直接退回 —— 
+`@users.sourceforge.net` 别名只在账号启用转发时才投递，他这条没启用或已失效。
+
+同时排除了备选地址：`sc68.atari.org` 上公布的 `ben@sashipa.com` / `sc68@sashipa.com`
+已随 **`sashipa.com` NXDOMAIN** 一并失效；他 GitHub 提交里的作者邮箱全是
+`benjihan@users.noreply.github.com`（隐私别名），拿不到真实地址。
+
+SourceForge 项目本身仍是活的（`/rest/p/sc68` 200），但 `/tickets` 与 `/mailing-lists`
+都是 404 —— 项目内没有工单系统也没有邮件列表，**唯一入口就是作者邮箱**。
+
+因此 LIC-03 改为：① 请 **Jürgen Wothke 转交**（他 12-11 的回信抄送了 Benjamin，
+通路是活的；他已同意自己那一层，转一句话成本极低），② GitHub issue 作书面凭证。
+转交请求稿见 [`license-exceptions/sc68.md`](license-exceptions/sc68.md#转交请求稿2026-12-14发给-jürgen请他转交)。
+⚠️ 12-18 那条 ping **不能再说「已发邮件」**：对方根本没收到，措辞已改成「邮件退信，只剩此渠道」。
 
 ### 2026-12-14 巡检：ping 稿已备好
 
