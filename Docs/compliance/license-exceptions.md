@@ -10,12 +10,26 @@
 
 | ID | 上游 | 版本 | 许可证 | 渠道 | 状态 | 发出 | 跟进 |
 |---|---|---|---|---|---|---|---|
-| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | 2 周无回复 → 在 issue 里礼貌 ping；6 周仍无 → 记为无回复 |
-| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | 同上 |
+| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
+| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
 | LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **邮件 `benjihan@users.sourceforge.net`**（主路）= 2026-12-11 发；② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更） | 📤 已发（issue + 邮件），等回复 | 2026-12-03（issue）/ 2026-12-11（邮件） | **2026-12-18** 邮件一周无回 → 回 issue ping（写明已发邮件）；2027-01-22 仍无回 → 记无回复 |
 | LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
 草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
+
+### 2026-12-14 巡检：ping 稿已备好
+
+三条 issue 仍零回复（LIC-01/02 满 12 天、LIC-03 满 11 天）。跟进文本已写进各自的
+`license-exceptions/<project>.md`，**到期复制粘贴即可**，不要再临场组织措辞：
+
+| 到期日 | 目标 | 稿件位置 |
+|---|---|---|
+| 2026-12-16 | libsidplayfp#289（含「按你 #59 的偏好可转 Discussions」一句） | [`license-exceptions/libsidplayfp.md`](license-exceptions/libsidplayfp.md#跟进-ping-稿2026-12-16-起可发) |
+| 2026-12-16 | asap#5 | [`license-exceptions/asap.md`](license-exceptions/asap.md#跟进-ping-稿2026-12-16-起可发) |
+| 2026-12-18 | zingzong#2（说明已于 12-11 发邮件 + Jürgen 已同意他那一层） | [`license-exceptions/sc68.md`](license-exceptions/sc68.md#跟进-ping-稿2026-12-18-起可发邮件发出满一周) |
+
+三条稿子共同遵守：**一封就够**、**一句话决策**（明确写 no 也接受）、**不重复论证**。
+发完只更新本表日期，不再追加第二封。
 
 **2026-12-11 回信：LIC-04 获批。** Jürgen Wothke（同一天）回复 "Fine by me, however
 Benjamin Gerard is the author of the original sc68 code and you'll have to make sure that he is fine
