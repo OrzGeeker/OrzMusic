@@ -93,3 +93,30 @@ GPLv3 sections 6 and 11, provided that:
 - [ ] 确认没有把**未公开**的服务器地址、密钥写进邮件
 - [ ] 附上 `Docs/licensing.md` 的链接，让对方看到我们自己的许可说明
 - [ ] 记住承诺：**补丁先发给他们**，否则条件 (a) 的"including any patch"会打脸
+
+---
+
+## 跟进 ping 稿（2026-12-16 起可发）
+
+原请求 2026-12-02 发出，两周零回复。ping 的三条原则：
+
+1. **一封就够**：只发一次，之后再无回复就按"无回复=拒绝"处理，不再追问。
+2. **一句话决策**：明确写出「yes / no 一句话就够」和「no 我也接受」，把对方的
+   决策成本压到最低——这类维护者通常不是不同意，而是"要写一段话解释"太贵。
+3. **不重复论证**：不重新贴请求全文，也不加新理由。原 issue 里已经有全部内容，
+   再贴一遍只会让回复变成"写一篇论文"。
+
+### 草稿（贴在 [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289)）
+
+```markdown
+Ping, sorry to bump. The ask is unchanged: a narrow GPLv3 §7 permission to ship
+this library's binary through app stores, source staying GPLv3 and public.
+A one-line "yes" or "no" is enough — if it's no, just say so and I'll drop it.
+
+One thing I remembered later: back in #59 you asked for questions to go to
+Discussions instead. If you'd rather answer there, say the word and I'll repost
+it there and close this.
+```
+
+> 为什么提 #59：他 2022 年明确说过「问题请用 Discussions 区」。提一句等于告诉他
+> "我读过你的规矩"，比再解释一遍许可条款有用；同时给他一条"换个地方回答"的下坡路。
