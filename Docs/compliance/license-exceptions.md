@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|---|---|
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
 | LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 🟡 Jürgen 无其他地址 → GitHub 兜底，目标已定 `benjihan/pngtopi1` | issue 2026-12-03；邮件 2026-12-11（退信）；转交请求 2026-12-14（12-15 答复）；兜底目标定 2026-12-15 | 在 pngtopi1 发短 issue 引到 zingzong#2（含「打扰无关仓库」致歉）；2026-12-18 照发 zingzong ping；2027-01-22 仍无回 → 记无回复 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 📤 已发（`pngtopi1#2` 主 + `zingzong#2` 凭证），等回复 | pngtopi1#2 2026-12-15；zingzong#2 2026-12-03；邮件 2026-12-11（退信）；转交 2026-12-14（12-15 答复） | **2026-12-18** 照发 zingzong ping；若 pngtopi1#2 一周无回 → 2026-12-22 在 pngtopi1 礼貌 nudge 一次（只一次）；2027-01-22 仍无回 → 记无回复 |
 | LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
 草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
@@ -34,8 +34,10 @@ SourceForge 项目本身仍是活的（`/rest/p/sc68` 200），但 `/tickets` �
 转交请求稿见 [`license-exceptions/sc68.md`](license-exceptions/sc68.md#转交请求稿2026-12-14-已发出收件人-jürgen)；
 **2026-12-14 已发出**（`info@wothke.ch`，回复 12-11 那封信保留上下文）。
 **2026-12-15 Jürgen 答复**：他也很久没联系 Ben，**没有别的可用地址**，建议走 GitHub 上他最近有提交的仓库。
-→ 改走 GitHub 兜底：候选 `pngtopi1`（2025-11）、`py-icepacker`（2025-09）、`unice68`（2024-09，与 sc68 相关）；
-草稿见 [`license-exceptions/sc68.md`](license-exceptions/sc68.md#github-兜底稿待确认仓库后发)。
+→ 改走 GitHub 兜底。**2026-12-15 已在 `benjihan/pngtopi1` 发出 issue**：
+<https://github.com/benjihan/pngtopi1/issues/2>（选它是因为 2025-11 他在那个仓库 10 小时内
+回过 user issue，是全部仓库里唯一有响应证据的）。草稿与依据见
+[`license-exceptions/sc68.md`](license-exceptions/sc68.md#github-兜底稿-2026-12-15-已发出--pngtopi12)。
 ⚠️ 12-18 那条 ping **不能再说「已发邮件」**：对方根本没收到，措辞已改成「邮件退信，只剩此渠道」。
 
 ### 2026-12-14 巡检：ping 稿已备好
