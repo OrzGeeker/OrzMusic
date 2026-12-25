@@ -98,7 +98,9 @@ GPLv3 sections 6 and 11, provided that:
 
 ---
 
-## 跟进 ping 稿（2026-12-16 起可发）
+## 跟进 ping 稿（✅ 2026-12-25 已发出）
+
+> 已发：https://github.com/pfusik/asap/issues/5#issuecomment-8058845822
 
 原请求 2026-12-02 发出，两周零回复。ping 的三条原则：
 
