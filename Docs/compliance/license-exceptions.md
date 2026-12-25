@@ -10,9 +10,9 @@
 
 | ID | 上游 | 版本 | 许可证 | 渠道 | 状态 | 发出 | 跟进 |
 |---|---|---|---|---|---|---|---|
-| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
-| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发，等回复 | 2026-12-02 | **2026-12-16 ping**（稿已就绪，见下）；6 周仍无 → 记为无回复 |
-| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 📤 已发（`pngtopi1#2` 主 + `zingzong#2` 凭证），等回复 | pngtopi1#2 2026-12-15；zingzong#2 2026-12-03；邮件 2026-12-11（退信）；转交 2026-12-14（12-15 答复） | **2026-12-18** 照发 zingzong ping；若 pngtopi1#2 一周无回 → 2026-12-22 在 pngtopi1 礼貌 nudge 一次（只一次）；2027-01-22 仍无回 → 记无回复 |
+| LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发 + **2026-12-25 ping 已发**，等回复 | 2026-12-02（ping 12-25） | **2027-01-13** 满 6 周仍无回 → 记无回复 |
+| LIC-02 | `asap` | 8.0.0 | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | 📤 已发 + **2026-12-25 ping 已发**，等回复 | 2026-12-02（ping 12-25） | **2027-01-13** 满 6 周仍无回 → 记无回复 |
+| LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 📤 已发 + **2026-12-25 两处 ping 均发**（pngtopi1#2 nudge + zingzong#2 ping） | pngtopi1#2 2026-12-15；zingzong#2 2026-12-03；邮件 2026-12-11（退信）；转交 2026-12-14（12-15 答复）；ping 2026-12-25 | **2027-01-22** 仍无回 → 记无回复（不再发第三封） |
 | LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
 草稿：[`license-exceptions/webaudio68.md`](license-exceptions/webaudio68.md)
@@ -39,6 +39,24 @@ SourceForge 项目本身仍是活的（`/rest/p/sc68` 200），但 `/tickets` �
 回过 user issue，是全部仓库里唯一有响应证据的）。草稿与依据见
 [`license-exceptions/sc68.md`](license-exceptions/sc68.md#github-兜底稿-2026-12-15-已发出--pngtopi12)。
 ⚠️ 12-18 那条 ping **不能再说「已发邮件」**：对方根本没收到，措辞已改成「邮件退信，只剩此渠道」。
+
+### 2026-12-25 巡检：三条超期 ping 与 pngtopi1 nudge 已补发
+
+12-16 / 12-18 / 12-22 三个跟进日期都漏掉了（用户 12-25 才回头查），当天补齐：
+
+| 目标 | 动作 | 链接 |
+|---|---|---|
+| libsidplayfp#289 | ping（含「可按你 #59 的偏好转 Discussions」） | [#289 comment](https://github.com/libsidplayfp/libsidplayfp/issues/289#issuecomment-8058844684) |
+| asap#5 | ping | [#5 comment](https://github.com/pfusik/asap/issues/5#issuecomment-8058845822) |
+| benjihan/zingzong#2 | ping（说明邮件退信 + 指向 pngtopi1#2） | [#2 comment](https://github.com/benjihan/zingzong/issues/2#issuecomment-8058847990) |
+| benjihan/pngtopi1#2 | nudge（只一次） | [#2 comment](https://github.com/benjihan/pngtopi1/issues/2#issuecomment-8058849488) |
+
+发之前的状态：四条 issue 全部 OPEN、零回复（LIC-01/02 已等 23 天、zingzong 22 天、pngtopi1 10 天）。
+对方活跃度：libsidplayfp **2026-12-24 还在推提交**（23 个 open issue），asap 11-26，pngtopi1 2025-11 ——
+所以 LIC-01 的 ping 时机最好。
+
+**后续只有截止日，没有新动作**：LIC-01/02 到 **2027-01-13**（满 6 周）仍无回 → 记无回复；
+LIC-03 到 **2027-01-22** 仍无回 → 记无回复。三条都不再发第三封。
 
 ### 2026-12-14 巡检：ping 稿已备好
 
