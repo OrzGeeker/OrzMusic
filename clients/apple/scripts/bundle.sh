@@ -52,15 +52,26 @@ else
   INFO="$BUNDLE/Info.plist"
 fi
 
-# 图标：Resources/AppIcon 由 scripts/make-icon.swift 生成并入库，
-# 这里只做拷贝 + Info.plist 声明（不带 asset catalog）。
+# 图标：
+# - macOS：AppIcon.icns（Resources/AppIcon 由 scripts/make-icon.swift 生成并入库）
+# - iOS：Resources/Assets.xcassets 由 actool 编译成 Assets.car（App Store 校验依赖它）
 ICON_DIR="$APPLE_DIR/Resources/AppIcon"
-if [ -d "$ICON_DIR" ]; then
-  if [ "$PLATFORM" = "macOS" ]; then
-    cp "$ICON_DIR/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
-  else
-    cp "$ICON_DIR"/*.png "$BUNDLE/"
-  fi
+if [ "$PLATFORM" = "macOS" ]; then
+  [ -f "$ICON_DIR/AppIcon.icns" ] && cp "$ICON_DIR/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
+else
+  case "$PLATFORM" in
+    iOSSimulator|ios-simulator) ACTOOL_PLATFORM="iphonesimulator" ;;
+    *)                          ACTOOL_PLATFORM="iphoneos" ;;
+  esac
+  ACTOOL_PLIST="$APPLE_DIR/.build/bundle/assetcatalog.plist"
+  xcrun actool "$APPLE_DIR/Resources/Assets.xcassets" \
+    --compile "$BUNDLE" \
+    --platform "$ACTOOL_PLATFORM" \
+    --minimum-deployment-target 26.0 \
+    --app-icon AppIcon \
+    --output-partial-info-plist "$ACTOOL_PLIST" \
+    --output-format human-readable-text --warnings --errors >/dev/null
+  [ -f "$BUNDLE/Assets.car" ] || die "actool 没有生成 Assets.car"
 fi
 
 # 隐私清单：App Store 上传时会校验（required-reason API），
@@ -102,18 +113,7 @@ PLIST
     cat <<PLIST
 <key>MinimumOSVersion</key><string>26.0</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-<key>CFBundleIcons</key><dict>
-  <key>CFBundlePrimaryIcon</key><dict>
-    <key>CFBundleIconName</key><string>AppIcon</string>
-    <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
-  </dict>
-</dict>
-<key>CFBundleIcons~ipad</key><dict>
-  <key>CFBundlePrimaryIcon</key><dict>
-    <key>CFBundleIconName</key><string>AppIcon</string>
-    <key>CFBundleIconFiles</key><array><string>AppIcon76x76</string><string>AppIcon83.5x83.5</string></array>
-  </dict>
-</dict>
+<key>CFBundleIconName</key><string>AppIcon</string>
 <key>UILaunchScreen</key><dict/>
 <key>UIBackgroundModes</key><array><string>audio</string></array>
 PLIST

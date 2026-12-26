@@ -9,9 +9,9 @@
 |---|---|---|---|
 | APP-01 | GPLv3 与 App Store 的冲突 | 🟡 **决策：知情接受风险，按 full profile 上架（2026-12-27，方案 B）** | LIC-01/02/03 仍等回信（不再阻塞上架） |
 | APP-02 | Xcode 工程 + archive/export 管线 | ⬜ | APP-01 定路线后可并行 |
-| APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ⬜ | — |
-| APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ⬜ | — |
-| APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ⬜ | — |
+| APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
+| APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
+| APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
 | APP-07 | Distribution 证书 + App Store profile | ⬜ | I-05 |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
@@ -113,15 +113,17 @@ XCFramework to the App Store without a compliance plan.**
 
 ---
 
-## APP-03 AppIcon 改 asset catalog
+## APP-03 AppIcon 改 asset catalog（✅ 2026-12-27）
 
-**现状**：`Resources/AppIcon/` 10 张散装 PNG + Info.plist `CFBundleIconFiles`，**没有 `Assets.car`**。
-App Store 校验依赖 asset catalog（1024 营销图标 + `CFBundleIconName`）。
+**改动**：
+- PNG 从 `Resources/AppIcon/` 移进 `Resources/Assets.xcassets/AppIcon.appiconset/`（+ `Contents.json`），
+  `.icns` 仍留 `Resources/AppIcon/` 给 macOS；
+- `scripts/bundle.sh` 对 iOS 平台调 `actool` 编译成 `Assets.car`，Info.plist 只声明
+  `CFBundleIconName`（删掉散装 `CFBundleIcons` / `CFBundleIconFiles`）；
+- `scripts/make-icon.swift` 输出路径跟着改；`scripts/test.sh` 的图标回归同步。
 
-**要做**：用 `scripts/make-icon.swift` 的产物生成 `Resources/Assets.xcassets/AppIcon.appiconset/`
-（`Contents.json` + 各尺寸），bundle 里保留 `.car`，删除散装 `CFBundleIconFiles` 声明。
-
-**验收**：`.app` 内有 `Assets.car`；`actool` 无警告；上传校验无「missing icon」类错误。
+**验收**：`bundle.sh --platform iOSSimulator` 后 `.app/Assets.car` 存在（543KB）、
+`Info.plist` 有 `CFBundleIconName=AppIcon` 且无 `CFBundleIcons`；`actool` 无警告。
 
 ---
 
