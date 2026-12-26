@@ -111,6 +111,72 @@ XCFramework to the App Store without a compliance plan.**
 **验收**：`xcodebuild archive` 产出 `.xcarchive`；`-exportArchive` 产出可上传的 `.ipa`；
 `xcrun altool --validate-app` 通过（无 ITMS 错误）。
 
+### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
+
+> 目的：避免沿用 Xcode 12/13 时代的老写法（逐文件 pbxproj、手写整份 Info.plist、多尺寸 AppIcon）。
+
+**1. 工程格式 —— synchronized folders（buildable folders）**
+
+- Xcode 16 起新项目用 `PBXFileSystemSynchronizedRootGroup`（pbxproj `objectVersion = 77`）：
+  工程只引用**目录**，不再逐个文件列 `PBXBuildFile`；新增文件不用改工程文件。
+  Xcode 26 release notes 仍列有它的修复条目，说明是当前主推。
+- 实测 XcodeGen 2.46：`sources: - path: Sources/OrzMusic, type: syncedFolder`
+  → 生成 `objectVersion = 77` + `PBXFileSystemSynchronizedRootGroup`，`xcodebuild -list` 可读。
+- **结论**：`project.yml`（XcodeGen）生成，用 `syncedFolder`，不手写 pbxproj、不逐文件列。
+
+**2. Info.plist —— 生成式 + `INFOPLIST_KEY_*`**
+
+Xcode 27 的 iOS/macOS App Base 模板：
+- `GENERATE_INFOPLIST_FILE = YES`，常用键走 `INFOPLIST_KEY_*` 构建设置
+  （如 `INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone`、`INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents`、
+  `INFOPLIST_KEY_NSHumanReadableCopyright`、`INFOPLIST_KEY_LSApplicationCategoryType`…）；
+- 只有没有 `INFOPLIST_KEY_` 对应的键才放进一个**小** `Info.plist`（`INFOPLIST_FILE` 指向它，如 `UIBackgroundModes`、`UILaunchScreen`）。
+- 现状：`scripts/bundle.sh` 用 heredoc 手写整份 Info.plist（20 个键）→ 应改为：Xcode 工程生成 + 小 Info.plist 只放剩余键。
+
+**3. 新建 App target 的默认构建设置（Xcode 27 模板原值）**
+
+| 设置 | 值 | 说明 |
+|---|---|---|
+| `ENABLE_USER_SCRIPT_SANDBOXING` | `YES` | 脚本阶段沙盒（现代默认） |
+| `LOCALIZATION_PREFERS_STRING_CATALOGS` | `YES` | 字符串目录 |
+| `STRING_CATALOG_GENERATE_SYMBOLS` | `YES` | 为字符串目录生成符号 |
+| `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` | `YES` | 为资产生成 Swift 符号（如 `Image(.appIcon)`） |
+| `ASSETCATALOG_COMPILER_APPICON_NAME` | `AppIcon` | |
+| `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` | `AccentColor` | 模板默认 |
+| `SWIFT_APPROACHABLE_CONCURRENCY` | `YES` | Swift 6.2 可接近并发 |
+| `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` | `YES` | 成员导入可见性 |
+| `SWIFT_DEFAULT_ACTOR_ISOLATION` | `MainActor` | **App Base 模板默认**；与 SwiftPM 目前未设不一致，需对齐决策 |
+| `TARGETED_DEVICE_FAMILY` | `1,2` | iPhone + iPad |
+| `IPHONEOS_DEPLOYMENT_TARGET` | `latest_iphoneos` | 本项目保持 26.0（APP-10） |
+| `VALIDATE_PRODUCT` | `YES`（Release） | |
+
+**4. AppIcon 写法（新）**
+
+Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 universal（`platform: ios`）**，
+另可选 `dark` / `tinted` 外观变体（iOS 18+ 深色/着色图标）。
+本仓库当前是 12 项多尺寸老写法（我们 12-27 刚搬进 asset catalog）→ 应改成单 1024（+ 生成 dark/tinted 可选）。
+
+**5. 签名 / 归档 / 上传（现代流程）**
+
+- 签名：`CODE_SIGN_STYLE = Automatic` + `DEVELOPMENT_TEAM = 2N62934Y28`；CI 用 App Store Connect API key：
+  `xcodebuild -allowProvisioningUpdates -authenticationKeyPath … -authenticationKeyID … -authenticationKeyIssuerID …`
+- 归档：`xcodebuild archive -scheme OrzMusic -destination 'generic/platform=iOS' -archivePath build/OrzMusic.xcarchive`
+- 导出：`xcodebuild -exportArchive -exportOptionsPlist ExportOptions.plist`；
+  Xcode 15+ **`method` 用 `app-store-connect`**（旧的 `app-store` 已废弃）。
+- 上传：`xcrun altool --upload-app -f … --apiKey … --apiIssuer …` 仍可用（本机 Xcode 27.3 altool 27.30.2）；
+  或 `-exportOptionsPlist` 里 `destination = upload` 一步到位。**macOS 公证用 `xcrun notarytool` + `xcrun stapler`**（altool 公证已废弃）。
+- 现状：`scripts/bundle.sh` 是 `swift build` + 手工拷 `.app` + `codesign`，没有 archive 管线。
+
+**6. 与现有结构相关的两个待定决策**
+
+- **App target 源码归属**：`Sources/OrzMusic` 现在只被 SwiftPM executable target 用（测试不 import OrzMusic 模块）；
+  Xcode app target 可以直接用 `syncedFolder` 指向 `Sources/OrzMusic`。要决定：
+  (a) `Package.swift` 保留 executable target（`swift build`/`bundle.sh` 继续能用，但同一份源码编译两遍、两套并发默认）；
+  (b) 把 app 源码从 SwiftPM 迁到 Xcode project 专属（`swift build` 不再构建 app，`bundle.sh`/`test.sh` 改为 xcodebuild）。
+- **并发默认对齐**：Xcode 27 App target 默认 `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` + `SWIFT_APPROACHABLE_CONCURRENCY = YES`；
+  我们的 `Package.swift` 是 `swift-tools-version: 6.0`（Swift 6 模式）、未设默认隔离。两边不一致会导致
+  `swift build` 与 `xcodebuild` 行为分叉。要么两边都设 `defaultIsolation(MainActor.self)`（需升 tools 6.2），要么两边都不设。
+
 ---
 
 ## APP-03 AppIcon 改 asset catalog（✅ 2026-12-27）
