@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 // OrzMusic 的 Apple 客户端（iOS / macOS）。
@@ -17,6 +17,8 @@ let package = Package(
     ],
     products: [
         .library(name: "OrzMusicCore", targets: ["OrzMusicCore"]),
+        // Xcode App target（project.yml）通过本地包引用它；SwiftPM 侧仍是内部 target。
+        .library(name: "OrzMusicNative", targets: ["OrzMusicNative"]),
         .executable(name: "OrzMusic", targets: ["OrzMusic"]),
     ],
     targets: [
@@ -46,6 +48,19 @@ let package = Package(
         .executableTarget(
             name: "OrzMusic",
             dependencies: ["OrzMusicCore", "OrzMusicNative"],
+            swiftSettings: [
+                // 与 Xcode App target 对齐（project.yml 里的
+                // SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor +
+                // SWIFT_APPROACHABLE_CONCURRENCY = YES，后者等价于这 5 个 upcoming feature）。
+                // 两边不一致会让 `swift build` 与 `xcodebuild` 的并发语义分叉。
+                .defaultIsolation(MainActor.self),
+                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+                .enableUpcomingFeature("InferIsolatedConformances"),
+                .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
+                .enableUpcomingFeature("DisableOutwardActorInference"),
+                .enableUpcomingFeature("InferSendableFromCaptures"),
+                .enableUpcomingFeature("MemberImportVisibility"),
+            ],
             linkerSettings: [
                 .linkedLibrary("z"),
                 .linkedLibrary("c++"),

@@ -34,3 +34,22 @@ done
 grep -q 'PrivacyInfo.xcprivacy' "$APPLE_DIR/scripts/bundle.sh" \
   || { echo "bundle.sh 没有把 PrivacyInfo.xcprivacy 拷进 bundle" >&2; exit 1; }
 ok "隐私清单 + 出口合规 + 显示名齐全"
+
+# Xcode 上架工程（APP-02）：project.yml 用现代写法（syncedFolder + 生成式 Info.plist），
+# 并发默认与 Package.swift 对齐；归档/上传脚本齐全。
+note "检查 Xcode 上架工程配置"
+YML="$APPLE_DIR/project.yml"
+[ -f "$YML" ] || { echo "缺少 project.yml" >&2; exit 1; }
+grep -q 'type: syncedFolder' "$YML" || { echo "project.yml 未使用 syncedFolder（Xcode 16+ synchronized folders）" >&2; exit 1; }
+grep -q 'GENERATE_INFOPLIST_FILE: YES' "$YML" || { echo "project.yml 未启用 GENERATE_INFOPLIST_FILE" >&2; exit 1; }
+grep -q 'INFOPLIST_KEY_' "$YML" || { echo "project.yml 未使用 INFOPLIST_KEY_* 生成 Info.plist" >&2; exit 1; }
+grep -q 'SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor' "$YML" || { echo "project.yml 未设 MainActor 默认隔离" >&2; exit 1; }
+grep -q 'SWIFT_APPROACHABLE_CONCURRENCY: YES' "$YML" || { echo "project.yml 未设 approachable concurrency" >&2; exit 1; }
+grep -q 'defaultIsolation(MainActor.self)' Package.swift || { echo "Package.swift 与 project.yml 的 MainActor 默认隔离不一致" >&2; exit 1; }
+plutil -lint Config/Info.plist >/dev/null || { echo "Config/Info.plist 不是合法 plist" >&2; exit 1; }
+plutil -lint Config/ExportOptions.plist >/dev/null || { echo "Config/ExportOptions.plist 不是合法 plist" >&2; exit 1; }
+grep -q '<string>app-store-connect</string>' Config/ExportOptions.plist || { echo "ExportOptions 未用 app-store-connect（旧的 app-store 已废弃）" >&2; exit 1; }
+for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh; do
+  [ -x "$APPLE_DIR/$s" ] || { echo "缺少可执行脚本: $s" >&2; exit 1; }
+done
+ok "Xcode 上架工程配置齐全"
