@@ -7,11 +7,11 @@
 
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
-| APP-01 | GPLv3 与 App Store 的冲突 | ⏳ 等三个上游回信 | LIC-01/02/03 |
+| APP-01 | GPLv3 与 App Store 的冲突 | 🟡 **决策：知情接受风险，按 full profile 上架（2026-12-27，方案 B）** | LIC-01/02/03 仍等回信（不再阻塞上架） |
 | APP-02 | Xcode 工程 + archive/export 管线 | ⬜ | APP-01 定路线后可并行 |
-| APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ⬜ | — |
-| APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ⬜ | — |
-| APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ⬜ | — |
+| APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
+| APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
+| APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
 | APP-07 | Distribution 证书 + App Store profile | ⬜ | I-05 |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
@@ -20,7 +20,25 @@
 
 ---
 
-## APP-01 GPLv3 与 App Store（**最大阻塞**）
+## APP-01 GPLv3 与 App Store
+
+> **2026-12-27 决策：走方案 B —— 知情接受风险，带 full profile（23 格式）上架。**
+> 上游许可仍在等回复（LIC-01/02 截止 2027-01-13，LIC-03 截止 2027-01-22），
+> 但**不再作为上架阻塞**。决定由项目维护者做出，此处记录以留痕。
+>
+> - **风险**：LIC-01（libsidplayfp，GPL-2.0+）、LIC-02（asap，GPL-2.0+）、LIC-03（sc68，GPL-3.0+）
+>   均未获书面例外；带它们进 App Store 意味着 GPLv3 §6/§7 与 Apple ToS 的冲突**未被解决**。
+>   可能的后果：版权人投诉 → App Store 下架；或后续版本被拒。已发生的分发无法追溯消除。
+> - **缓解**：完整对应源码（含我们的改动）按版本 tag 公开；`clients/apple/THIRD_PARTY_NOTICES.md`
+>   与 app 内许可说明保留全部版权与许可文本；不 relicense；不阻挠用户获取源码。
+> - **回滚路径**：若收到投诉或明确拒绝 → 改用 APP-01 原「路线 A」（去掉 `libsidplayfp`
+>   / `asap` / `sc68`，换 builtin-lite + 服务端转码）重新提交一版；服务端转码链路
+>   本来就保留着（`PlaybackPolicy` 已把 `serverDecode` 当兜底策略），切换成本主要在
+>   打包换 profile + 重生成 `DecoderManifest`。
+> - **不改的东西**：本轮不改「不做全面流式」的产品决定；不把服务端转码当默认路径。
+> - 许可沟通本身继续按台账推进（不复因为决定上架而停；若拿到书面许可，风险归零）。
+
+### 原始调研（2026-12-02 ~ 12-27）
 
 **现状**：`clients/apple/Package.swift` 锁的是
 `OrzAudioCore-1.6.0-apple-full.xcframework.zip`，full profile 静态链接
@@ -95,15 +113,17 @@ XCFramework to the App Store without a compliance plan.**
 
 ---
 
-## APP-03 AppIcon 改 asset catalog
+## APP-03 AppIcon 改 asset catalog（✅ 2026-12-27）
 
-**现状**：`Resources/AppIcon/` 10 张散装 PNG + Info.plist `CFBundleIconFiles`，**没有 `Assets.car`**。
-App Store 校验依赖 asset catalog（1024 营销图标 + `CFBundleIconName`）。
+**改动**：
+- PNG 从 `Resources/AppIcon/` 移进 `Resources/Assets.xcassets/AppIcon.appiconset/`（+ `Contents.json`），
+  `.icns` 仍留 `Resources/AppIcon/` 给 macOS；
+- `scripts/bundle.sh` 对 iOS 平台调 `actool` 编译成 `Assets.car`，Info.plist 只声明
+  `CFBundleIconName`（删掉散装 `CFBundleIcons` / `CFBundleIconFiles`）；
+- `scripts/make-icon.swift` 输出路径跟着改；`scripts/test.sh` 的图标回归同步。
 
-**要做**：用 `scripts/make-icon.swift` 的产物生成 `Resources/Assets.xcassets/AppIcon.appiconset/`
-（`Contents.json` + 各尺寸），bundle 里保留 `.car`，删除散装 `CFBundleIconFiles` 声明。
-
-**验收**：`.app` 内有 `Assets.car`；`actool` 无警告；上传校验无「missing icon」类错误。
+**验收**：`bundle.sh --platform iOSSimulator` 后 `.app/Assets.car` 存在（543KB）、
+`Info.plist` 有 `CFBundleIconName=AppIcon` 且无 `CFBundleIcons`；`actool` 无警告。
 
 ---
 

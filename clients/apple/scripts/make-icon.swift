@@ -3,7 +3,8 @@
 //
 //   xcrun swift scripts/make-icon.swift
 //
-// 产物提交在 Resources/AppIcon/，bundle.sh 只做拷贝 + Info.plist 声明，
+// 产物提交在 Resources/Assets.xcassets/AppIcon.appiconset/（PNG）与 Resources/AppIcon/（icns），
+// bundle.sh 只做编译/拷贝，
 // 所以构建机不需要跑这个脚本（也就不用把渲染依赖带进 CI）。
 //
 // 设计要求（对齐 Resources/Public/brand/orz-logo.svg）：
@@ -13,9 +14,14 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-let outputDir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    .appendingPathComponent("Resources/AppIcon")
+// PNG 进 asset catalog（iOS 需要 Assets.car），.icns 仍留在 Resources/AppIcon（macOS）。
+let resourcesDir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    .appendingPathComponent("Resources")
+let outputDir = resourcesDir.appendingPathComponent("AppIcon")
+let catalogIconDir = resourcesDir
+    .appendingPathComponent("Assets.xcassets/AppIcon.appiconset")
 try? FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+try? FileManager.default.createDirectory(at: catalogIconDir, withIntermediateDirectories: true)
 
 let background = CGColor(srgbRed: 0x0B / 255, green: 0x0D / 255, blue: 0x0C / 255, alpha: 1)
 let warmWhite = CGColor(srgbRed: 0xF4 / 255, green: 0xF2 / 255, blue: 0xEA / 255, alpha: 1)
@@ -110,7 +116,7 @@ let variants: [(String, Int)] = [
 
 for (name, size) in variants {
     guard let image = renderIcon(size: size) else { fatalError("render failed: \(name)") }
-    try writePNG(image, to: outputDir.appendingPathComponent("\(name).png"))
+    try writePNG(image, to: catalogIconDir.appendingPathComponent("\(name).png"))
     print("wrote \(name).png (\(size)px)")
 }
 
