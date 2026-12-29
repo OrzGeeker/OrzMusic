@@ -94,7 +94,7 @@ jobs:
           git archive --format=tar.gz \
             --prefix="OrzMusic-apple-$VERSION/" \
             -o "dist/OrzMusic-apple-$VERSION-source.tar.gz" HEAD
-          (cd dist && shasum -a 256 *.zip *-source.tar.gz > SHA256SUMS)
+          (cd dist && shasum -a 256 "./OrzMusic-apple-$VERSION-$SUFFIX.zip" "./OrzMusic-apple-$VERSION-source.tar.gz" > SHA256SUMS)
           ls -lh dist
 
       - name: Create Release

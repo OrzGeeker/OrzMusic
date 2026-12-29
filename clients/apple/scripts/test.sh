@@ -53,7 +53,9 @@ plutil -lint Config/Info.plist >/dev/null || { echo "Config/Info.plist 不是合
 grep -q 'apple-ios-export' scripts/archive.sh || { echo "archive.sh 未委托 EasyRelease apple-ios-export" >&2; exit 1; }
 grep -q 'apple-upload' scripts/upload.sh || { echo "upload.sh 未委托 EasyRelease apple-upload" >&2; exit 1; }
 grep -q 'EASYRELEASE_REF:-apple-v' scripts/easyrelease.sh || { echo "easyrelease.sh 未 pin EasyRelease tag" >&2; exit 1; }
-for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh scripts/easyrelease.sh; do
+python3 -c "import json,sys; d=json.load(open('$APPLE_DIR/Config/profiles.json')); assert any(b['identifier']=='com.jokerhub.orzmusic.apple' for b in d['bundles'])" \
+  || { echo "Config/profiles.json 不合法或缺少 bundle id" >&2; exit 1; }
+for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh scripts/easyrelease.sh scripts/profiles.sh; do
   [ -x "$APPLE_DIR/$s" ] || { echo "缺少可执行脚本: $s" >&2; exit 1; }
 done
 ok "Xcode 上架工程配置齐全"

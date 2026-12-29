@@ -13,7 +13,7 @@
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
-| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`，还差 App Store profile（或 API key + `-allowProvisioningUpdates`） | I-05 |
+| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`；`Config/profiles.json` + `scripts/profiles.sh` 已备（EasyRelease `apple-profiles`，dry-run ✅），差 CI secrets | I-05 |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ⬜ | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
@@ -282,6 +282,17 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 **要做**：`Apple Distribution` 证书 + App Store 分发 profile（`com.jokerhub.orzmusic.apple`），
 `bundle.sh --platform iOSDevice` 增加 `--distribution` 分支（或用 APP-02 的 archive 流程）。
 **不要**把证书/私钥提交到仓库。
+
+**当前状态（2026-12-30）**：
+- 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)` 证书；
+- profile 配置化管理已备：`clients/apple/Config/profiles.json`（bundle `com.jokerhub.orzmusic.apple`，
+  生成 iOS App Store 与 Developer ID 两个 profile）+ `clients/apple/scripts/profiles.sh`
+  （委托 EasyRelease `apple-profiles`；`--dry-run` 无需凭据，已验过 plan manifest）。
+  真跑需要 `ASC_KEY_PATH/ASC_KEY_ID/ASC_ISSUER_ID` + `APPLE_SIGN_SHA1`；
+- CI 需要配置的 secrets（`apple-release.yml` 头部注释）：`APPLE_DISTRIBUTION_P12_BASE64` /
+  `APPLE_DISTRIBUTION_P12_PASSWORD`（iOS 归档签名）、`APPLE_CERTIFICATE_P12_BASE64` /
+  `APPLE_CERTIFICATE_P12_PASSWORD`（macOS Developer ID + 公证）、`APPLE_ASC_API_KEY` /
+  `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID`（公证 / 自动签名 / 上传）。
 
 **验收**：`security find-identity -v -p codesigning` 有 Distribution 身份；archive 用该身份签名。
 

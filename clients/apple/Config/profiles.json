@@ -1,0 +1,17 @@
+{
+  "bundles": [
+    {
+      "identifier": "com.jokerhub.orzmusic.apple",
+      "name": "OrzMusic",
+      "capabilities": [],
+      "profile_names": {
+        "developer-id": "OrzMusic Developer ID",
+        "ios": "OrzMusic iOS App Store"
+      },
+      "file_names": {
+        "developer-id": "OrzMusic-macos-developer-id.provisionprofile",
+        "ios": "OrzMusic-ios-appstore.mobileprovision"
+      }
+    }
+  ]
+}

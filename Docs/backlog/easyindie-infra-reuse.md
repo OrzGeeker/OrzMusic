@@ -23,6 +23,8 @@
 | macOS Developer ID 签名 + 公证 + staple | ✅ 已接 `EasyRelease/apple`（有凭据时生效，否则回退 ad-hoc） |
 | `store-check.sh` 阈值与 EasyAndroid 同口径 | ✅ `PLAY_MIN_TARGET_SDK` / `CN_MIN_TARGET_SDK`；按 EasyAndroid docs/12，客户端仓保留瘦版自检 |
 | 服务端发版脚本（Conventional Commits → SemVer） | ✅ 新增 `script/release.sh`（skip `(apple)`/`(android)` scope，写 `VERSION` + `CHANGELOG.md`，打 `v*` tag）；Android/Apple 侧已有各自 `*-release.sh` |
+| `apple-profiles` 配置化管理 | 🟡 配置已备（`clients/apple/Config/profiles.json` + `scripts/profiles.sh`），`--dry-run` 已验；真跑等 ASC API key |
+| `apple-store` / `store-readiness` 提审前检查 | ⬜ 未做（商店资料/截图还没备齐，等 APP-08/09） |
 
 ## 已经在复用
 
