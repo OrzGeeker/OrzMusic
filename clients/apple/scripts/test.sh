@@ -47,9 +47,13 @@ grep -q 'SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor' "$YML" || { echo "project.yml
 grep -q 'SWIFT_APPROACHABLE_CONCURRENCY: YES' "$YML" || { echo "project.yml 未设 approachable concurrency" >&2; exit 1; }
 grep -q 'defaultIsolation(MainActor.self)' Package.swift || { echo "Package.swift 与 project.yml 的 MainActor 默认隔离不一致" >&2; exit 1; }
 plutil -lint Config/Info.plist >/dev/null || { echo "Config/Info.plist 不是合法 plist" >&2; exit 1; }
-plutil -lint Config/ExportOptions.plist >/dev/null || { echo "Config/ExportOptions.plist 不是合法 plist" >&2; exit 1; }
-grep -q '<string>app-store-connect</string>' Config/ExportOptions.plist || { echo "ExportOptions 未用 app-store-connect（旧的 app-store 已废弃）" >&2; exit 1; }
-for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh; do
+# 导出/上传的 ExportOptions 与 altool 逻辑已下沉到 EasyIndie/EasyRelease：
+# archive.sh / upload.sh 只做本地委托（scripts/easyrelease.sh 取固定 tag），CI 直接 uses action。
+[ ! -e Config/ExportOptions.plist ] || { echo "Config/ExportOptions.plist 应由 EasyRelease 生成，不应再入库" >&2; exit 1; }
+grep -q 'apple-ios-export' scripts/archive.sh || { echo "archive.sh 未委托 EasyRelease apple-ios-export" >&2; exit 1; }
+grep -q 'apple-upload' scripts/upload.sh || { echo "upload.sh 未委托 EasyRelease apple-upload" >&2; exit 1; }
+grep -q 'EASYRELEASE_REF:-apple-v' scripts/easyrelease.sh || { echo "easyrelease.sh 未 pin EasyRelease tag" >&2; exit 1; }
+for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh scripts/easyrelease.sh; do
   [ -x "$APPLE_DIR/$s" ] || { echo "缺少可执行脚本: $s" >&2; exit 1; }
 done
 ok "Xcode 上架工程配置齐全"

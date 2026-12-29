@@ -141,7 +141,25 @@ XCFramework to the App Store without a compliance plan.**
     `.xcarchive` 里 `DTPlatformName=iphoneos`、`CFBundleSupportedPlatforms=[iPhone]`，图标/隐私清单齐全。
   - 签名归档 + 导出 + 上传未跑（需要 App Store profile 或 API key；见 APP-07）。
 
-**还差**：APP-07 的签名归档（或 API key）→ 真机 `.ipa` → 上传 App Store Connect。
+**2026-12-30 接入 EasyRelease**（与 Android 侧同一套发布基建）：
+
+- 导出/IPA 与上传下沉到 `EasyIndie/EasyRelease`（pin `apple-v0.9.0`）：
+  `apple-ios-export`（自生成 ExportOptions，替代我们的 `Config/ExportOptions.plist`，已删除）
+  与 `apple-upload`（验证 + 上传）；本地 `scripts/archive.sh` / `scripts/upload.sh` 通过
+  `scripts/easyrelease.sh`（克隆固定 tag）委托同一批脚本，CI 直接 `uses` action。
+- `.github/workflows/apple-release.yml` 重写：`meta`（tag 校验）→ `macos`（bundle + 有凭据时
+  `EasyRelease/apple` Developer ID 签名+公证+staple，否则 ad-hoc）→ `ios`（导入 Apple Distribution
+  `.p12` + ASC API key → `gen-project.sh` → `xcodebuild archive`（自动签名 + API key）→
+  `apple-ios-export` → `apple-upload` → IPA 附到 Release）。未配置凭据时 iOS job 给出 notice 并跳过，不失败。
+- `Apple Distribution` 证书本机已有；CI 需要配置的 secrets 见 workflow 头部注释
+  （`APPLE_CERTIFICATE_P12_BASE64` / `APPLE_DISTRIBUTION_P12_BASE64` / `APPLE_ASC_API_KEY*` 等，
+  跨 owner 必须显式映射）。
+- 服务端发版脚本 `script/release.sh`（Conventional Commits → SemVer，VERSION + CHANGELOG + `v*` tag，
+  skip `(apple)`/`(android)` scope 的提交）；`clients/android/scripts/store-check.sh` 的 targetSdk
+  门槛改成 `PLAY_MIN_TARGET_SDK` / `CN_MIN_TARGET_SDK` 可覆盖（与 EasyAndroid `store-preflight.sh` 同名，
+  判据仍以 EasyAndroid docs/11 为准，按 docs/12 客户端仓保留瘦版）。
+
+**还差**：APP-07 的 CI secrets（Apple Distribution `.p12`、ASC API key）→ 首次签名归档/上传。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
 

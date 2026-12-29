@@ -14,6 +14,16 @@
 > 生产使用建议 pin 精确 tag 或 SHA（EasyRelease README 明确要求）。
 > 跨 owner（`OrzGeeker` 调用 `EasyIndie`）时 `secrets: inherit` 不生效，必须显式映射（见 `android-release.yml` 的注释）。
 
+## 已经落地 / 计划（2026-12-30 更新）
+
+| 项 | 状态 |
+|:--|:--|
+| Android 发布接 EasyRelease | ✅ 已在用（`android-release.yml`） |
+| Apple 导出/上传接 EasyRelease（`apple-ios-export` / `apple-upload`，本地与 CI） | ✅ 已接（`apple-release.yml` + `clients/apple/scripts/{archive,upload,easyrelease}.sh`；删除自维护的 `Config/ExportOptions.plist`） |
+| macOS Developer ID 签名 + 公证 + staple | ✅ 已接 `EasyRelease/apple`（有凭据时生效，否则回退 ad-hoc） |
+| `store-check.sh` 阈值与 EasyAndroid 同口径 | ✅ `PLAY_MIN_TARGET_SDK` / `CN_MIN_TARGET_SDK`；按 EasyAndroid docs/12，客户端仓保留瘦版自检 |
+| 服务端发版脚本（Conventional Commits → SemVer） | ✅ 新增 `script/release.sh`（skip `(apple)`/`(android)` scope，写 `VERSION` + `CHANGELOG.md`，打 `v*` tag）；Android/Apple 侧已有各自 `*-release.sh` |
+
 ## 已经在复用
 
 - **Android 发布**：`.github/workflows/android-release.yml` 已经 `uses: EasyIndie/EasyRelease/.github/workflows/android-release.yml@android-v0.3.0` —— 密钥还原、产物校验（包名/版本/ABI/签名指纹/AAB 结构）、manifest、Release 都在 EasyRelease；本仓库只留 `publish` job（产品话术 + 源码 tarball）。

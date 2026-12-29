@@ -20,6 +20,11 @@
 #       还需要把 JAVA_HOME 换成 Windows 形式 —— 直接用 WSL 跑。
 set -uo pipefail
 
+# 判据来源：EasyAndroid docs/11-publishing.md（门槛用环境变量覆盖，政策变了不用改脚本，
+# 与 EasyAndroid tools/store-preflight.sh 保持同名变量）。客户端仓按 docs/12 保留自己的瘦版自检。
+PLAY_MIN_TARGET_SDK="${PLAY_MIN_TARGET_SDK:-36}"
+CN_MIN_TARGET_SDK="${CN_MIN_TARGET_SDK:-30}"
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLIENT="$(cd "$HERE/.." && pwd)"
 LOCK="$CLIENT/../../audio-core-sdk.lock.json"
@@ -141,17 +146,17 @@ else
   case "$TARGET" in
     play)
       case " $abis " in *" arm64-v8a "*) ok "含 64 位(arm64-v8a)";; *) bad "缺 arm64-v8a —— Play 64 位要求";; esac
-      if [ -n "$target_sdk" ] && [ "$target_sdk" -ge 36 ] 2>/dev/null; then
-        ok "targetSdk=$target_sdk ≥ 36"
+      if [ -n "$target_sdk" ] && [ "$target_sdk" -ge "$PLAY_MIN_TARGET_SDK" ] 2>/dev/null; then
+        ok "targetSdk=$target_sdk ≥ $PLAY_MIN_TARGET_SDK"
       else
-        bad "targetSdk=${target_sdk:-?} < 36 —— Play 新应用要求"
+        bad "targetSdk=${target_sdk:-?} < $PLAY_MIN_TARGET_SDK —— Play 新应用要求（改 PLAY_MIN_TARGET_SDK 可覆盖）"
       fi ;;
     cn)
       case " $abis " in *" armeabi-v7a "*) ok "含 armeabi-v7a(TV 可装)";; *) bad "缺 armeabi-v7a —— TCL 等 32 位电视装不上";; esac
-      if [ -n "$target_sdk" ] && [ "$target_sdk" -ge 30 ] 2>/dev/null; then
-        ok "targetSdk=$target_sdk ≥ 30"
+      if [ -n "$target_sdk" ] && [ "$target_sdk" -ge "$CN_MIN_TARGET_SDK" ] 2>/dev/null; then
+        ok "targetSdk=$target_sdk ≥ $CN_MIN_TARGET_SDK"
       else
-        bad "targetSdk=${target_sdk:-?} < 30 —— 国内商店常见门槛"
+        bad "targetSdk=${target_sdk:-?} < $CN_MIN_TARGET_SDK —— 国内商店常见门槛（改 CN_MIN_TARGET_SDK 可覆盖）"
       fi
       sz="$(wc -c < "$APK" | tr -d ' ')"
       if [ "$sz" -le $((100*1024*1024)) ]; then ok "APK $((sz/1024/1024)) MB ≤ 100 MB"; else bad "APK $((sz/1024/1024)) MB > 100 MB"; fi ;;

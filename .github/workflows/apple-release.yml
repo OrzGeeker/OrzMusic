@@ -1,10 +1,20 @@
 name: Apple Release
 
-# Apple 客户端独立 tag 线：apple-vX.Y.Z。
-# server 用 vX.Y.Z，Android 用 android-vX.Y.Z，互不阻塞。
+# Apple 客户端独立 tag 线：apple-vX.Y.Z（server 用 vX.Y.Z，Android 用 android-vX.Y.Z）。
 #
-# 当前只产出 ad-hoc macOS .app + GPLv3 对应源码；Developer ID / 公证 /
-# iOS 分发签名与 GPLv3/App Store 合规方案确定后再接入 EasyRelease。
+# 分工（与 Android 侧一致，发布产物处理都下沉到 EasyIndie/EasyRelease）：
+#   · 构建 → 本仓库（macOS：bundle.sh 拼 .app；iOS：gen-project.sh + xcodebuild archive）
+#   · 签名 / 公证 / staple / IPA 导出 / 上传 App Store Connect → EasyRelease
+#     （apple@apple-v0.9.0 / apple-ios-export@apple-v0.9.0 / apple-upload@apple-v0.9.0）
+#   · Release 资产（zip / ipa / GPLv3 源码 tarball）与正文 → 本仓库
+#
+# 需要的 secrets（EasyIndie 组织同名；跨 owner 不能 secrets: inherit，必须显式映射）：
+#   APPLE_CERTIFICATE_P12_BASE64 / APPLE_CERTIFICATE_P12_PASSWORD   Developer ID Application（macOS 签名+公证）
+#   APPLE_DISTRIBUTION_P12_BASE64 / APPLE_DISTRIBUTION_P12_PASSWORD Apple Distribution（iOS 归档签名）
+#   APPLE_ASC_API_KEY / APPLE_ASC_API_KEY_ID / APPLE_ASC_ISSUER_ID  App Store Connect API Key（公证 / iOS 自动签名 / 上传）
+#   （可选）vars.MACOS_SIGNING_IDENTITY
+#
+# 未配置凭据时：macOS 仍出 ad-hoc zip；iOS job 跳过签名/导出/上传并给出 notice，不失败。
 on:
   push:
     tags:
@@ -14,9 +24,10 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: xcode-27
-    timeout-minutes: 35
+  meta:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,37 +40,217 @@ jobs:
           [ "$V" = "$T" ] || { echo "tag $GITHUB_REF_NAME != clients/apple/version.properties $V" >&2; exit 1; }
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
+  macos:
+    needs: meta
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Build macOS app
         working-directory: clients/apple
         run: ./scripts/bundle.sh --platform macOS
 
+      - name: Check signing credentials
+        id: creds
+        env:
+          P12: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+        run: |
+          if [ -n "$P12" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::未配置 APPLE_CERTIFICATE_P12_BASE64，跳过 Developer ID 签名/公证（本 Release 的 macOS zip 为 ad-hoc 构建）"
+          fi
+
+      - name: Sign and notarize (EasyRelease)
+        if: steps.creds.outputs.enabled == 'true'
+        uses: EasyIndie/EasyRelease/apple@apple-v0.9.0
+        with:
+          artifact: clients/apple/.build/bundle/OrzMusic.app
+          mode: developer-id
+          notarize: "true"
+          staple: "true"
+          team_id: "2N62934Y28"
+          identity: ${{ vars.MACOS_SIGNING_IDENTITY }}
+          p12_base64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          p12_password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: dist/easyrelease-macos
+
       - name: Package artifacts (GPLv3 source included)
         env:
-          VERSION: ${{ steps.meta.outputs.version }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          SIGNED: ${{ steps.creds.outputs.enabled }}
         run: |
           set -euo pipefail
           mkdir -p dist
+          SUFFIX="macos"
+          [ "$SIGNED" = "true" ] && SUFFIX="macos-notarized"
           ditto -c -k --keepParent "clients/apple/.build/bundle/OrzMusic.app" \
-            "dist/OrzMusic-apple-$VERSION-macos.zip"
+            "dist/OrzMusic-apple-$VERSION-$SUFFIX.zip"
           git archive --format=tar.gz \
             --prefix="OrzMusic-apple-$VERSION/" \
             -o "dist/OrzMusic-apple-$VERSION-source.tar.gz" HEAD
-          shasum -a 256 dist/* > "dist/SHA256SUMS"
+          (cd dist && shasum -a 256 *.zip *-source.tar.gz > SHA256SUMS)
           ls -lh dist
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          name: OrzMusic Apple ${{ steps.meta.outputs.version }}
+          name: OrzMusic Apple ${{ needs.meta.outputs.version }}
           body: |
-            ## OrzMusic Apple ${{ steps.meta.outputs.version }}
+            ## OrzMusic Apple ${{ needs.meta.outputs.version }}
 
-            - `OrzMusic-apple-${{ steps.meta.outputs.version }}-macos.zip` —— ad-hoc macOS 开发构建
-            - `OrzMusic-apple-${{ steps.meta.outputs.version }}-source.tar.gz` —— 对应源码（GPLv3 §6）
+            - `OrzMusic-apple-${{ needs.meta.outputs.version }}-macos*.zip` —— macOS 构建（配置了 Developer ID 证书时为已签名并公证的版本，否则为 ad-hoc 构建）
+            - `OrzMusic-apple-${{ needs.meta.outputs.version }}-source.tar.gz` —— 对应源码（GPLv3 §6）
+            - 若已配置 iOS 凭据，iOS `.ipa` 会由同一 workflow 的 `ios` job 附加到本 Release
 
-            当前未做 Developer ID / 公证 / iOS 分发签名；GPLv3 与 App Store
-            合规方案确定前不发布商店版本。Git Commit: `${{ github.sha }}`
+            Git Commit: `${{ github.sha }}`
           files: dist/*
           draft: false
           prerelease: false
           generate_release_notes: true
+
+  ios:
+    needs: [meta, macos]
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Check iOS signing credentials
+        id: creds
+        env:
+          DIST_P12: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          ASC_KEY: ${{ secrets.APPLE_ASC_API_KEY }}
+          ASC_ID: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+        run: |
+          if [ -n "$DIST_P12" ] && [ -n "$ASC_KEY" ] && [ -n "$ASC_ID" ] && [ -n "$ASC_ISSUER" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::未配置 APPLE_DISTRIBUTION_P12_BASE64 / APPLE_ASC_API_KEY*，跳过 iOS 归档/导出/上传（APP-07）"
+          fi
+
+      - name: Import Apple Distribution certificate
+        if: steps.creds.outputs.enabled == 'true'
+        env:
+          DIST_P12: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          DIST_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYCHAIN="$RUNNER_TEMP/ios-signing.keychain-db"
+          KPW="$(openssl rand -hex 24)"
+          security create-keychain -p "$KPW" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KPW" "$KEYCHAIN"
+          security default-keychain -d user -s "$KEYCHAIN"
+          keychains=("$KEYCHAIN")
+          while IFS= read -r path; do
+            [ -z "$path" ] || keychains+=("$path")
+          done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"//; s/"$//')
+          security list-keychains -d user -s "${keychains[@]}"
+          printf '%s' "$DIST_P12" | base64 -D > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" \
+            -P "$DIST_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KPW" "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/signing.p12"
+          security find-identity -v -p codesigning "$KEYCHAIN" | grep -q 'Apple Distribution' \
+            || { echo "导入的 .p12 里没有 Apple Distribution 身份" >&2; security find-identity -v -p codesigning "$KEYCHAIN" >&2 || true; exit 1; }
+
+      - name: Generate Xcode project
+        if: steps.creds.outputs.enabled == 'true'
+        working-directory: clients/apple
+        run: ./scripts/gen-project.sh
+
+      - name: Archive (automatic signing + App Store Connect API key)
+        if: steps.creds.outputs.enabled == 'true'
+        working-directory: clients/apple
+        env:
+          ASC_KEY: ${{ secrets.APPLE_ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEY_DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$KEY_DIR"
+          KEY="$KEY_DIR/AuthKey_${ASC_KEY_ID}.p8"
+          if [[ "$ASC_KEY" == *"BEGIN PRIVATE KEY"* ]]; then
+            printf '%s\n' "$ASC_KEY" > "$KEY"
+          else
+            printf '%s' "$ASC_KEY" | base64 -D > "$KEY"
+          fi
+          chmod 600 "$KEY"
+          mkdir -p .build/store
+          xcodebuild archive \
+            -project OrzMusic.xcodeproj \
+            -scheme OrzMusicApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath .build/store/OrzMusic.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Export IPA (EasyRelease)
+        id: export
+        if: steps.creds.outputs.enabled == 'true'
+        uses: EasyIndie/EasyRelease/apple-ios-export@apple-v0.9.0
+        with:
+          archive: clients/apple/.build/store/OrzMusic.xcarchive
+          export_dir: clients/apple/.build/store/export
+          method: app-store-connect
+          team_id: "2N62934Y28"
+          signing_style: automatic
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          upload_symbols: "true"
+          manage_app_version_and_build_number: "false"
+          output_dir: dist/easyrelease-ios-export
+
+      - name: Collect IPA and checksum
+        if: steps.creds.outputs.enabled == 'true'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IPA_PATH: ${{ steps.export.outputs.ipa_path }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "$IPA_PATH" "dist/OrzMusic-ios-${VERSION}.ipa"
+          (cd dist && shasum -a 256 "OrzMusic-ios-${VERSION}.ipa" > "OrzMusic-ios-${VERSION}.ipa.sha256")
+
+      - name: Upload to App Store Connect (EasyRelease)
+        if: steps.creds.outputs.enabled == 'true'
+        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.9.0
+        with:
+          artifact: dist/OrzMusic-ios-${{ needs.meta.outputs.version }}.ipa
+          platform: ios
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          validate: "true"
+          upload: "true"
+          output_dir: dist/easyrelease-ios-upload
+
+      - name: Attach IPA to Release
+        if: steps.creds.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release upload "${{ github.ref_name }}" \
+            "dist/OrzMusic-ios-${VERSION}.ipa" \
+            "dist/OrzMusic-ios-${VERSION}.ipa.sha256" \
+            --repo "$GITHUB_REPOSITORY" --clobber
