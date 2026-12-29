@@ -1,0 +1,76 @@
+# OrzMusic Apple 客户端 —— iOS 上架用 Xcode 工程（APP-02）。
+#
+# 由 scripts/gen-project.sh 生成（会从 version.properties 注入版本号）：
+#   xcodegen generate --spec project.yml
+#
+# 现代做法（详见 Docs/compliance/apple.md APP-02「2026-12-27 现代做法调研」）：
+#   · sources 用 syncedFolder（Xcode 16+ synchronized folders，pbxproj objectVersion 77），
+#     新增源文件不用改工程；
+#   · Info.plist 用 GENERATE_INFOPLIST_FILE + INFOPLIST_KEY_*，Config/Info.plist 只留
+#     没有对应设置项的键；
+#   · 并发默认与 Package.swift 的 OrzMusic target 对齐（MainActor 隔离 + approachable
+#     concurrency），`swift build` 与 `xcodebuild` 语义一致；
+#   · 业务代码（OrzMusicCore / OrzMusicNative / OrzAudioCore）仍走本地 SwiftPM 包。
+name: OrzMusic
+options:
+  bundleIdPrefix: com.jokerhub
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  minimumXcodeGenVersion: "2.46.0"
+packages:
+  OrzMusic:
+    path: .
+settings:
+  base:
+    # 与 SwiftPM 实际一致：包这边没声明 swiftLanguageModes，编出来是 -swift-version 5；
+    # Xcode 27 模板默认也是 5.0（配合 SWIFT_APPROACHABLE_CONCURRENCY=YES）。
+    SWIFT_VERSION: "5.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 2N62934Y28
+    MARKETING_VERSION: ${APPLE_VERSION}
+    CURRENT_PROJECT_VERSION: ${APPLE_BUILD}
+targets:
+  OrzMusicApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/OrzMusic
+        type: syncedFolder
+      - path: Resources
+        type: syncedFolder
+        excludes:
+          - "AppIcon/**"
+    dependencies:
+      - package: OrzMusic
+        product: OrzMusicCore
+      - package: OrzMusic
+        product: OrzMusicNative
+    settings:
+      base:
+        PRODUCT_NAME: OrzMusic
+        PRODUCT_BUNDLE_IDENTIFIER: com.jokerhub.orzmusic.apple
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Config/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: OrzMusic
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Joker Hub. GPL-3.0-or-later."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        VALIDATE_PRODUCT: YES
+        # 解码器是 C/C++ 静态库，需要 libz + libc++（与 Package.swift 里 OrzMusic
+        # executable target 的 linkerSettings 对齐）。
+        OTHER_LDFLAGS: $(inherited) -lz -lc++
+    scheme:
+      testTargets: []

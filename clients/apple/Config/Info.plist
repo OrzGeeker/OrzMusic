@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Xcode 27 现代写法：Info.plist 由构建设置生成（GENERATE_INFOPLIST_FILE=YES +
+  INFOPLIST_KEY_*，见 project.yml），这里只放**没有 INFOPLIST_KEY_ 对应项**的键。
+  已被设置项覆盖的（显示名 / 版权 / 出口合规 / 启动屏 / 方向 / 间接输入 / 图标）不要写在这。
+-->
+<plist version="1.0">
+<dict>
+    <key>UIBackgroundModes</key>
+    <array><string>audio</string></array>
+    <key>NSAppTransportSecurity</key>
+    <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict>
+</plist>

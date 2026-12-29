@@ -8,12 +8,12 @@
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
 | APP-01 | GPLv3 与 App Store 的冲突 | 🟡 **决策：知情接受风险，按 full profile 上架（2026-12-27，方案 B）** | LIC-01/02/03 仍等回信（不再阻塞上架） |
-| APP-02 | Xcode 工程 + archive/export 管线 | ⬜ | APP-01 定路线后可并行 |
+| APP-02 | Xcode 工程 + archive/export 管线 | 🟡 工程与脚本就绪（2026-12-27），待真机签名归档 | APP-07 证书/profile |
 | APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
-| APP-07 | Distribution 证书 + App Store profile | ⬜ | I-05 |
+| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`，还差 App Store profile（或 API key + `-allowProvisioningUpdates`） | I-05 |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ⬜ | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
@@ -110,6 +110,104 @@ XCFramework to the App Store without a compliance plan.**
 
 **验收**：`xcodebuild archive` 产出 `.xcarchive`；`-exportArchive` 产出可上传的 `.ipa`；
 `xcrun altool --validate-app` 通过（无 ITMS 错误）。
+
+### 2026-12-27 实施（决策 A(a) + MainActor 对齐）
+
+- **决策 A(a)**：`Package.swift` 保留可执行 target；Xcode app target（`OrzMusicApp`，`PRODUCT_NAME=OrzMusic`）
+  用 `syncedFolder` 直接编译 `Sources/OrzMusic`，业务库走本地包（新把 `OrzMusicNative` 暴露为 library product）。
+  这样 `swift build` / `bundle.sh` 的开发流程不变。
+- **决策 B（并发对齐）**：`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` + `SWIFT_APPROACHABLE_CONCURRENCY = YES`
+  （等价于 `NonisolatedNonsendingByDefault`、`InferIsolatedConformances`、`GlobalActorIsolatedTypesUsability`、
+  `DisableOutwardActorInference`、`InferSendableFromCaptures` 五个 upcoming feature）。
+  `Package.swift` 升到 `swift-tools-version: 6.2`，给 `OrzMusic` target 加 `.defaultIsolation(MainActor.self)`
+  + 同样 5 个 upcoming feature。**语言模式仍是 Swift 5**（`SWIFT_VERSION: 5.0`，与 SwiftPM 实际
+  `-swift-version 5` 一致；Xcode 27 模板默认也是 5.0）。迁 Swift 6 语言模式是另一件事。
+- 新增文件：
+  - `clients/apple/project.yml`（XcodeGen；`sources: type: syncedFolder`、本地包依赖、现代默认构建设置）
+  - `clients/apple/scripts/gen-project.sh`（从 `version.properties` 注入 `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` 后 `xcodegen generate`；`.xcodeproj` 不入库）
+  - `clients/apple/Config/Info.plist`（**只放没有 `INFOPLIST_KEY_` 对应项的键**：`UIBackgroundModes`、`NSAppTransportSecurity`）
+  - `clients/apple/Config/ExportOptions.plist`（`method=app-store-connect`、`signingStyle=automatic`、
+    `manageAppVersionAndBuildNumber=false`）
+  - `clients/apple/scripts/archive.sh`（`gen-project.sh` → `xcodebuild archive` → `-exportArchive`；
+    支持 `ASC_KEY_PATH/ASC_KEY_ID/ASC_ISSUER_ID` 走 API key + `-allowProvisioningUpdates`）
+  - `clients/apple/scripts/upload.sh`（`xcrun altool --validate-app` / `--upload-app` + `--apiKey/--apiIssuer`）
+  - `scripts/test.sh` 加一段配置守卫（syncedFolder / GENERATE_INFOPLIST_FILE / INFOPLIST_KEY_* /
+    MainActor 对齐 / ExportOptions method / 三个脚本可执行）。
+- **实测**（本机 Xcode 27.3）：
+  - `xcodebuild build -scheme OrzMusicApp -destination 'generic/platform=iOS Simulator'` → BUILD SUCCEEDED；
+    产物含 `Assets.car`、`PrivacyInfo.xcprivacy`，Info.plist 为生成式（检查通过：`CFBundleShortVersionString 0.5.3`、
+    `CFBundleVersion 503`、`CFBundleIconName AppIcon`、`ITSAppUsesNonExemptEncryption false`、`UIBackgroundModes audio`）。
+  - `xcodebuild archive ... CODE_SIGNING_ALLOWED=NO` → **ARCHIVE SUCCEEDED**（未签名），
+    `.xcarchive` 里 `DTPlatformName=iphoneos`、`CFBundleSupportedPlatforms=[iPhone]`，图标/隐私清单齐全。
+  - 签名归档 + 导出 + 上传未跑（需要 App Store profile 或 API key；见 APP-07）。
+
+**还差**：APP-07 的签名归档（或 API key）→ 真机 `.ipa` → 上传 App Store Connect。
+
+### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
+
+> 目的：避免沿用 Xcode 12/13 时代的老写法（逐文件 pbxproj、手写整份 Info.plist、多尺寸 AppIcon）。
+
+**1. 工程格式 —— synchronized folders（buildable folders）**
+
+- Xcode 16 起新项目用 `PBXFileSystemSynchronizedRootGroup`（pbxproj `objectVersion = 77`）：
+  工程只引用**目录**，不再逐个文件列 `PBXBuildFile`；新增文件不用改工程文件。
+  Xcode 26 release notes 仍列有它的修复条目，说明是当前主推。
+- 实测 XcodeGen 2.46：`sources: - path: Sources/OrzMusic, type: syncedFolder`
+  → 生成 `objectVersion = 77` + `PBXFileSystemSynchronizedRootGroup`，`xcodebuild -list` 可读。
+- **结论**：`project.yml`（XcodeGen）生成，用 `syncedFolder`，不手写 pbxproj、不逐文件列。
+
+**2. Info.plist —— 生成式 + `INFOPLIST_KEY_*`**
+
+Xcode 27 的 iOS/macOS App Base 模板：
+- `GENERATE_INFOPLIST_FILE = YES`，常用键走 `INFOPLIST_KEY_*` 构建设置
+  （如 `INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone`、`INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents`、
+  `INFOPLIST_KEY_NSHumanReadableCopyright`、`INFOPLIST_KEY_LSApplicationCategoryType`…）；
+- 只有没有 `INFOPLIST_KEY_` 对应的键才放进一个**小** `Info.plist`（`INFOPLIST_FILE` 指向它，如 `UIBackgroundModes`、`UILaunchScreen`）。
+- 现状：`scripts/bundle.sh` 用 heredoc 手写整份 Info.plist（20 个键）→ 应改为：Xcode 工程生成 + 小 Info.plist 只放剩余键。
+
+**3. 新建 App target 的默认构建设置（Xcode 27 模板原值）**
+
+| 设置 | 值 | 说明 |
+|---|---|---|
+| `ENABLE_USER_SCRIPT_SANDBOXING` | `YES` | 脚本阶段沙盒（现代默认） |
+| `LOCALIZATION_PREFERS_STRING_CATALOGS` | `YES` | 字符串目录 |
+| `STRING_CATALOG_GENERATE_SYMBOLS` | `YES` | 为字符串目录生成符号 |
+| `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` | `YES` | 为资产生成 Swift 符号（如 `Image(.appIcon)`） |
+| `ASSETCATALOG_COMPILER_APPICON_NAME` | `AppIcon` | |
+| `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` | `AccentColor` | 模板默认 |
+| `SWIFT_APPROACHABLE_CONCURRENCY` | `YES` | Swift 6.2 可接近并发 |
+| `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY` | `YES` | 成员导入可见性 |
+| `SWIFT_DEFAULT_ACTOR_ISOLATION` | `MainActor` | **App Base 模板默认**；与 SwiftPM 目前未设不一致，需对齐决策 |
+| `TARGETED_DEVICE_FAMILY` | `1,2` | iPhone + iPad |
+| `IPHONEOS_DEPLOYMENT_TARGET` | `latest_iphoneos` | 本项目保持 26.0（APP-10） |
+| `VALIDATE_PRODUCT` | `YES`（Release） | |
+
+**4. AppIcon 写法（新）**
+
+Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 universal（`platform: ios`）**，
+另可选 `dark` / `tinted` 外观变体（iOS 18+ 深色/着色图标）。
+本仓库当前是 12 项多尺寸老写法（我们 12-27 刚搬进 asset catalog）→ 应改成单 1024（+ 生成 dark/tinted 可选）。
+
+**5. 签名 / 归档 / 上传（现代流程）**
+
+- 签名：`CODE_SIGN_STYLE = Automatic` + `DEVELOPMENT_TEAM = 2N62934Y28`；CI 用 App Store Connect API key：
+  `xcodebuild -allowProvisioningUpdates -authenticationKeyPath … -authenticationKeyID … -authenticationKeyIssuerID …`
+- 归档：`xcodebuild archive -scheme OrzMusic -destination 'generic/platform=iOS' -archivePath build/OrzMusic.xcarchive`
+- 导出：`xcodebuild -exportArchive -exportOptionsPlist ExportOptions.plist`；
+  Xcode 15+ **`method` 用 `app-store-connect`**（旧的 `app-store` 已废弃）。
+- 上传：`xcrun altool --upload-app -f … --apiKey … --apiIssuer …` 仍可用（本机 Xcode 27.3 altool 27.30.2）；
+  或 `-exportOptionsPlist` 里 `destination = upload` 一步到位。**macOS 公证用 `xcrun notarytool` + `xcrun stapler`**（altool 公证已废弃）。
+- 现状：`scripts/bundle.sh` 是 `swift build` + 手工拷 `.app` + `codesign`，没有 archive 管线。
+
+**6. 与现有结构相关的两个待定决策**
+
+- **App target 源码归属**：`Sources/OrzMusic` 现在只被 SwiftPM executable target 用（测试不 import OrzMusic 模块）；
+  Xcode app target 可以直接用 `syncedFolder` 指向 `Sources/OrzMusic`。要决定：
+  (a) `Package.swift` 保留 executable target（`swift build`/`bundle.sh` 继续能用，但同一份源码编译两遍、两套并发默认）；
+  (b) 把 app 源码从 SwiftPM 迁到 Xcode project 专属（`swift build` 不再构建 app，`bundle.sh`/`test.sh` 改为 xcodebuild）。
+- **并发默认对齐**：Xcode 27 App target 默认 `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` + `SWIFT_APPROACHABLE_CONCURRENCY = YES`；
+  我们的 `Package.swift` 是 `swift-tools-version: 6.0`（Swift 6 模式）、未设默认隔离。两边不一致会导致
+  `swift build` 与 `xcodebuild` 行为分叉。要么两边都设 `defaultIsolation(MainActor.self)`（需升 tools 6.2），要么两边都不设。
 
 ---
 
