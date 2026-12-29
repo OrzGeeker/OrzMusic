@@ -12,7 +12,7 @@ if [ ! -d "$DEST/.git" ]; then
   mkdir -p "$APPLE_DIR/.build"
   rm -rf "$DEST"
   git clone --depth 1 --branch "$REF" https://github.com/EasyIndie/EasyRelease.git "$DEST" >/dev/null 2>&1 \
-    || die "克隆 EasyRelease@$REF 失败（离线时可手动放进 $DEST）"
+    || die "克隆 EasyRelease@$REF 失败（离线时可手动放进 ${DEST}）"
 else
   CUR="$(git -C "$DEST" describe --tags --exact-match 2>/dev/null || true)"
   if [ "$CUR" != "$REF" ]; then

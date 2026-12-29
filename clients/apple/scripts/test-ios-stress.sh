@@ -82,7 +82,7 @@ SERVER="${ORZ_STRESS_SERVER:-}"
 STUB_PID=""
 if [ -z "$SERVER" ]; then
   LIBRARY_ROOT="${ORZ_STRESS_LIBRARY:-$REPO_ROOT/keygenmusic}"
-  [ -d "$LIBRARY_ROOT" ] || die "找不到曲库 $LIBRARY_ROOT（子模块没初始化？跑 git submodule update --init）"
+  [ -d "$LIBRARY_ROOT" ] || die "找不到曲库 ${LIBRARY_ROOT}（子模块没初始化？跑 git submodule update --init）"
   PORT="${ORZ_STRESS_PORT:-8097}"
   python3 "$APPLE_DIR/scripts/stub-api.py" --root "$LIBRARY_ROOT" --port "$PORT" >/tmp/orz-ios-stress-stub.log 2>&1 &
   STUB_PID=$!

@@ -16,7 +16,7 @@ IPA="${1:-$APPLE_DIR/.build/store/export/OrzMusic.ipa}"
 
 # 校验 + 上传交给 EasyIndie/EasyRelease 的 apple-upload（CI 里是同名 composite action）。
 ER="$(bash "$APPLE_DIR/scripts/easyrelease.sh")"
-note "校验并上传 $IPA（EasyRelease apple-upload）"
+note "校验并上传 ${IPA}（EasyRelease apple-upload）"
 env \
   EASYRELEASE_ARTIFACT="$IPA" \
   EASYRELEASE_PLATFORM="ios" \

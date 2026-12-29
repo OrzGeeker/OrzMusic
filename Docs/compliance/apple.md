@@ -184,7 +184,21 @@ Apple 用 `com.jokerhub.orzmusic.apple`）：
 - **APP-08 建 App 记录时套装 ID 要选 `com.orzmusic.app`**（不是旧值）；CI secrets 里的证书/profile 会在下次
   `apple-v*` tag 时按新 id 自动生成。
 
-**还差**：APP-08 在 App Store Connect 建 app 记录（人工）→ 上传；APP-07 的 CI secrets。
+**2026-12-30 App Store Connect app 记录已建 → 首次上传成功**：
+- App 记录：`OrzMusic`，bundle `com.orzmusic.app`，SKU `com.orzmusic.app`，App ID `6853846748`
+  （iOS / macOS 版本草稿 `1.0`，`PREPARE_FOR_SUBMISSION`；主语言 `zh-Hant`）。
+- 本机 `scripts/upload.sh`（EasyRelease `apple-upload`）：`VERIFY SUCCEEDED` →
+  `UPLOAD SUCCEEDED`，delivery UUID `0d69eeb8-1c50-4a35-80b6-44d7466ec07b`；
+  约 2 分钟后 ASC 显示 build `503`（pre-release version `0.5.3`，platform IOS）
+  `processingState=VALID`，`buildAudienceType=APP_STORE_ELIGIBLE`，`minOsVersion=26.0`。
+- 顺带修了 4 个脚本里 `$VAR（`/`$VAR。` 全角字符紧贴变量名导致的 `unbound variable`
+  （`upload.sh`、`bundle.sh`、`apple-release.sh`、`test-ios-stress.sh`、`easyrelease.sh`）。
+- 注意：`CFBundleShortVersionString` 是 `0.5.3`，而 ASC 上 App Store 版本草稿是 `1.0`；
+  若走正式提审需要把版本对齐（或在 ASC 新建 `0.5.3` 版本），TestFlight 侧已可用。
+- CI secrets（`APPLE_CERTIFICATE_P12_*` / `APPLE_DISTRIBUTION_P12_*` / `APPLE_ASC_*` +
+  var `MACOS_SIGNING_IDENTITY`）已写入 `OrzGeeker/OrzMusic`，后续 `apple-v*` tag 可直接跑同一流程。
+
+**还差**：正式提审（截图/隐私政策/审核备注等 APP-08/09 项）。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
 
