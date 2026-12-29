@@ -159,6 +159,14 @@ XCFramework to the App Store without a compliance plan.**
   门槛改成 `PLAY_MIN_TARGET_SDK` / `CN_MIN_TARGET_SDK` 可覆盖（与 EasyAndroid `store-preflight.sh` 同名，
   判据仍以 EasyAndroid docs/11 为准，按 docs/12 客户端仓保留瘦版）。
 
+**2026-12-30 本机首次跑通签名归档 → IPA 导出**（凭据来自本机共享 Apple 证书库）：
+- `scripts/archive.sh` 现在总带 `-allowProvisioningUpdates`（没配 ASC API key 时走本机 Xcode 已登录账号）；
+- `archive` → `apple-ios-export`（EasyRelease，automatic 签名）→ **EXPORT SUCCEEDED**，产出 3.0 MB
+  `OrzMusic.ipa`，`codesign` 显示 `Authority=Apple Distribution: Zhizhou Wang (2N62934Y28)`，
+  内嵌 `iOS Team Store Provisioning Profile: com.jokerhub.orzmusic.apple`；
+- `apple-upload` dry-run 通过（manifest 记录了 ipa 的 sha256）。
+- 仍需 ASC **Issuer ID** 才能真实上传；CI 侧还需把 `.p12` + 口令 + API key 写入仓库 secrets。
+
 **还差**：APP-07 的 CI secrets（Apple Distribution `.p12`、ASC API key）→ 首次签名归档/上传。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）

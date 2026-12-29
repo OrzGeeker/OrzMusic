@@ -22,13 +22,14 @@ OUT="$APPLE_DIR/.build/store"
 ARCHIVE="$OUT/$APP_NAME.xcarchive"
 rm -rf "$ARCHIVE"; mkdir -p "$OUT"
 
-AUTH=()
+# -allowProvisioningUpdates 总是带上：配置了 ASC API key 就用 API key 认证，
+# 没配就走本机 Xcode 已登录的账号（自动创建/更新 App Store provisioning profile）。
+AUTH=(-allowProvisioningUpdates)
 if [ -n "${ASC_KEY_PATH:-}" ] && [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ]; then
   export API_PRIVATE_KEYS_DIR="$(cd "$(dirname "$ASC_KEY_PATH")" && pwd)"
-  AUTH=(-allowProvisioningUpdates \
-        -authenticationKeyPath "$ASC_KEY_PATH" \
-        -authenticationKeyID "$ASC_KEY_ID" \
-        -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  AUTH+=(-authenticationKeyPath "$ASC_KEY_PATH" \
+         -authenticationKeyID "$ASC_KEY_ID" \
+         -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 fi
 
 note "归档 $APP_NAME $VERSION (build $BUNDLE_VERSION)"
