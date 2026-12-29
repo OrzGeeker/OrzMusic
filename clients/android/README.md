@@ -9,8 +9,8 @@
 
 | | |
 |---|---|
-| 包名(Android) | `com.jokerhub.orzmusic.android` |
-| 包名(Apple,预留) | `com.jokerhub.orzmusic.apple` |
+| 包名(Android) | `com.orzmusic.app` |
+| 包名(Apple,预留) | `com.orzmusic.app` |
 | 目标设备 | **手机 / 平板 / TV / VR(Pico 2D 面板)** 同一 APK |
 | minSdk / targetSdk | 29 / **36** |
 | 权限 | `INTERNET` / 前台服务 / 通知 / WAKE_LOCK(不申请 `RECORD_AUDIO`) |
@@ -181,7 +181,7 @@ bash "$EASYANDROID/tools/tv-install.sh" "$APK"
 adb -s "$PICO_ADDR" install -r "$APK"
 
 # 自截图(Pico 的 screencap 被 FLAG_SECURE 挡住)
-bash "$EASYANDROID/tools/ui-dump.sh" com.jokerhub.orzmusic.android --launch
+bash "$EASYANDROID/tools/ui-dump.sh" com.orzmusic.app --launch
 ```
 
 TV 上 D-pad 验收:进「曲库」→ 上下走格式筛选和歌曲列表 → 确认能播放 mp3/ogg 曲目。

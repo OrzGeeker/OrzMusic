@@ -1,6 +1,6 @@
 # Android 合规清单
 
-包名 `com.jokerhub.orzmusic.android`，版本 0.9.0（versionCode 900），`targetSdk 36` / `minSdk 29`。
+包名 `com.orzmusic.app`（2026-12-30 从 `com.jokerhub.orzmusic.android` 统一改为 `com.orzmusic.app`，与 Apple 端一致），版本 0.9.0（versionCode 900），`targetSdk 36` / `minSdk 29`。
 商店资料、截图、图标、`store-check.sh`、GPL 许可入口**已就绪**，详情见
 [`clients/android/store/play.md`](../../clients/android/store/play.md) 与
 [`clients/android/store/cn.md`](../../clients/android/store/cn.md)——本文只记差距和推进顺序。

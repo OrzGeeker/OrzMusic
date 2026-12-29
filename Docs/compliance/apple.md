@@ -1,6 +1,6 @@
 # Apple 合规清单
 
-版本 0.5.0，iOS / macOS **26.0 起**，bundle id `com.jokerhub.orzmusic.apple`，Team `2N62934Y28`。
+版本 0.5.0，iOS / macOS **26.0 起**，bundle id `com.orzmusic.app`，Team `2N62934Y28`。
 当前只有**开发签名**（`Apple Development` + 真机 profile），没有归档/上传管线。
 
 ## 总览
@@ -163,16 +163,26 @@ XCFramework to the App Store without a compliance plan.**
 - `scripts/archive.sh` 现在总带 `-allowProvisioningUpdates`（没配 ASC API key 时走本机 Xcode 已登录账号）；
 - `archive` → `apple-ios-export`（EasyRelease，automatic 签名）→ **EXPORT SUCCEEDED**，产出 3.0 MB
   `OrzMusic.ipa`，`codesign` 显示 `Authority=Apple Distribution: Zhizhou Wang (2N62934Y28)`，
-  内嵌 `iOS Team Store Provisioning Profile: com.jokerhub.orzmusic.apple`；
+  内嵌 `iOS Team Store Provisioning Profile: com.orzmusic.app`；
 - `apple-upload` dry-run 通过（manifest 记录了 ipa 的 sha256）。
 - 仍需 ASC **Issuer ID** 才能真实上传；CI 侧还需把 `.p12` + 口令 + API key 写入仓库 secrets。
 
 **2026-12-30 首轮 `altool --validate-app` 结果**：ASC API key + Issuer ID 认证通过（API 能列出团队现有 app），
-bundle id `com.jokerhub.orzmusic.apple` 也已在开发者账号里（Xcode 自动签名时创建），但
+bundle id `com.orzmusic.app` 也已在开发者账号里（Xcode 自动签名时创建），但
 **App Store Connect 里还没有这个 app 的记录** →
-`Unable to find Apple ID for Bundle ID 'com.jokerhub.orzmusic.apple' on platform 'iOS App'. Either create this app in App Store Connect first`。
+`Unable to find Apple ID for Bundle ID 'com.orzmusic.app' on platform 'iOS App'. Either create this app in App Store Connect first`。
 App Store Connect API 不支持创建 app 记录，需在网页端 **我的 App → + → 新建 App** 手动建（平台 iOS、
-套装 ID `com.jokerhub.orzmusic.apple`、SKU 自定、名称 `OrzMusic`），建好后重跑 `scripts/upload.sh` 即可上传。
+套装 ID `com.orzmusic.app`、SKU 自定、名称 `OrzMusic`），建好后重跑 `scripts/upload.sh` 即可上传。
+
+**2026-12-30 bundle id 统一为 `com.orzmusic.app`**（原 Android 用 `com.jokerhub.orzmusic.android`、
+Apple 用 `com.jokerhub.orzmusic.apple`）：
+- 开发者账号：新建 `com.orzmusic.app`（UNIVERSAL），删除旧的 `com.jokerhub.orzmusic.apple`（无已上传构建）；
+- 本机重新 `archive.sh`（自动签名创建了 `iOS Team Store Provisioning Profile: com.orzmusic.app`）→
+  EXPORT SUCCEEDED，IPA 的 `CFBundleIdentifier=com.orzmusic.app`，Apple Distribution 签名；
+- Android 同步改为 `com.orzmusic.app`（applicationId + namespace + Kotlin 包名 + 测试/fixture 路径），
+  `:app:compileDebugKotlin` / `:app:testDebugUnitTest` 通过，合并后 manifest package=`com.orzmusic.app`；
+- **APP-08 建 App 记录时套装 ID 要选 `com.orzmusic.app`**（不是旧值）；CI secrets 里的证书/profile 会在下次
+  `apple-v*` tag 时按新 id 自动生成。
 
 **还差**：APP-08 在 App Store Connect 建 app 记录（人工）→ 上传；APP-07 的 CI secrets。
 
@@ -294,13 +304,13 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 
 ## APP-07 证书与 profile
 
-**要做**：`Apple Distribution` 证书 + App Store 分发 profile（`com.jokerhub.orzmusic.apple`），
+**要做**：`Apple Distribution` 证书 + App Store 分发 profile（`com.orzmusic.app`），
 `bundle.sh --platform iOSDevice` 增加 `--distribution` 分支（或用 APP-02 的 archive 流程）。
 **不要**把证书/私钥提交到仓库。
 
 **当前状态（2026-12-30）**：
 - 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)` 证书；
-- profile 配置化管理已备：`clients/apple/Config/profiles.json`（bundle `com.jokerhub.orzmusic.apple`，
+- profile 配置化管理已备：`clients/apple/Config/profiles.json`（bundle `com.orzmusic.app`，
   生成 iOS App Store 与 Developer ID 两个 profile）+ `clients/apple/scripts/profiles.sh`
   （委托 EasyRelease `apple-profiles`；`--dry-run` 无需凭据，已验过 plan manifest）。
   真跑需要 `ASC_KEY_PATH/ASC_KEY_ID/ASC_ISSUER_ID` + `APPLE_SIGN_SHA1`；

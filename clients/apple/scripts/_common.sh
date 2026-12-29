@@ -12,7 +12,7 @@ VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' "$APPLE_DIR/version.p
 IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "$VERSION"
 BUNDLE_VERSION="$((V_MAJOR * 10000 + V_MINOR * 100 + V_PATCH))"
 BUNDLE_ID="$(sed -n 's/^[[:space:]]*bundle_id[[:space:]]*=[[:space:]]*//p' "$APPLE_DIR/bundle.properties" | tr -d '[:space:]' | head -1)"
-BUNDLE_ID="${BUNDLE_ID:-com.jokerhub.orzmusic.apple}"
+BUNDLE_ID="${BUNDLE_ID:-com.orzmusic.app}"
 
 die() { printf '\033[1;31m[die ]\033[0m %s\n' "$*" >&2; exit 1; }
 note() { printf '\033[1;34m[note]\033[0m %s\n' "$*"; }

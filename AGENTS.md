@@ -26,7 +26,7 @@ swift test --filter testPlayStrategy
 cd clients/apple && ./scripts/test-ios-stress.sh            # CI 里跑 3 轮
 cd clients/apple && ./scripts/test-ios-stress.sh --rounds 5 # 本地加压
 #   Android 对应钩子（真机/电视）：
-#   adb shell am start -n com.jokerhub.orzmusic.android/.MainActivity -e stress_switch 3
+#   adb shell am start -n com.orzmusic.app/.MainActivity -e stress_switch 3
 #   加 -e stress_gap_ms 2000 量「单次点击」而不是「快速连切」；
 #   加 -e direct_player 0 让切歌退回 MediaController（A/B 对照）；
 #   加 -e main_lag 1 量主线程排队延迟（判断延迟是否被 UI 拖住）。

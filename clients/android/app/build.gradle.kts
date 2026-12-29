@@ -101,13 +101,13 @@ tasks.named("preBuild") { dependsOn(copyLicenseAssets) }
 val orzAudioCoreVersion = providers.gradleProperty("orzAudioCoreVersion").orElse("1.6.0").get()
 
 android {
-    namespace = "com.jokerhub.orzmusic.android"
+    namespace = "com.orzmusic.app"
     // OrzMusic 是要上 Google Play 的正式应用;2026-08-31 起要求 target API 36。
     // 模板 / DualDemo 仍停在 34,它们不上 Play。
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.jokerhub.orzmusic.android"
+        applicationId = "com.orzmusic.app"
         minSdk = 29
         targetSdk = 36
         versionCode = appVersionCode

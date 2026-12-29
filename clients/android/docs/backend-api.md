@@ -66,7 +66,7 @@ clients/android/
 │   │   └── DecoderManifest.kt    profile 由上游 manifest 生成
 │   └── util/                     UrlResolver / CacheKey(含解码器指纹)
 ├── app/                          Android
-│   └── src/main/java/com/jokerhub/orzmusic/android/
+│   └── src/main/java/com/orzmusic/app/
 │       ├── data/                 Retrofit 实现 + ApiFactory
 │       ├── player/               PlaybackController(Media3)/MediaCache
 │       │                         (解码调用官方 AAR 的 OrzAudioCore)
@@ -150,7 +150,7 @@ bash "$EASYANDROID/tools/tv-install.sh" "$(pwd)/app/build/outputs/apk/debug/app-
 adb -s "$PICO_ADDR" install -r app/build/outputs/apk/debug/app-debug.apk
 
 # 自截图
-bash "$EASYANDROID/tools/ui-dump.sh" com.jokerhub.orzmusic.android --launch
+bash "$EASYANDROID/tools/ui-dump.sh" com.orzmusic.app --launch
 ```
 
 测试里只渲染无状态的 `LibraryContent`,不碰网络/ViewModel ——

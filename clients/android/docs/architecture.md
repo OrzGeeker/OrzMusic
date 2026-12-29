@@ -416,5 +416,5 @@ python3 clients/android/scripts/gen-core-manifest.py --check
 # 真机(MOD 原生解码)—— 设备脚本在 EasyAndroid 仓库
 EASYANDROID=/path/to/EasyAndroid
 bash "$EASYANDROID/tools/tv-install.sh" "$(pwd)/app/build/outputs/apk/debug/app-debug.apk"
-bash "$EASYANDROID/tools/pico-panel.sh" com.jokerhub.orzmusic.android awake
+bash "$EASYANDROID/tools/pico-panel.sh" com.orzmusic.app awake
 ```
