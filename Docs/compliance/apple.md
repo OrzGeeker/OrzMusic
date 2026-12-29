@@ -167,7 +167,14 @@ XCFramework to the App Store without a compliance plan.**
 - `apple-upload` dry-run 通过（manifest 记录了 ipa 的 sha256）。
 - 仍需 ASC **Issuer ID** 才能真实上传；CI 侧还需把 `.p12` + 口令 + API key 写入仓库 secrets。
 
-**还差**：APP-07 的 CI secrets（Apple Distribution `.p12`、ASC API key）→ 首次签名归档/上传。
+**2026-12-30 首轮 `altool --validate-app` 结果**：ASC API key + Issuer ID 认证通过（API 能列出团队现有 app），
+bundle id `com.jokerhub.orzmusic.apple` 也已在开发者账号里（Xcode 自动签名时创建），但
+**App Store Connect 里还没有这个 app 的记录** →
+`Unable to find Apple ID for Bundle ID 'com.jokerhub.orzmusic.apple' on platform 'iOS App'. Either create this app in App Store Connect first`。
+App Store Connect API 不支持创建 app 记录，需在网页端 **我的 App → + → 新建 App** 手动建（平台 iOS、
+套装 ID `com.jokerhub.orzmusic.apple`、SKU 自定、名称 `OrzMusic`），建好后重跑 `scripts/upload.sh` 即可上传。
+
+**还差**：APP-08 在 App Store Connect 建 app 记录（人工）→ 上传；APP-07 的 CI secrets。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
 
