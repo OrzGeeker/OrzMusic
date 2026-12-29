@@ -193,8 +193,9 @@ Apple 用 `com.jokerhub.orzmusic.apple`）：
   `processingState=VALID`，`buildAudienceType=APP_STORE_ELIGIBLE`，`minOsVersion=26.0`。
 - 顺带修了 4 个脚本里 `$VAR（`/`$VAR。` 全角字符紧贴变量名导致的 `unbound variable`
   （`upload.sh`、`bundle.sh`、`apple-release.sh`、`test-ios-stress.sh`、`easyrelease.sh`）。
-- 注意：`CFBundleShortVersionString` 是 `0.5.3`，而 ASC 上 App Store 版本草稿是 `1.0`；
-  若走正式提审需要把版本对齐（或在 ASC 新建 `0.5.3` 版本），TestFlight 侧已可用。
+- 版本已对齐（2026-12-30）：把 ASC 的 iOS / macOS 两条版本草稿的 `versionString`
+  从 `1.0` 改成 `0.5.3`（与 build 的 `CFBundleShortVersionString` 一致），两条都是
+  `PREPARE_FOR_SUBMISSION`；后续每次发版要保持 `version.properties` 与 ASC 版本号一致。
 - CI secrets（`APPLE_CERTIFICATE_P12_*` / `APPLE_DISTRIBUTION_P12_*` / `APPLE_ASC_*` +
   var `MACOS_SIGNING_IDENTITY`）已写入 `OrzGeeker/OrzMusic`，后续 `apple-v*` tag 可直接跑同一流程。
 
