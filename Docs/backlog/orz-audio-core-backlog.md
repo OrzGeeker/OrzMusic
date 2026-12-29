@@ -1,6 +1,6 @@
 # OrzAudioCore 后续任务清单
 
-> 最后更新：2026-11-30
+> 最后更新：2026-12-30（新增 P2-7：升级 vendored asap 8.0.0 → 8.0.1）
 
 这份清单记录 OrzAudioCore 下沉计划中尚未完成、但不阻塞 OrzMusic 当前功能的工作。任务按可独立推进的粒度拆分，默认适合交给 5.5 轻度模型逐项处理。
 
@@ -329,6 +329,26 @@
   - 文档里 `native 失败回落 /stream` 的口径只有一处。
 - 风险：低。注意不要把产品策略（是否回落）写进 SDK 语义。
 
+### P2-7 升级 vendored asap 8.0.0 → 8.0.1
+
+> 2026-12-30 新增。来源：LIC-02 获批回复（`Docs/compliance/license-exceptions/approvals/asap.md`）。
+> 上游维护者 Piotr Fusik 明确同意 App Store 例外，同时要求 **"please use ASAP 8.0.1"**
+> （我们 vendored 的是 8.0.0；8.0.1 于 2026-11-22 发布，README/COPYING 仍是 GPL-2.0-or-later）。
+> 他另外提到考虑日后把 ASAP 也改 MIT（像 RECOIL 那样）；若真发生，下次升级按新许可更新 notices 即可，
+> 不再需要例外申请。
+
+- 建议模型：5.5 轻度。
+- 仓库：OrzAudioCore（升 third-party 源码 + 发新 SDK 版本）；OrzMusic（锁新 SDK + 文档版本）。
+- 目标：把 vendored asap 从 8.0.0 升到 8.0.1，同时满足上游的版本要求。
+- 范围：更新 asap 源码 pin（版本号 / sha256）、重跑 sap conformance、更新
+  `THIRD_PARTY_NOTICES` 与文档里的 asap 版本；发布 OrzAudioCore 新版本后升级 OrzMusic 的
+  `audio-core-sdk.lock.json` 与各端文档（`make check-sdk-docs` 会检查一致性）。
+- 验收：
+  - sap fixtures 的 conformance 输出与 8.0.0 无回归（或差异有明确说明）。
+  - 三端构建通过；lock file、manifest、`THIRD_PARTY_NOTICES`、compliance 文档里的 asap 版本一致。
+  - 若 8.0.1 改了许可（目前看仍是 GPL-2.0-or-later），同步更新许可文案与台账。
+- 风险：低。属于补丁版本升级；主要成本是 SDK 发版 + 三端锁定流程。
+
 ## 优先级 P3
 
 ### P3-1 Android JNI 原型
@@ -493,7 +513,8 @@
 4. **P1-5** 官方流式封装 + **P1-6** 解码统计，之后 `NativePCMPlayer` / `NativePcmPlayback` 收缩成平台 sink（同时删掉 Android 的 `seekByRendering`）。
 5. **P4-4** raw 缓存键改 sha256 + fingerprint（跨 API 与三端客户端）。
 6. **P2-6** 错误可恢复性分类；**P2-5** WAV 下沉（确认需求后再领）。
-7. 原清单：P4-1 → P4-2 → P1-1 → P1-2 → P2-3 → P1-3 → P2-1 → P2-2 → P2-4 → P3-3 → P3-1 → P3-2。
+7. **P2-7** 升级 vendored asap 8.0.0 → 8.0.1（许可获批回复里上游明确要求；补丁级，可随时领）。
+8. 原清单：P4-1 → P4-2 → P1-1 → P1-2 → P2-3 → P1-3 → P2-1 → P2-2 → P2-4 → P3-3 → P3-1 → P3-2。
 
 ## 交接模板
 

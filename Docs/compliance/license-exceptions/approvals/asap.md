@@ -33,6 +33,6 @@ BTW, please use ASAP 8.0.1.
 
 ## 待办
 
-- [ ] （可选）回一句简短答谢：确认会迁到 8.0.1；若他日后改 MIT 我们照常更新。
-- [ ] 把 vendored asap 从 8.0.0 升到 8.0.1（解码侧，独立任务）
+- [x] 2026-12-30 已回谢（[评论](https://github.com/pfusik/asap/issues/5#issuecomment-8192998710)）：确认迁到 8.0.1；若日后改 MIT 我们照常更新 notices。
+- [ ] 把 vendored asap 从 8.0.0 升到 8.0.1（解码侧，已列入 `Docs/backlog/orz-audio-core-backlog.md` 的 P2-7）
 - [x] 台账 LIC-02 → ✅ 获批；`apple.md` APP-01 表同步
