@@ -14,6 +14,10 @@
 
 ## [Unreleased]
 
+### 依赖
+
+- **解码核心升级到 OrzAudioCore 1.6.1**：vendored ASAP 8.0.0 → 8.0.1（满足上游许可回复中的版本要求），ABI 1.1 与格式清单不变，full/server fingerprint 更新为 `orzaudio-1.6.1-{full,server}-459e7e469680`，旧 raw/WAV 缓存自动失效；三端 SDK、`THIRD_PARTY_NOTICES` 与合规台账同步。
+
 ### 新增
 
 - **Web 版本可辨识**：所有 HTTP 响应新增 `X-OrzMusic-Version`（及配置了 `GIT_COMMIT` 时的

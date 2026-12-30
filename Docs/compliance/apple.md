@@ -42,7 +42,7 @@
 ### 原始调研（2026-12-02 ~ 12-27）
 
 **现状**：`clients/apple/Package.swift` 锁的是
-`OrzAudioCore-1.6.0-apple-full.xcframework.zip`，full profile 静态链接
+`OrzAudioCore-1.6.1-apple-full.xcframework.zip`，full profile 静态链接
 `libsidplayfp` / `asap` / `sc68`（GPL-2.0+/3.0+），整套按 **GPL-3.0-or-later** 分发
 （见 `Docs/licensing.md`、`clients/apple/docs/architecture.md:240`）。
 
@@ -57,7 +57,7 @@ XCFramework to the App Store without a compliance plan.**
 | 请求 | 上游 | 联系人 | 状态 |
 |---|---|---|---|
 | LIC-01 | libsidplayfp 3.0.2 | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发，等回复 |
-| LIC-02 | asap 8.0.0 | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | ✅ **获批**（2026-12-28，"yes"；建议升 8.0.1） |
+| LIC-02 | asap 8.0.1 | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | ✅ **获批**（2026-12-28，"yes"；已按建议升到 8.0.1） |
 | LIC-03 | sc68 2.2.1（含本地改动） | GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2) | 📤 已发，等回复 |
 | LIC-04 | webAudio68 包装层（同一份源码树） | Juergen Wothke `info@wothke.ch` | ✅ **获批**（2026-12-11，"Fine by me"，附条件 LIC-03） |
 

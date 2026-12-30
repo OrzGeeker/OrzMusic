@@ -45,7 +45,7 @@ GPLv3 要求分发二进制时提供**完整对应源码**，包括能重建同�
 | libadplug + libbinio | `rad` `d00` `hsc` `amd` | 2.4 / 1.5 | LGPL-2.1-or-later | <https://github.com/adplug/adplug> · <https://github.com/adplug/libbinio> |
 | libsidplayfp | `sid` | 3.0.2 | GPL-2.0-or-later | <https://github.com/libsidplayfp/libsidplayfp> |
 | libsc68（webaudio68） | `sc68` | 2.2.1 | GPL-3.0-or-later | <https://github.com/wothke/webaudio68>（源码随 OrzAudioCore `third_party/sources/` 锁定） |
-| ASAP | `sap` | 8.0.0 | GPL-2.0-or-later | <https://asap.sourceforge.net/>（Piotr Fusik） |
+| ASAP | `sap` | 8.0.1 | GPL-2.0-or-later | <https://asap.sourceforge.net/>（Piotr Fusik） |
 | ahx2play | `ahx` `thx` | 6861c29 | **BSD-3-Clause** | 源码随 OrzAudioCore `third_party/sources/ahx2play-*.tar.gz` 锁定 |
 | v2m-player | `v2m` | 2d6b6aa | **Artistic-2.0** | <https://github.com/Sound-Linux-More/v2mplayer>（源码随 OrzAudioCore 锁定） |
 

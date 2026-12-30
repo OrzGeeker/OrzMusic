@@ -27,7 +27,7 @@ import VaporTesting
             let version = AppVersion.current
             let tag = version == "development" ? "main" : "v\(version)"
             #expect(body.contains("https://github.com/OrzGeeker/OrzMusic/tree/\(tag)"))
-            #expect(body.contains("https://github.com/OrzGeeker/OrzAudioCore/tree/v1.6.0"))
+            #expect(body.contains("https://github.com/OrzGeeker/OrzAudioCore/tree/v1.6.1"))
             #expect(body.contains("libsidplayfp"))
             // 渲染器不能把 GPL 全文转义成实体
             #expect(!body.contains("&lt;pre"))
