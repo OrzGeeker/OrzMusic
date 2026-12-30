@@ -11,7 +11,7 @@
 | ID | 上游 | 版本 | 许可证 | 渠道 | 状态 | 发出 | 跟进 |
 |---|---|---|---|---|---|---|---|
 | LIC-01 | `libsidplayfp` | 3.0.2 | GPL-2.0-or-later | GitHub issue [libsidplayfp#289](https://github.com/libsidplayfp/libsidplayfp/issues/289) | 📤 已发 + **2026-12-25 ping 已发**，等回复 | 2026-12-02（ping 12-25） | **2027-01-13** 满 6 周仍无回 → 记无回复 |
-| LIC-02 | `asap` | 8.0.0（建议升 8.0.1） | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | ✅ **获批**（2026-12-28，"Your request looks reasonable, so 'yes'"） | 2026-12-02（ping 12-25，回复 12-28） | 已关闭；他建议 **用 ASAP 8.0.1**，且考虑日后改 MIT；原文见 [`approvals/asap.md`](license-exceptions/approvals/asap.md) |
+| LIC-02 | `asap` | 8.0.1（已升级） | GPL-2.0-or-later | GitHub issue [pfusik/asap#5](https://github.com/pfusik/asap/issues/5) | ✅ **获批**（2026-12-28，"Your request looks reasonable, so 'yes'"） | 2026-12-02（ping 12-25，回复 12-28） | 已关闭；按他要求 **用 ASAP 8.0.1**（2026-12-30 随 OrzAudioCore 1.6.1 升级并锁定），且考虑日后改 MIT；原文见 [`approvals/asap.md`](license-exceptions/approvals/asap.md) |
 | LIC-03 | `sc68` | 2.2.1（vendored，含本地改动） | GPL-3.0-or-later | ① **请 Jürgen 转交**（他与 Benjamin 通路活，见下）② GitHub issue [benjihan/zingzong#2](https://github.com/benjihan/zingzong/issues/2)（书面凭证，仓库 2023 后停更）／~~邮件 `benjihan@users.sourceforge.net`~~ **已退信** | 📤 已发 + **2026-12-25 两处 ping 均发**（pngtopi1#2 nudge + zingzong#2 ping） | pngtopi1#2 2026-12-15；zingzong#2 2026-12-03；邮件 2026-12-11（退信）；转交 2026-12-14（12-15 答复）；ping 2026-12-25 | **2027-01-22** 仍无回 → 记无回复（不再发第三封） |
 | LIC-04 | **webAudio68 包装层** | 同 LIC-03 的源码树 | GPL-3.0-or-later | 邮件 `info@wothke.ch`，发件人 `824219521@qq.com`（[About 页](https://www.wothke.ch/home/?page_id=13)公开） | ✅ **获批**（2026-12-11，附条件：Benjamin 也要同意） | 2026-12-11 | 回信原文见 [`license-exceptions/approvals/webaudio68.md`](license-exceptions/approvals/webaudio68.md)；同日已回信答谢，本条**已关闭**，无后续跟进 |
 
@@ -44,7 +44,7 @@ SourceForge 项目本身仍是活的（`/rest/p/sc68` 200），但 `/tickets` �
 
 pfusik 在 [asap#5](https://github.com/pfusik/asap/issues/5) 回复并关闭 issue：
 *"Your request looks reasonable, so 'yes'."* —— 另外提到他考虑把 ASAP 也改成 MIT（像 RECOIL），
-并说 **"please use ASAP 8.0.1"**（我们现为 8.0.0，列为解码侧升级任务）。
+并说 **"please use ASAP 8.0.1"**（当时为 8.0.0；已于 2026-12-30 升级到 8.0.1，随 OrzAudioCore 1.6.1 发布并锁定消费）。
 原文存 [`license-exceptions/approvals/asap.md`](license-exceptions/approvals/asap.md)。
 
 当前许可状态：LIC-02 ✅、LIC-04 ✅；**LIC-01（libsidplayfp）与 LIC-03（sc68）仍等回复**

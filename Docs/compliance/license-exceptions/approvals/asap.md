@@ -24,9 +24,9 @@ BTW, please use ASAP 8.0.1.
 
 - **"Your request looks reasonable, so 'yes'"** = 对我们原请求（窄范围、仅商店二进制、
   源码保持 GPLv3 公开、不 relicense）的明确同意，无需再补文本。
-- **版本要求**：他明确说 `please use ASAP 8.0.1`。我们现在 vendored 的是 8.0.0，
-  应计划升级到 8.0.1（8.0.1 的 README/COPYING 仍是 GPL-2.0-or-later，许可结构没变）。
-  升级本身是 SDK/解码侧的事，不影响本次许可的有效性。
+- **版本要求**：他明确说 `please use ASAP 8.0.1`。当时 vendored 的是 8.0.0，
+  已于 2026-12-30 升到 8.0.1，随 OrzAudioCore 1.6.1 发布并由 OrzMusic 锁定消费
+  （8.0.1 的 README/COPYING 仍是 GPL-2.0-or-later，许可结构没变）。
 - **未来可能 MIT**：他考虑把 ASAP 也改成 MIT（像 RECOIL 那样）。若真发生，
   sap 的许可问题会自动消失，我们只需在升级时更新 THIRD_PARTY_NOTICES。
 - 这条同意只覆盖 asap 本身；libsidplayfp（LIC-01）与 sc68（LIC-03/04）独立。
@@ -34,5 +34,5 @@ BTW, please use ASAP 8.0.1.
 ## 待办
 
 - [x] 2026-12-30 已回谢（[评论](https://github.com/pfusik/asap/issues/5#issuecomment-8192998710)）：确认迁到 8.0.1；若日后改 MIT 我们照常更新 notices。
-- [ ] 把 vendored asap 从 8.0.0 升到 8.0.1（解码侧，已列入 `Docs/backlog/orz-audio-core-backlog.md` 的 P2-7）
+- [x] 把 vendored asap 从 8.0.0 升到 8.0.1（2026-12-30 完成，OrzAudioCore 1.6.1 / P2-7）
 - [x] 台账 LIC-02 → ✅ 获批；`apple.md` APP-01 表同步

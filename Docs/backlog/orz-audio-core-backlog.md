@@ -1,12 +1,12 @@
 # OrzAudioCore 后续任务清单
 
-> 最后更新：2026-12-30（新增 P2-7：升级 vendored asap 8.0.0 → 8.0.1）
+> 最后更新：2026-12-30（P2-7 完成：vendored asap 升到 8.0.1，OrzAudioCore 1.6.1 发布并锁定）
 
 这份清单记录 OrzAudioCore 下沉计划中尚未完成、但不阻塞 OrzMusic 当前功能的工作。任务按可独立推进的粒度拆分，默认适合交给 5.5 轻度模型逐项处理。
 
 ## 当前基线
 
-- OrzMusic 已消费外置 OrzAudioCore SDK v1.4.0（含 Android 产物）。
+- OrzMusic 已消费外置 OrzAudioCore SDK v1.6.1（含 Android 产物）。
 - 内嵌 decoder 源码与旧构建脚本已从 OrzMusic 移除。
 - C ABI v1、Swift 封装、Web/WASM 封装、manifest、full/lite WASM、缓存 fingerprint 和基础 CI 已落地。
 - OrzMusic 当前播放功能不依赖以下剩余任务；这些任务主要提升 SDK 独立发布质量、平台覆盖、安全和可观测性。
@@ -331,6 +331,14 @@
 
 ### P2-7 升级 vendored asap 8.0.0 → 8.0.1
 
+> 状态（2026-12-30）：**完成**。OrzAudioCore 发布 `v1.6.1`（commit `cd94de1`），manifest 的
+> `sap` decoder 版本由 `embedded` 改为 `8.0.1`，full/server fingerprint 更新为
+> `orzaudio-1.6.1-full-459e7e469680` / `orzaudio-1.6.1-server-459e7e469680`；
+> OrzMusic 已锁 `audio-core-sdk.lock.json`、Apple `Package.swift`（checksum `15a79412…`）与
+> Android AAR 1.6.1，`THIRD_PARTY_NOTICES` 与合规台账同步为 asap 8.0.1。
+> 验证：OrzAudioCore release workflow 全绿（含 23 格式 conformance 对比）；sap conformance
+> 与 8.0.0 基线逐字段一致（仅 buildInfo/路径不同）；OrzMusic `make check-sdk-docs` 通过。
+>
 > 2026-12-30 新增。来源：LIC-02 获批回复（`Docs/compliance/license-exceptions/approvals/asap.md`）。
 > 上游维护者 Piotr Fusik 明确同意 App Store 例外，同时要求 **"please use ASAP 8.0.1"**
 > （我们 vendored 的是 8.0.0；8.0.1 于 2026-11-22 发布，README/COPYING 仍是 GPL-2.0-or-later）。
@@ -513,7 +521,7 @@
 4. **P1-5** 官方流式封装 + **P1-6** 解码统计，之后 `NativePCMPlayer` / `NativePcmPlayback` 收缩成平台 sink（同时删掉 Android 的 `seekByRendering`）。
 5. **P4-4** raw 缓存键改 sha256 + fingerprint（跨 API 与三端客户端）。
 6. **P2-6** 错误可恢复性分类；**P2-5** WAV 下沉（确认需求后再领）。
-7. **P2-7** 升级 vendored asap 8.0.0 → 8.0.1（许可获批回复里上游明确要求；补丁级，可随时领）。
+7. ~~**P2-7** 升级 vendored asap 8.0.0 → 8.0.1~~ —— 已完成（2026-12-30，OrzAudioCore 1.6.1）。
 8. 原清单：P4-1 → P4-2 → P1-1 → P1-2 → P2-3 → P1-3 → P2-1 → P2-2 → P2-4 → P3-3 → P3-1 → P3-2。
 
 ## 交接模板

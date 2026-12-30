@@ -141,7 +141,7 @@ struct SettingsView: View {
                     .multilineTextAlignment(.trailing)
             }
             LabeledContent("容器音频", value: "AVPlayer")
-            LabeledContent("模块音频", value: "OrzAudioCore 1.6.0 full")
+            LabeledContent("模块音频", value: "OrzAudioCore 1.6.1 full")
             Toggle("声场动画", isOn: Binding(
                 get: { model.visualizerEnabled },
                 set: { model.visualizerEnabled = $0 }
@@ -162,8 +162,8 @@ struct SettingsView: View {
             if let stats = model.stats {
                 LabeledContent("艺术家", value: "\(stats.totalArtists)")
             }
-            Link(destination: URL(string: "https://github.com/OrzGeeker/OrzAudioCore/tree/v1.6.0")!) {
-                Label("OrzAudioCore 1.6.0（GPL-3.0-or-later）", systemImage: "arrow.up.right.square")
+            Link(destination: URL(string: "https://github.com/OrzGeeker/OrzAudioCore/tree/v1.6.1")!) {
+                Label("OrzAudioCore 1.6.1（GPL-3.0-or-later）", systemImage: "arrow.up.right.square")
             }
             Link(destination: URL(string: "https://github.com/OrzGeeker/OrzMusic")!) {
                 Label("OrzMusic 上游仓库", systemImage: "arrow.up.right.square")

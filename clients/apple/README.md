@@ -8,7 +8,7 @@
 |---|---|
 | Bundle ID | `com.orzmusic.app` |
 | 最低系统 | iOS 26 / macOS 26 |
-| 解码 SDK | OrzAudioCore v1.6.0 `apple-full`（ABI 1.1，23 格式） |
+| 解码 SDK | OrzAudioCore v1.6.1 `apple-full`（ABI 1.1，23 格式） |
 | 版本 | [`version.properties`](version.properties)（Apple 独立版本线） |
 | 许可证 | **GPL-3.0-or-later**（见 [`LICENSE`](LICENSE) / [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)） |
 
@@ -25,7 +25,7 @@
 - 声场取数：原生格式在 `AVAudioEngine` 主混音上装 tap；AVPlayer 用 `MTAudioProcessingTap`，
   同一份 `SpectrumAnalyzer`（1024 点 FFT + 快起慢落），设置里可关
 - `MediaSessionController`：锁屏 / 控制中心 / 耳机线控（真机安装已验，锁屏/线控待人工点验）
-- 跨端 conformance：和 upstream v1.6.0 macOS 报告比对 PCM / seek / lifecycle
+- 跨端 conformance：和 upstream v1.6.1 macOS 报告比对 PCM / seek / lifecycle
 
 ## 构建 / 测试
 
@@ -48,7 +48,7 @@
 ./scripts/conformance.sh
 ```
 
-第一次构建会从 GitHub Release 下载 `OrzAudioCore-1.6.0-apple-full.xcframework.zip`
+第一次构建会从 GitHub Release 下载 `OrzAudioCore-1.6.1-apple-full.xcframework.zip`
 （约 12MB，checksum 固定在 [`Package.swift`](Package.swift)）；之后走 SwiftPM 缓存。
 
 ## 真机
