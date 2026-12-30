@@ -42,7 +42,9 @@ jobs:
 
   macos:
     needs: meta
-    runs-on: xcode-27
+    # 默认主架构 arm64 + Xcode 27；容量紧张时可用仓库 variable APPLE_RELEASE_RUNNER 覆盖
+    # （不改 workflow、不改签名产物来源架构时的应急手段，见 Docs/ci-runners.md）。
+    runs-on: ${{ vars.APPLE_RELEASE_RUNNER || 'xcode-27' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -116,7 +118,7 @@ jobs:
 
   ios:
     needs: [meta, macos]
-    runs-on: xcode-27
+    runs-on: ${{ vars.APPLE_RELEASE_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4

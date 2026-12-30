@@ -41,6 +41,12 @@ swift run OrzMusicService
 docker compose up --build -d
 ```
 
+### CI runner 策略
+
+macOS CI 的 runner 选择（日常 PR 走 Intel 池、每日定时保留 arm64 原生回归、发布固定 arm64）
+与容量证据、回退方式见 [`Docs/ci-runners.md`](Docs/ci-runners.md)。改 `.github/workflows/` 的
+`runs-on` 前先读那一页。
+
 ### 跑测试前的前置条件
 
 - `Tests/Browser/*.test.mjs` 里的 WASM 解码用例依赖 `keygenmusic/` 子模块中的 fixture。

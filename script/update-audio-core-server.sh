@@ -50,6 +50,12 @@ case "$system:$machine" in
     profile="full"
     library="libOrzAudioCore.dylib"
     ;;
+  # Intel macOS runner（macos-26-intel）上用；lock 里已有 macos-x86_64 full 资产。
+  Darwin:x86_64)
+    platform="macos-x86_64"
+    profile="full"
+    library="libOrzAudioCore.dylib"
+    ;;
   *)
     echo "Unsupported OrzAudioCore native platform: $system $machine" >&2
     exit 1

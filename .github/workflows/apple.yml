@@ -19,6 +19,11 @@ on:
         description: "忽略改动范围，强制全量"
         type: boolean
         default: true
+      runner:
+        description: "macOS runner 标签（容量紧张时手动切换）"
+        type: choice
+        options: [xcode-27, macos-26, macos-26-intel]
+        default: xcode-27
 
 # 同一分支连续 push 时取消上一次：迭代时不用等旧的一次跑完。
 concurrency:
@@ -27,8 +32,13 @@ concurrency:
 
 jobs:
   apple-client:
-    runs-on: xcode-27
-    timeout-minutes: 35
+    # 策略见 Docs/ci-runners.md：
+    #   · 日常 PR / main push：macos-26-intel（标准 Intel 池；xcframework 有
+    #     ios-arm64_x86_64-simulator 切片，模拟器单测/压测可在 x86_64 上跑）
+    #   · 每日定时全量 / workflow_dispatch 默认：xcode-27（arm64 + Xcode 27，主架构原生回归）
+    runs-on: ${{ inputs.runner || (github.event_name == 'schedule' && 'xcode-27' || 'macos-26-intel') }}
+    # 全量在 arm64 上实测 ~17 分钟，Intel 池更慢且曾出现 35m 超时，放宽到 50 分钟。
+    timeout-minutes: 50
     steps:
       # 压测门禁要用 `keygenmusic/` 子模块里的真实曲目（本地假后端），
       # 所以这里必须递归拉子模块。
