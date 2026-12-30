@@ -77,4 +77,5 @@
 | 2026-12-30 | 本批 | APP-06 | Info.plist 补齐项核对完成（iOS 走 project.yml `INFOPLIST_KEY_*`，macOS 走 `bundle.sh`；当前离线分发不启用 macOS 沙盒） |
 | 2026-12-30 | 本批 | APP-08 / APP-09 | ASC 已配：分类 MUSIC、年龄 4+、版权、三语应用/版本本地化、隐私 URL、支持/营销 URL；iOS/macOS 审核备注已写入；iPhone 6.9" 截图 2 张已生成（iPad/macOS 截图与内容版权声明待补） |
 | 2026-12-30 | `v0.3.0` | WEB-01/02/03/06/07/08/09 | 服务端 0.3.0 构建并部署生产 ECS（digest `sha256:886c6f40…b3df`）；`/license`、`/privacy`、`/robots.txt`、`/sitemap.xml` 均 200；nginx 80→443 301 + 单一 HSTS `includeSubDomains` 已验证；播放列表写保护 401 已验证 |
+| 2026-12-30 | `v0.3.1` | WEB-10 | 生产升级 0.3.1：响应头 `X-OrzMusic-Version/Commit`、首页/法务页/分享页显示服务端版本；macOS 截图重拍并替换 ASC 三语，修复 Apple 客户端 macOS 详情/队列/设置/焦点框/侧栏双按钮 |
 | 2026-12-30 | 本批 | APP-08 | iPad 13" 截图（2064×2752）已生成；iPhone/iPad 截图已上传 ASC iOS 三个语言本地化；ASC 内容版权声明已设 `USES_THIRD_PARTY_CONTENT`；剩 macOS 截图（本机锁屏）与 App Privacy 表单（ASC API 不提供） |
