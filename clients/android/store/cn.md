@@ -38,7 +38,7 @@
 
 | 项 | 要求 | 当前 |
 |---|---|---|
-| 包名 | 不能 `com.example.*` | `com.jokerhub.orzmusic.android` ✅ |
+| 包名 | 不能 `com.example.*` | `com.orzmusic.app` ✅ |
 | `targetSdk` | 建议 ≥ 30;华为/小米新应用常见 33+ | 36 ✅ |
 | 32 位支持 | TCL 等 TV 商店 | 含 `armeabi-v7a` ✅ |
 | 64 位支持 | 手机商店 | 含 `arm64-v8a` ✅ |

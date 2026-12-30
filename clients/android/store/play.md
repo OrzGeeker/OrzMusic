@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| 包名 | `com.jokerhub.orzmusic.android` |
+| 包名 | `com.orzmusic.app` |
 | 应用名(≤30 字符) | OrzMusic |
 | 类别 | 音乐与音频(Music & Audio) |
 | 定价 | 免费 |

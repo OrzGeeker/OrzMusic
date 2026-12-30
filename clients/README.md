@@ -7,7 +7,7 @@
 |---|---|---|---|
 | [`android/`](android/README.md) | Android(手机 / 平板 / TV / VR 2D 面板) | ✅ 可用 | Gradle(`./gradlew` 在 `android/` 下) |
 | `web/` | 浏览器 | 仍在 `Resources/Public` + `Resources/Views` | 与 Vapor 同进程、同镜像、服务端渲染 —— **不做目录拆分**,理由见 [Docs/backlog/web-client-split-evaluation.md](../Docs/backlog/web-client-split-evaluation.md) |
-| [`apple/`](apple/README.md) | iOS / macOS(`com.jokerhub.orzmusic.apple`) | ✅ 可用 | SwiftPM(`swift build` / `swift test` 在 `apple/` 下) |
+| [`apple/`](apple/README.md) | iOS / macOS(`com.orzmusic.app`) | ✅ 可用 | SwiftPM(`swift build` / `swift test` 在 `apple/` 下) |
 
 ## 单一事实来源
 

@@ -43,7 +43,7 @@ case "$PLATFORM" in
     xcrun swift build -c "$CONFIG" --triple arm64-apple-ios --sdk "$SDK"
     EXEC="$(xcrun swift build -c "$CONFIG" --triple arm64-apple-ios --sdk "$SDK" --show-bin-path)/$APP_NAME"
     ;;
-  *) die "不支持: $PLATFORM（macOS / iOSSimulator / iOSDevice）" ;;
+  *) die "不支持: ${PLATFORM}（macOS / iOSSimulator / iOSDevice）" ;;
 esac
 [ -x "$EXEC" ] || die "找不到可执行文件: $EXEC"
 

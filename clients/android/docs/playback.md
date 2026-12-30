@@ -37,7 +37,7 @@ PlaybackService : MediaSessionService
 ```bash
 # 播放后按 HOME,位置仍应前进
 adb shell dumpsys media_session | grep 'state=PlaybackState'
-adb shell dumpsys activity services com.jokerhub.orzmusic.android | grep -E 'isForeground|foregroundNoti'
+adb shell dumpsys activity services com.orzmusic.app | grep -E 'isForeground|foregroundNoti'
 ```
 
 实测通知：`category=transport actions=3`(上一首/播放暂停/下一首)。

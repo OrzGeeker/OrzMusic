@@ -97,7 +97,7 @@ git -C "$REPO_ROOT" checkout -q -b "$BRANCH" || die "建分支失败: $BRANCH"
 
 TODAY="$(date +%F)"
 sed -i '' "s/^version=.*/version=$NEW/" "$APPLE_DIR/version.properties"
-# macOS 的 /bin/bash 3.2 + `set -u` 会把 `$NEW。` 里的全角句号当成变量名的一部分
+# macOS 的 /bin/bash 3.2 + `set -u` 会把 `${NEW}。` 里的全角句号当成变量名的一部分
 # （`NEW?: unbound variable`），所以这里一律用 `${NEW}`。
 ENTRY="## [${NEW}] - ${TODAY}
 

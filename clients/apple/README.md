@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Bundle ID | `com.jokerhub.orzmusic.apple` |
+| Bundle ID | `com.orzmusic.app` |
 | 最低系统 | iOS 26 / macOS 26 |
 | 解码 SDK | OrzAudioCore v1.6.0 `apple-full`（ABI 1.1，23 格式） |
 | 版本 | [`version.properties`](version.properties)（Apple 独立版本线） |

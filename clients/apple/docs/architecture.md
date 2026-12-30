@@ -11,7 +11,7 @@
 
 - `clients/apple` 是 OrzMusic 的 Apple 客户端子工程；构建、测试和发版脚本在本目录内自洽。
 - 上游 `clients/README.md` 已为 Apple 端预留目录与包名
-  `com.jokerhub.orzmusic.apple`；本工程用 `bundle.properties` 覆盖仓库默认的
+  `com.orzmusic.app`；本工程用 `bundle.properties` 覆盖仓库默认的
   `com.easyapple.*`（见 §5）。
 - **客户端不复制服务端口径**。以下内容只链接，不在本仓库维护第二份：
   - HTTP API / 分页 / 错误：根目录 `Docs/api.md`（机器可读：`GET /api/openapi.json`）
@@ -152,7 +152,7 @@ Designing for iOS 与 Adopting Liquid Glass，核验日期 2026-11-23。
 | 单测 | `xcrun swift test` | ✅ 37 例 / 7 suites（Core 34 + Native 3）+ 1 conformance 默认跳过 |
 | iOS 运行时单测 | `scripts/test-ios.sh OrzMusic` | ✅ 37 通过 / 0 失败 |
 | 跨端 conformance | `scripts/conformance.sh` | ✅ macOS arm64：22/22 fixture 通过（thx skipped；SID 0.001 容差；MO3 seek 标记差异） |
-| iOS 打包 | `scripts/bundle.sh --app OrzMusic --platform iOSSimulator` | ✅ `CFBundleIdentifier = com.jokerhub.orzmusic.apple` |
+| iOS 打包 | `scripts/bundle.sh --app OrzMusic --platform iOSSimulator` | ✅ `CFBundleIdentifier = com.orzmusic.app` |
 | 模拟器启动 | `scripts/run-sim.sh --app OrzMusic` | ✅ 进程稳定，曲库 5533 首 |
 | OCR 断言 | `https://github.com/EasyIndie/EasyApple/blob/main/tools/ui-assert.sh` | ✅ `Orz` / `Tracks` / `CHIP` |
 | iPad 宽屏 | `run-sim --device "iPad Pro 13-inch"` | ✅ 左侧格式栏 + 六列表格 + 播放坞 |
@@ -183,7 +183,7 @@ seek/pause 并输出诊断；`-OrzSelectGroup retro` 按分类筛选、`-OrzOpen
 > 一个忘了关的模拟器实例（`OrzMusic -OrzAutoPlayFormat xm`）。每次截图/验收结束后执行：
 >
 > ```bash
-> xcrun simctl terminate <udid> com.jokerhub.orzmusic.apple
+> xcrun simctl terminate <udid> com.orzmusic.app
 > xcrun simctl shutdown all            # 或按需保留，但至少关掉正在播的那个
 > ```
 >
@@ -231,7 +231,7 @@ scripts/run-device.sh --app OrzMusic --udid <iPad-UDID> \
 固定包名在 `bundle.properties`：
 
 ```properties
-bundle_id=com.jokerhub.orzmusic.apple
+bundle_id=com.orzmusic.app
 ```
 
 版本唯一来源是 `clients/apple/version.properties`，与根 `VERSION`（server）和

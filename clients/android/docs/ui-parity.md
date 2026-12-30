@@ -90,8 +90,8 @@ cd clients/android
 
 # Pico（自截图）—— 设备脚本在 EasyAndroid 仓库,不在本仓库
 EASYANDROID=/path/to/EasyAndroid
-bash "$EASYANDROID/tools/pico-panel.sh" com.jokerhub.orzmusic.android awake
-bash "$EASYANDROID/tools/ui-dump.sh" com.jokerhub.orzmusic.android "$PICO_ADDR" --launch
+bash "$EASYANDROID/tools/pico-panel.sh" com.orzmusic.app awake
+bash "$EASYANDROID/tools/ui-dump.sh" com.orzmusic.app "$PICO_ADDR" --launch
 ```
 
 TV 用 D-pad 验收：进入曲库 → 上下走格式/歌曲 → OK 播放 → 顶栏「正在播放」→

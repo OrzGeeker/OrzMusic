@@ -21,7 +21,7 @@
 |---|---|
 | 与已定计划一致 | 终态就是 `clients/{web,android,apple,desktop}`,现在先放 android,后面搬 web 时不用再改路径 |
 | 不打断 server | `Package.swift` / `Sources/` / `Resources/` 一个字节不动,现有 CI、Docker、Release 全部不受影响 |
-| 保留 Apple 的位置 | `com.jokerhub.orzmusic.apple` 是预留包名,`clients/apple` 顺理成章 |
+| 保留 Apple 的位置 | `com.orzmusic.app` 是预留包名,`clients/apple` 顺理成章 |
 | 大写/小写 | 跟随上游既有约定:源码目录大写(`Sources` `Resources` `Docs` `Tests`),**流程目录小写**(`script` `clients`);所以是 `clients/android`,不是 `Clients/Android` |
 | 独立构建 | 客户端自带 `gradlew` + `settings.gradle.kts`,仓库根**不出现** Gradle 文件 —— 服务端开发者 `./gradlew` 不会被意外触发,Android 开发者也不依赖 Swift 工具链 |
 
@@ -227,8 +227,8 @@ git ls-files -s gradlew                     # 期望 100755
 
 # 7. 真机验收(仍用 EasyAndroid 的设备脚本,APK 传绝对路径)
 bash EasyAndroid/tools/tv-install.sh /path/OrzMusic/clients/android/app/build/outputs/apk/debug/app-debug.apk
-bash EasyAndroid/tools/pico-panel.sh com.jokerhub.orzmusic.android awake
-bash EasyAndroid/tools/ui-dump.sh com.jokerhub.orzmusic.android
+bash EasyAndroid/tools/pico-panel.sh com.orzmusic.app awake
+bash EasyAndroid/tools/ui-dump.sh com.orzmusic.app
 
 # 8. 回 EasyAndroid 删 apps/OrzMusic,更新 AGENTS/docs,跑一次 verify-all
 ```

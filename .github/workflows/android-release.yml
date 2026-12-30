@@ -32,7 +32,7 @@ jobs:
       contents: write
     with:
       app: OrzMusic-Android
-      package_name: com.jokerhub.orzmusic.android
+      package_name: com.orzmusic.app
       # tag android-v0.7.1 → 版本 0.7.1,并与 version.properties 断言一致
       tag_prefix: android-v
       version_file: clients/android/version.properties
@@ -132,7 +132,7 @@ jobs:
             `SDK/Android/audio-core/src/main/cpp/` + `script/build-android-aar.sh`);
             第三方组件清单见压缩包里的 `clients/android/THIRD_PARTY_NOTICES.md`。
 
-            > applicationId `com.jokerhub.orzmusic.android` 与签名密钥自首次发布起不再变更,
+            > applicationId `com.orzmusic.app` 与签名密钥自首次发布起不再变更,
             > 指纹见 `clients/android/signing-manifest.txt`。
           files: |
             dist/OrzMusic-android-*.apk

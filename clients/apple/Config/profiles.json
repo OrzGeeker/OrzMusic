@@ -1,7 +1,7 @@
 {
   "bundles": [
     {
-      "identifier": "com.jokerhub.orzmusic.apple",
+      "identifier": "com.orzmusic.app",
       "name": "OrzMusic",
       "capabilities": [],
       "profile_names": {
