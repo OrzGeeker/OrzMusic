@@ -6,6 +6,8 @@ func routes(_ app: Application) throws {
     try app.register(collection: FrontendController())
     // 外链分享页 / 嵌入页（issue #19）
     try app.register(collection: ShareController())
+    // 许可与源码 / 隐私政策（WEB-02 / WEB-03）
+    try app.register(collection: LegalController())
 
     // API
     try app.register(collection: SongController())

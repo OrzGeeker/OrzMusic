@@ -14,7 +14,7 @@
 | 软件著作权证书(软著) | ⚠️ 需人工:证书号;应用名需与软著一致或能说明关系 |
 | 移动互联网应用程序备案(APP 备案) | ⚠️ 需人工:备案号 |
 | ICP 备案 | ⚠️ 需人工:应用有联网行为(访问自建/官方服务器),通常需要 |
-| 隐私政策 URL | 文案已备好([`privacy-policy.md`](privacy-policy.md)),**需人工**托管到公开地址 |
+| 隐私政策 URL | 已上线 `https://music.jokerhub.cn/privacy`（源头 `Docs/compliance/privacy-policy.md`），备用文案([`Docs/compliance/privacy-policy.md`](../../../Docs/compliance/privacy-policy.md)),**需人工**托管到公开地址 |
 | 应用图标 / 截图 / 简介 | ✅ `assets/icon-512.png`、`assets/screenshots/*`、简介直接用 [play.md](play.md#完整说明草稿可直接粘) 的那份 |
 | TV banner 320×180 | ✅ `app/src/main/res/drawable/banner.png` |
 | release 签名 APK | `./gradlew :app:assembleRelease`(签名配置见 README「上架」) |

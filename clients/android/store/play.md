@@ -60,7 +60,7 @@ OrzMusic 是一个 KeyGen Music / 芯片音乐 / 模块音乐播放器的 Androi
 
 | 项 | 状态 |
 |---|---|
-| 隐私政策 URL | ⚠️ 文案已备好(见 [`privacy-policy.md`](privacy-policy.md)),**需要你托管到一个公开 URL** 再填进来 |
+| 隐私政策 URL | ⚠️ 已上线 `https://music.jokerhub.cn/privacy`（源头 `Docs/compliance/privacy-policy.md`），备用文案(见 [`Docs/compliance/privacy-policy.md`](../../../Docs/compliance/privacy-policy.md)),**需要你托管到一个公开 URL** 再填进来 |
 | 数据安全表单 | ⚠️ 需要判断:客户端无账号/无广告/无分析 SDK,但**搜索词与曲目 ID 会发往用户配置的服务器**。若官方实例会记录 IP/请求,建议如实勾「应用活动 · 应用内搜索历史」;自建服务器则由部署者负责 |
 | 内容分级问卷 | 音乐类;无 UGC、无社交。按实际曲库内容填写 |
 | 目标受众 | 建议 13+(音乐内容,无 UGC、无社交) |

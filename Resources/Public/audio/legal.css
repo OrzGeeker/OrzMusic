@@ -1,0 +1,37 @@
+/* /license 与 /privacy（WEB-02 / WEB-03）的独立样式；与分享页一样不加载 app.css。 */
+:root {
+    --bg: #0b0d0c;
+    --line: #242a26;
+    --text: #f4f2ea;
+    --muted: #89918b;
+    --accent: #39e58c;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: radial-gradient(circle at 70% -10%, #19231e 0, transparent 42%), var(--bg); color: var(--text); font: 15px/1.7 Inter, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.legal-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.legal-brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; }
+.legal-brand img { width: 28px; height: 28px; }
+.legal-brand strong { font-size: 15px; }
+.legal-brand strong span { color: var(--accent); font-weight: 650; }
+.legal-nav nav { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+.legal-page { max-width: 860px; margin: 0 auto; padding: 28px 24px 64px; }
+.legal-page h1 { font-size: 26px; letter-spacing: -.02em; margin: 0 0 18px; }
+.legal-page h2 { font-size: 19px; margin: 34px 0 10px; }
+.legal-page h3 { font-size: 16px; margin: 26px 0 8px; }
+.legal-page p { margin: 10px 0; }
+.legal-page ul, .legal-page ol { margin: 10px 0; padding-left: 22px; }
+.legal-page li { margin: 4px 0; }
+.legal-page code { background: #151916; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 13px; }
+.legal-page blockquote { margin: 14px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: #10140f; border-radius: 0 8px 8px 0; color: var(--muted); }
+.legal-page table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+.legal-page th, .legal-page td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.legal-page th { background: #121613; font-weight: 600; }
+.legal-page hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.legal-text { white-space: pre-wrap; word-break: break-word; background: #0a0d0b; border: 1px solid var(--line); border-radius: 10px; padding: 16px; font-size: 12px; line-height: 1.5; color: #aab0ac; max-height: 70vh; overflow: auto; }
+@media (max-width: 560px) {
+    .legal-nav { padding: 14px 16px; }
+    .legal-page { padding: 20px 16px 48px; }
+}

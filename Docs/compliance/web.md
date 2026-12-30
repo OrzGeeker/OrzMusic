@@ -7,9 +7,9 @@
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
 | WEB-01 | 服务端版本已在生产（0.2.0） | ✅ | — |
-| WEB-02 | `/license` 许可与对应源码页 | ⬜ | — |
-| WEB-03 | `/privacy` 隐私政策页 | ⬜ | I-03（可先用仓库内文案） |
-| WEB-04 | 页脚/侧栏入口（许可、隐私、源码） | ⬜ | — |
+| WEB-02 | `/license` 许可与对应源码页 | ✅ 2026-12-30 | — |
+| WEB-03 | `/privacy` 隐私政策页 | ✅ 2026-12-30（文案已提升为三端共用） | I-03 只剩生产域名确认 |
+| WEB-04 | 页脚/侧栏入口（许可、隐私、源码） | ✅ 2026-12-30（侧栏底部 `legal-links`） | — |
 | WEB-05 | 备案号展示（占位，可缺省） | 🟡 **占位已落地**，等备案号 | I-01 / I-02 |
 | WEB-06 | 播放列表写保护 | ⬜ | — |
 | WEB-07 | 反向代理 HSTS + 80→443 | ⬜ | — |
@@ -20,7 +20,7 @@
 
 ## WEB-02 `/license` 许可与对应源码页
 
-**现状**：`https://music.jokerhub.cn/license` → **404**。而 `Resources/Public/audio/orz_audio.wasm`（2.8 MB）是 full profile，GPL-3.0-or-later，**每个访客浏览器都会下载**——这构成分发，GPLv3 §6 的对应源码提供义务现在就已经生效。
+**现状（2026-12-30）**：✅ 已实现 `/license`（`LegalController` + `Resources/Legal/`，由 `script/sync-legal.sh` 同步）。原状：`https://music.jokerhub.cn/license` → 404。而 `Resources/Public/audio/orz_audio.wasm`（2.8 MB）是 full profile，GPL-3.0-or-later，**每个访客浏览器都会下载**——这构成分发，GPLv3 §6 的对应源码提供义务现在就已经生效。
 
 **要做**
 1. 新增路由 `/license`，页面内容：
@@ -38,7 +38,8 @@
 
 ## WEB-03 `/privacy` 隐私政策页
 
-**现状**：404。文案草稿在 `clients/android/store/privacy-policy.md`。
+**现状（2026-12-30）**：✅ 已上线到 `https://music.jokerhub.cn/privacy`。文案已提升为三端共用
+`Docs/compliance/privacy-policy.md`（并同步到 `Resources/Legal/privacy-policy.md`，`script/sync-legal.sh`）。
 
 **要做**
 1. 把 `clients/android/store/privacy-policy.md` 提升为**三端共用的唯一来源**（建议移到 `Docs/compliance/privacy-policy.md`，其余端引用它）
@@ -55,7 +56,8 @@
 
 **现状**：前端**没有任何页脚**，也没有"关于/许可/隐私"入口。
 
-**要做**：在侧栏底部（`.sidebar` 是 `overflow:auto`，追加在 `nav` 后）加一块 `site-legal`，包含：
+**状态（2026-12-30）**：✅ 侧栏底部加了固定 `.legal-links`（许可与源码 / 隐私政策）；备案号块 `site-legal` 仍由环境变量控制。
+原计划：在侧栏底部（`.sidebar` 是 `overflow:auto`，追加在 `nav` 后）加一块 `site-legal`，包含：
 - 许可 → `/license`
 - 隐私 → `/privacy`
 - 源码 → GitHub tag 链接
