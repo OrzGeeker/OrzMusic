@@ -346,10 +346,10 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
   `APPLE_MAC_INSTALLER_P12_BASE64` / `APPLE_MAC_INSTALLER_P12_PASSWORD`（Mac App Store `.pkg` 签名）、
   `APPLE_CERTIFICATE_P12_BASE64` / `APPLE_CERTIFICATE_P12_PASSWORD`（macOS Developer ID + 公证）、
   `APPLE_ASC_API_KEY` / `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID`（公证 / profile / 上传）。
-- `apple-appstore.yml` 在 `apple-v*` tag 上构建 Mac App Store `.pkg`（`scripts/package-macos-appstore.sh`），
+ - `apple-appstore.yml` 在 `apple-v*` tag 上构建 Mac App Store `.pkg`（`scripts/package-macos-appstore.sh` 委托 EasyRelease `apple-mas-pkg`），
   用 `apple-profiles` 生成 `MAC_APP_STORE` profile，并以 `apple-upload` 上传 ASC（平台 `osx`）。
   `workflow_dispatch` 可指定 `version` + `release_tag` 补传已发布版本；ASC 的 iOS/macOS
-  `PREPARE_FOR_SUBMISSION` 版本草稿由 `scripts/asc-sync-version.mjs` 对齐到目标版本。
+  `PREPARE_FOR_SUBMISSION` 版本草稿由 EasyRelease `asc-versions` 对齐到目标版本。
 
 **验收**：`security find-identity -v -p codesigning` 有 Distribution 身份；archive 用该身份签名。
 

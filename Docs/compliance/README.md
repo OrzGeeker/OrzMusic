@@ -81,4 +81,4 @@
 | 2026-12-31 | `v0.3.2` | 依赖升级 | 生产 ECS 升级到 0.3.2（OrzAudioCore 1.6.1 / ASAP 8.0.1，digest `sha256:7187662a…fd9d9`）；发布包 `deploy-0.3.2`，数据库备份 `orzmusic-db-0.3.2-20261230T161456Z.dump`；`/api/health` 与公网 `X-OrzMusic-Version: 0.3.2`、smoke 全绿 |
 | 2026-12-30 | 本批 | APP-08 | iPad 13" 截图（2064×2752）已生成；iPhone/iPad 截图已上传 ASC iOS 三个语言本地化；ASC 内容版权声明已设 `USES_THIRD_PARTY_CONTENT`；剩 macOS 截图（本机锁屏）与 App Privacy 表单（ASC API 不提供） |
 | 2026-12-31 | `apple-v0.6.0` | APP-07 | 补齐 macOS App Store 分发：新增 `apple-appstore.yml` 构建签名 `.pkg` 并上传 ASC（平台 `osx`）；ASC iOS/macOS 版本草稿对齐 `0.6.0`；`apple-v0.6.0` Release 添加 `OrzMusic-macos-0.6.0-appstore.pkg` |
-| 2026-12-31 | `android-v0.11.0` | AND-05/06 | Google Play 内部测试发布 0.11.0（versionCode 1100，AAB 已签名）；专用服务账号 `orzmusic-play-publisher` 仅授权测试轨道，凭据存 `~/Downloads/Credentials/Projects/OrzMusic/GooglePlay/`；新增 `clients/android/scripts/upload-play.sh`（fastlane supply） |
+| 2026-12-31 | `android-v0.11.0` | AND-05/06 | Google Play 内部测试发布 0.11.0（versionCode 1100，AAB 已签名）；专用服务账号 `orzmusic-play-publisher` 仅授权测试轨道，凭据存 `~/Downloads/Credentials/Projects/OrzMusic/GooglePlay/`；新增 `clients/android/scripts/upload-play.sh`（委托 EasyRelease `play-publish`） |
