@@ -144,7 +144,6 @@ jobs:
           output_dir: dist/easyrelease-appstore-upload
 
       - name: List App Store Connect builds
-        if: github.event_name == 'push' || inputs.upload_appstore == true
         uses: EasyIndie/EasyRelease/apple-store@apple-v0.9.0
         with:
           mode: builds

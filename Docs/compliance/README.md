@@ -80,3 +80,4 @@
 | 2026-12-30 | `v0.3.1` | WEB-10 | 生产升级 0.3.1：响应头 `X-OrzMusic-Version/Commit`、首页/法务页/分享页显示服务端版本；macOS 截图重拍并替换 ASC 三语，修复 Apple 客户端 macOS 详情/队列/设置/焦点框/侧栏双按钮 |
 | 2026-12-31 | `v0.3.2` | 依赖升级 | 生产 ECS 升级到 0.3.2（OrzAudioCore 1.6.1 / ASAP 8.0.1，digest `sha256:7187662a…fd9d9`）；发布包 `deploy-0.3.2`，数据库备份 `orzmusic-db-0.3.2-20261230T161456Z.dump`；`/api/health` 与公网 `X-OrzMusic-Version: 0.3.2`、smoke 全绿 |
 | 2026-12-30 | 本批 | APP-08 | iPad 13" 截图（2064×2752）已生成；iPhone/iPad 截图已上传 ASC iOS 三个语言本地化；ASC 内容版权声明已设 `USES_THIRD_PARTY_CONTENT`；剩 macOS 截图（本机锁屏）与 App Privacy 表单（ASC API 不提供） |
+| 2026-12-31 | `apple-v0.6.0` | APP-07 | 补齐 macOS App Store 分发：新增 `apple-appstore.yml` 构建签名 `.pkg` 并上传 ASC（平台 `osx`）；ASC iOS/macOS 版本草稿对齐 `0.6.0`；`apple-v0.6.0` Release 添加 `OrzMusic-macos-0.6.0-appstore.pkg` |
