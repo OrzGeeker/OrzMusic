@@ -40,6 +40,7 @@ struct QueueView: View {
                     Image(systemName: "square.and.arrow.down")
                 }
                 .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                 .disabled(model.queue.items.isEmpty)
                 .accessibilityLabel("保存当前队列")
 
@@ -48,6 +49,7 @@ struct QueueView: View {
                     editing.toggle()
                 }
                 .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                 .disabled(model.queue.items.isEmpty)
                 #endif
 
@@ -61,6 +63,7 @@ struct QueueView: View {
                     Image(systemName: "ellipsis")
                 }
                 .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                 .accessibilityLabel("队列更多操作")
 
                 Button {
@@ -69,6 +72,7 @@ struct QueueView: View {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                 .accessibilityLabel("关闭播放队列")
             }
 

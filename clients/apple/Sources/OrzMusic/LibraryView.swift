@@ -212,6 +212,7 @@ private struct LibraryHeader: View {
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
+                    .focusEffectDisabled()
                     .accessibilityLabel("展开格式侧栏")
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -238,6 +239,7 @@ private struct LibraryHeader: View {
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
+                    .focusEffectDisabled()
                     .accessibilityLabel("打开分类侧栏")
                 }
                 OrzBrandLockup()
@@ -262,6 +264,7 @@ private struct LibraryHeader: View {
                 Image(systemName: "gearshape")
             }
             .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
             .accessibilityLabel("设置")
         }
 
@@ -272,6 +275,7 @@ private struct LibraryHeader: View {
                 Image(systemName: "arrow.clockwise")
             }
             .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
             .disabled(model.isLoading)
             .accessibilityLabel("刷新曲库")
         }

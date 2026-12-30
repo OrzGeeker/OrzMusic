@@ -47,6 +47,7 @@ struct SettingsView: View {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                 .accessibilityLabel("关闭设置")
             }
 
@@ -98,6 +99,7 @@ struct SettingsView: View {
                         .background(Capsule().fill(OrzTheme.accent))
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .disabled(isApplying)
 
                 Button {
@@ -112,6 +114,7 @@ struct SettingsView: View {
                         .overlay(Capsule().strokeBorder(OrzTheme.lineStrong, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .disabled(isProbing)
 
                 if isApplying || isProbing {
