@@ -17,10 +17,11 @@ struct NowPlayingView: View {
 
                 if let song = model.queue.current {
                     if wide {
-                        HStack(alignment: .center, spacing: 44) {
+                        let layout = wideLayout(proxy: proxy)
+                        HStack(alignment: .center, spacing: layout.gap) {
                             VStack(spacing: 14) {
-                                artwork(song, side: artworkSide(proxy: proxy, wide: true))
-                                spectrum(wide: true, side: artworkSide(proxy: proxy, wide: true))
+                                artwork(song, side: layout.side)
+                                spectrum(wide: true, side: layout.side)
                             }
                             VStack(spacing: 8) {
                                 HStack {
@@ -31,8 +32,13 @@ struct NowPlayingView: View {
                                 controls(song)
                                     .frame(maxWidth: 440)
                             }
+                            // 右列吃掉剩余宽度，绝不越过 sheet 边界（之前固定 420+44+440
+                            // 在 760 宽的 macOS sheet 上会裁掉标题/进度条/音量条右侧）。
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .padding(44)
+                        .padding(.horizontal, layout.padding)
+                        .padding(.vertical, layout.verticalPadding)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         // 小屏（iPhone SE）高度不够时整页可滚动，否则音量行会被裁掉。
                         ScrollView(.vertical) {
@@ -71,7 +77,7 @@ struct NowPlayingView: View {
         .presentationDetents([.large])
         .presentationBackground { ambientBackground }
         #else
-        .frame(minWidth: 760, minHeight: 620)
+        .frame(minWidth: 860, minHeight: 620)
         #endif
     }
 
@@ -117,9 +123,31 @@ struct NowPlayingView: View {
 
     // MARK: - 封面
 
+    private struct WideLayout {
+        let padding: CGFloat
+        let verticalPadding: CGFloat
+        let gap: CGFloat
+        let side: CGFloat
+    }
+
+    /// 宽屏双栏：封面与右侧控制区必须一起放进实际 sheet 宽度，
+    /// 窗口被缩到最小宽度（860）时也不会把控制区裁到屏幕外。
+    private func wideLayout(proxy: GeometryProxy) -> WideLayout {
+        let padding = min(44, max(24, proxy.size.width * 0.045))
+        let verticalPadding = min(44, max(20, proxy.size.height * 0.05))
+        let gap = min(44, max(20, proxy.size.width * 0.04))
+        let availableWidth = max(280, proxy.size.width - padding * 2 - gap)
+        let side = min(
+            max(160, proxy.size.height - verticalPadding * 2 - 70),
+            420,
+            availableWidth * 0.46
+        )
+        return WideLayout(padding: padding, verticalPadding: verticalPadding, gap: gap, side: side)
+    }
+
     private func artworkSide(proxy: GeometryProxy, wide: Bool) -> CGFloat {
         if wide {
-            return min(proxy.size.height - 110, 420)
+            return wideLayout(proxy: proxy).side
         }
         // 0.42 在 SE 这类 4.7" 屏会把控制区挤到屏幕外，收到 0.36 并留出滚动余量。
         return min(proxy.size.width - 64, proxy.size.height * 0.36, 320)
