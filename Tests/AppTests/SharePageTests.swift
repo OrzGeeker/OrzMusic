@@ -58,6 +58,7 @@ import VaporTesting
             #expect(response.status == .ok)
             let body = response.body.string
             #expect(body.contains("og:type\" content=\"music.song"))
+            #expect(body.contains("<meta name=\"orzmusic-version\" content=\"\(AppVersion.current)\">"))
             #expect(body.contains("og:title\" content=\"Ocean Loader · Rob Hubbard"))
             #expect(body.contains("Ocean Loader"))
             #expect(body.contains("Rob Hubbard"))

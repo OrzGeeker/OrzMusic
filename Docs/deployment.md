@@ -308,6 +308,18 @@ curl -sI https://music.jokerhub.cn | grep -i strict-transport
 超限返回 `429 Too Many Requests`、`Retry-After` 与 `{"error":"rate_limited"}`。
 计数在进程内存中，**多实例或需要严格配额时应在反向代理层限流**。
 
+## 版本辨识
+
+所有响应带 `X-OrzMusic-Version`（配置了 `GIT_COMMIT` 时带 `X-OrzMusic-Commit`），页面侧也显示
+`服务端 v<版本>` 与 `<meta name="orzmusic-version">`：
+
+```bash
+curl -sI https://music.jokerhub.cn/ | grep -i x-orzmusic
+# X-OrzMusic-Version: 0.3.1
+# X-OrzMusic-Commit: 108533d...
+curl -s https://music.jokerhub.cn/api/health | jq .version
+```
+
 ## 站点合规信息（可选）
 
 前端的备案号与"对应源码"入口由三个环境变量控制，**全部可缺省**：

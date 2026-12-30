@@ -17,6 +17,8 @@ public func configure(_ app: Application) throws {
     )
     app.middleware.use(CORSMiddleware(configuration: corsConfig))
     app.middleware.use(CrossOriginIsolationMiddleware())
+    // 所有响应（含错误响应）带版本头，便于一眼区分线上服务版本。
+    app.middleware.use(VersionHeaderMiddleware())
 
     // 统一错误响应格式
     app.middleware.use(ErrorResponseMiddleware())

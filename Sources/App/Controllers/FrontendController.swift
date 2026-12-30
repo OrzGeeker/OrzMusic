@@ -15,11 +15,14 @@ struct FrontendController: RouteCollection {
             let compliance: SiteCompliance
             /// OG/canonical 需要绝对地址（WEB-09）。
             let baseURL: String
+            /// 当前服务端版本，页面与 meta 显示用。
+            let appVersion: String
         }
         return try await req.view.render("player", Context(
             playbackDiagnosticsEnabled: Environment.get("PLAYBACK_DIAGNOSTICS_ENABLED") == "true",
             compliance: SiteCompliance.resolve(),
-            baseURL: PublicBaseURL.resolve(req: req)
+            baseURL: PublicBaseURL.resolve(req: req),
+            appVersion: AppVersion.current
         ))
     }
 }

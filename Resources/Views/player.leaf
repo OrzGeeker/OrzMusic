@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b0d0c">
+    <meta name="orzmusic-version" content="#(appVersion)">
     <title>OrzMusic · 芯片音乐播放器</title>
     <meta name="description" content="OrzMusic · 开源的芯片音乐播放器，支持 SID、XM、MOD、SC68 等 23 种格式，三端原生解码。">
     <link rel="canonical" href="#(baseURL)/">
@@ -23,12 +24,12 @@
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
     <style>[x-cloak]{display:none!important}</style>
-    <link rel="stylesheet" href="/audio/app.css?v=20261231-compliance-v1">
+    <link rel="stylesheet" href="/audio/app.css?v=20261231-version-v2">
     <script>window.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED = #(playbackDiagnosticsEnabled);</script>
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
     <script defer src="/audio/visualizer.js?v=20260723b"></script>
-    <script defer src="/audio/app.js?v=20261231-compliance-v1"></script>
+    <script defer src="/audio/app.js?v=20261231-version-v2"></script>
     <script defer src="/vendor/alpinejs/alpine-3.15.12.min.js"></script>
 </head>
 <body x-data="playerApp()" @keydown.window="handleShortcut($event)"
@@ -72,6 +73,7 @@
                 <a href="/license">许可与源码</a>
                 <a href="/privacy">隐私政策</a>
             </nav>
+            <p class="app-version" title="当前服务端版本">服务端 v#(appVersion)</p>
             #if(compliance.isVisible):
             <aside class="site-legal" aria-label="站点信息">
                 #if(compliance.hasIcpFiling):

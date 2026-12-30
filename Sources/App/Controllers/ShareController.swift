@@ -49,6 +49,7 @@ struct ShareController: RouteCollection {
         /// noscript 兜底下载地址：永远指向原始文件，和可播地址不是一回事。
         let downloadURL: String
         let siteName: String
+        let appVersion: String
         let hasAlbum: Bool
         let isEmbed: Bool
     }
@@ -132,6 +133,7 @@ struct ShareController: RouteCollection {
             audioType: audioType,
             downloadURL: base + response.rawUrl,
             siteName: "OrzMusic",
+            appVersion: AppVersion.current,
             hasAlbum: !(song.album?.title.isEmpty ?? true),
             isEmbed: isEmbed
         ))

@@ -253,6 +253,20 @@ import VaporTesting
             #expect(body.contains("property=\"og:url\" content=\"https://music.example.test/\""))
             #expect(body.contains("property=\"og:image\" content=\"https://music.example.test/brand/orz-og-1200x630.png\""))
             #expect(body.contains("name=\"twitter:card\" content=\"summary_large_image\""))
+            let version = AppVersion.current
+            #expect(body.contains("<meta name=\"orzmusic-version\" content=\"\(version)\">"))
+            #expect(body.contains("服务端 v\(version)"))
+        }
+    }
+
+    @Test func testVersionHeaderOnResponses() async throws {
+        let app = try await Application.make(.testing)
+        defer { scheduleShutdown(app) }
+        app.middleware.use(VersionHeaderMiddleware())
+        app.get("versioned") { _ in "ok" }
+
+        try await app.test(.GET, "/versioned") { res in
+            #expect(res.headers.first(name: "X-OrzMusic-Version") == AppVersion.current)
         }
     }
 }

@@ -15,7 +15,7 @@
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ✅ 2026-12-30（macOS 沙盒不启用：Developer ID 直发而非 MAS） | — |
 | APP-07 | Distribution 证书 + App Store profile | ✅ 2026-12-30（证书 + CI secrets 已配，本机/首次上传通过） | — |
-| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（资料 + 内容版权 + iOS iPhone/iPad 截图已上传；缺 macOS 截图与 App Privacy 表单） | — |
+| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（资料 + 内容版权 + iOS/macOS 截图全部已上传；缺 App Privacy 表单） | — |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ✅ 2026-12-30（iOS/macOS 两条版本均已写入 ASC） | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
 
@@ -367,14 +367,15 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 **截图（2026-12-30）**：
 - 本地源文件在 `clients/apple/store/screenshots/`：iPhone 18 Pro Max / iOS 27.2 模拟器
   `ios-6.9-home.png`、`ios-6.9-sidebar.png`（1320×2868）；iPad Pro 13" / iOS 27.2 模拟器
-  `ipad-13-home.png`（2064×2752）。
+  `ipad-13-home.png`（2064×2752）；macOS 客户端 `macos-desktop-home.png`（2560×1600，1280×800@2x 窗口）。
 - 已上传到 ASC iOS 版本的三个语言本地化（zh-Hant / zh-Hans / en-US）：
   `APP_IPHONE_67` 2 张 + `APP_IPAD_PRO_3GEN_129` 1 张（ASC API 的 `APP_IPHONE_67` 接受 1320×2868）。
+- 已上传到 ASC macOS 版本的三个语言本地化（zh-Hant / zh-Hans / en-US）：
+  `APP_DESKTOP` 1 张（`macos-desktop-home.png`）。
 
 **内容版权声明**：已设 `contentRightsDeclaration = USES_THIRD_PARTY_CONTENT`（默认实例/自建服务器可访问第三方音乐内容）。
 
 **仍缺**：
-- macOS App Store 截图（`APP_DESKTOP`，本机屏幕锁定时无法窗口截图，待解锁后补）；
 - App Privacy 表单（App Store Connect API 不提供该接口，需网页端填写：无账号/无广告/无分析 SDK；服务端会记录 IP/UA）。
 
 **审核期间保持服务器在线**（审核员会真的点播放）。
