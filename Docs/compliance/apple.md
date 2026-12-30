@@ -13,7 +13,7 @@
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
-| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`，还差 App Store profile（或 API key + `-allowProvisioningUpdates`） | I-05 |
+| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`；`Config/profiles.json` + `scripts/profiles.sh` 已备（EasyRelease `apple-profiles`，dry-run ✅），差 CI secrets | I-05 |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ⬜ | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
@@ -141,7 +141,40 @@ XCFramework to the App Store without a compliance plan.**
     `.xcarchive` 里 `DTPlatformName=iphoneos`、`CFBundleSupportedPlatforms=[iPhone]`，图标/隐私清单齐全。
   - 签名归档 + 导出 + 上传未跑（需要 App Store profile 或 API key；见 APP-07）。
 
-**还差**：APP-07 的签名归档（或 API key）→ 真机 `.ipa` → 上传 App Store Connect。
+**2026-12-30 接入 EasyRelease**（与 Android 侧同一套发布基建）：
+
+- 导出/IPA 与上传下沉到 `EasyIndie/EasyRelease`（pin `apple-v0.9.0`）：
+  `apple-ios-export`（自生成 ExportOptions，替代我们的 `Config/ExportOptions.plist`，已删除）
+  与 `apple-upload`（验证 + 上传）；本地 `scripts/archive.sh` / `scripts/upload.sh` 通过
+  `scripts/easyrelease.sh`（克隆固定 tag）委托同一批脚本，CI 直接 `uses` action。
+- `.github/workflows/apple-release.yml` 重写：`meta`（tag 校验）→ `macos`（bundle + 有凭据时
+  `EasyRelease/apple` Developer ID 签名+公证+staple，否则 ad-hoc）→ `ios`（导入 Apple Distribution
+  `.p12` + ASC API key → `gen-project.sh` → `xcodebuild archive`（自动签名 + API key）→
+  `apple-ios-export` → `apple-upload` → IPA 附到 Release）。未配置凭据时 iOS job 给出 notice 并跳过，不失败。
+- `Apple Distribution` 证书本机已有；CI 需要配置的 secrets 见 workflow 头部注释
+  （`APPLE_CERTIFICATE_P12_BASE64` / `APPLE_DISTRIBUTION_P12_BASE64` / `APPLE_ASC_API_KEY*` 等，
+  跨 owner 必须显式映射）。
+- 服务端发版脚本 `script/release.sh`（Conventional Commits → SemVer，VERSION + CHANGELOG + `v*` tag，
+  skip `(apple)`/`(android)` scope 的提交）；`clients/android/scripts/store-check.sh` 的 targetSdk
+  门槛改成 `PLAY_MIN_TARGET_SDK` / `CN_MIN_TARGET_SDK` 可覆盖（与 EasyAndroid `store-preflight.sh` 同名，
+  判据仍以 EasyAndroid docs/11 为准，按 docs/12 客户端仓保留瘦版）。
+
+**2026-12-30 本机首次跑通签名归档 → IPA 导出**（凭据来自本机共享 Apple 证书库）：
+- `scripts/archive.sh` 现在总带 `-allowProvisioningUpdates`（没配 ASC API key 时走本机 Xcode 已登录账号）；
+- `archive` → `apple-ios-export`（EasyRelease，automatic 签名）→ **EXPORT SUCCEEDED**，产出 3.0 MB
+  `OrzMusic.ipa`，`codesign` 显示 `Authority=Apple Distribution: Zhizhou Wang (2N62934Y28)`，
+  内嵌 `iOS Team Store Provisioning Profile: com.jokerhub.orzmusic.apple`；
+- `apple-upload` dry-run 通过（manifest 记录了 ipa 的 sha256）。
+- 仍需 ASC **Issuer ID** 才能真实上传；CI 侧还需把 `.p12` + 口令 + API key 写入仓库 secrets。
+
+**2026-12-30 首轮 `altool --validate-app` 结果**：ASC API key + Issuer ID 认证通过（API 能列出团队现有 app），
+bundle id `com.jokerhub.orzmusic.apple` 也已在开发者账号里（Xcode 自动签名时创建），但
+**App Store Connect 里还没有这个 app 的记录** →
+`Unable to find Apple ID for Bundle ID 'com.jokerhub.orzmusic.apple' on platform 'iOS App'. Either create this app in App Store Connect first`。
+App Store Connect API 不支持创建 app 记录，需在网页端 **我的 App → + → 新建 App** 手动建（平台 iOS、
+套装 ID `com.jokerhub.orzmusic.apple`、SKU 自定、名称 `OrzMusic`），建好后重跑 `scripts/upload.sh` 即可上传。
+
+**还差**：APP-08 在 App Store Connect 建 app 记录（人工）→ 上传；APP-07 的 CI secrets。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
 
@@ -264,6 +297,17 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 **要做**：`Apple Distribution` 证书 + App Store 分发 profile（`com.jokerhub.orzmusic.apple`），
 `bundle.sh --platform iOSDevice` 增加 `--distribution` 分支（或用 APP-02 的 archive 流程）。
 **不要**把证书/私钥提交到仓库。
+
+**当前状态（2026-12-30）**：
+- 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)` 证书；
+- profile 配置化管理已备：`clients/apple/Config/profiles.json`（bundle `com.jokerhub.orzmusic.apple`，
+  生成 iOS App Store 与 Developer ID 两个 profile）+ `clients/apple/scripts/profiles.sh`
+  （委托 EasyRelease `apple-profiles`；`--dry-run` 无需凭据，已验过 plan manifest）。
+  真跑需要 `ASC_KEY_PATH/ASC_KEY_ID/ASC_ISSUER_ID` + `APPLE_SIGN_SHA1`；
+- CI 需要配置的 secrets（`apple-release.yml` 头部注释）：`APPLE_DISTRIBUTION_P12_BASE64` /
+  `APPLE_DISTRIBUTION_P12_PASSWORD`（iOS 归档签名）、`APPLE_CERTIFICATE_P12_BASE64` /
+  `APPLE_CERTIFICATE_P12_PASSWORD`（macOS Developer ID + 公证）、`APPLE_ASC_API_KEY` /
+  `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID`（公证 / 自动签名 / 上传）。
 
 **验收**：`security find-identity -v -p codesigning` 有 Distribution 身份；archive 用该身份签名。
 

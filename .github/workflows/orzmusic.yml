@@ -23,6 +23,11 @@ on:
         description: "忽略改动范围，强制全量"
         type: boolean
         default: true
+      runner:
+        description: "macOS runner 标签（容量紧张时手动切换）"
+        type: choice
+        options: [macos-26, macos-26-intel, xcode-27]
+        default: macos-26
 
 concurrency:
   group: orzmusic-${{ github.ref }}
@@ -95,7 +100,11 @@ jobs:
           ./script/package-deploy.sh
 
   macos-audio-core-smoke:
-    runs-on: macos-15
+    # 策略见 Docs/ci-runners.md：
+    #   · 日常 PR / main push：macos-26-intel（标准 Intel 池，4C/14GB，与紧张的 arm64 池独立）
+    #   · 每日定时全量 / workflow_dispatch 默认：macos-26（arm64，主架构原生）
+    # 两个标签都是公共仓库免费的标准 GitHub-hosted runner，显式写版本不用 -latest。
+    runs-on: ${{ inputs.runner || (github.event_name == 'schedule' && 'macos-26' || 'macos-26-intel') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

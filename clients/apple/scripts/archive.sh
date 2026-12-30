@@ -22,13 +22,14 @@ OUT="$APPLE_DIR/.build/store"
 ARCHIVE="$OUT/$APP_NAME.xcarchive"
 rm -rf "$ARCHIVE"; mkdir -p "$OUT"
 
-AUTH=()
+# -allowProvisioningUpdates 总是带上：配置了 ASC API key 就用 API key 认证，
+# 没配就走本机 Xcode 已登录的账号（自动创建/更新 App Store provisioning profile）。
+AUTH=(-allowProvisioningUpdates)
 if [ -n "${ASC_KEY_PATH:-}" ] && [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ]; then
   export API_PRIVATE_KEYS_DIR="$(cd "$(dirname "$ASC_KEY_PATH")" && pwd)"
-  AUTH=(-allowProvisioningUpdates \
-        -authenticationKeyPath "$ASC_KEY_PATH" \
-        -authenticationKeyID "$ASC_KEY_ID" \
-        -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  AUTH+=(-authenticationKeyPath "$ASC_KEY_PATH" \
+         -authenticationKeyID "$ASC_KEY_ID" \
+         -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 fi
 
 note "归档 $APP_NAME $VERSION (build $BUNDLE_VERSION)"
@@ -43,13 +44,22 @@ xcodebuild archive \
 
 [ "$ARCHIVE_ONLY" = 1 ] && { echo "归档产物: $ARCHIVE"; exit 0; }
 
+# 导出交给 EasyIndie/EasyRelease 的 apple-ios-export（自己生成 ExportOptions.plist；
+# CI 里是同名 composite action@apple-v0.9.0）。本地只保留 xcodebuild archive。
 EXPORT_DIR="$OUT/export"
 rm -rf "$EXPORT_DIR"
-note "导出 app-store-connect"
-xcodebuild -exportArchive \
-  -archivePath "$ARCHIVE" \
-  -exportOptionsPlist "$APPLE_DIR/Config/ExportOptions.plist" \
-  -exportPath "$EXPORT_DIR" \
-  "${AUTH[@]}" \
-  | tail -6
+ER="$(bash "$APPLE_DIR/scripts/easyrelease.sh")"
+note "导出 app-store-connect（EasyRelease apple-ios-export）"
+env \
+  EASYRELEASE_ARCHIVE="$ARCHIVE" \
+  EASYRELEASE_EXPORT_DIR="$EXPORT_DIR" \
+  EASYRELEASE_METHOD="app-store-connect" \
+  EASYRELEASE_TEAM_ID="2N62934Y28" \
+  EASYRELEASE_SIGNING_STYLE="automatic" \
+  EASYRELEASE_ASC_KEY_ID="${ASC_KEY_ID:-}" \
+  EASYRELEASE_ASC_ISSUER_ID="${ASC_ISSUER_ID:-}" \
+  EASYRELEASE_ASC_KEY_P8="$([ -n "${ASC_KEY_PATH:-}" ] && cat "$ASC_KEY_PATH" || true)" \
+  EASYRELEASE_OUTPUT_DIR="$OUT/easyrelease" \
+  GITHUB_WORKSPACE="$APPLE_DIR" \
+  bash "$ER/apple-ios-export/scripts/main.sh" | tail -8
 ls -la "$EXPORT_DIR"/*.ipa

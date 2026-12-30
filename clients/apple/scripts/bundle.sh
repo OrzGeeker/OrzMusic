@@ -27,9 +27,15 @@ case "$PLATFORM" in
     ;;
   iOSSimulator|ios-simulator)
     SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
-    note "构建 iOS 模拟器 ($CONFIG)"
-    xcrun swift build -c "$CONFIG" --triple arm64-apple-ios-simulator --sdk "$SDK"
-    EXEC="$(xcrun swift build -c "$CONFIG" --triple arm64-apple-ios-simulator --sdk "$SDK" --show-bin-path)/$APP_NAME"
+    # 模拟器二进制必须与宿主架构一致：arm64 Mac 用 arm64 模拟器，Intel runner 用 x86_64。
+    case "$(uname -m)" in
+      arm64)  SIM_TRIPLE="arm64-apple-ios-simulator" ;;
+      x86_64) SIM_TRIPLE="x86_64-apple-ios-simulator" ;;
+      *) die "不支持的模拟器宿主架构: $(uname -m)" ;;
+    esac
+    note "构建 iOS 模拟器 ($CONFIG, $SIM_TRIPLE)"
+    xcrun swift build -c "$CONFIG" --triple "$SIM_TRIPLE" --sdk "$SDK"
+    EXEC="$(xcrun swift build -c "$CONFIG" --triple "$SIM_TRIPLE" --sdk "$SDK" --show-bin-path)/$APP_NAME"
     ;;
   iOSDevice|ios-device)
     SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
