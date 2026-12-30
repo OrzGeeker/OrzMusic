@@ -294,7 +294,7 @@
 > 状态（2026-11-30）：**完成**。`script/smoke-apple-simulator.sh` 用 iphonesimulator
 > SDK 链接 xcframework 的 simulator slice，并 `simctl spawn` 运行两个可执行文件：
 > C ABI 全链路与 `OrzAudioCoreStream` source target。CI `apple-simulator-smoke`
-> 在 macos-15 上跑；本机 iPhone 18 Pro / iOS 27.2 模拟器已实测通过。
+> 在 macos-26 上跑（2026-12-30 从 macos-15 升级：前者已非默认 GA 镜像，排队常被取消）；本机 iPhone 18 Pro / iOS 27.2 模拟器已实测通过。
 
 - 建议模型：5.5 轻度。
 - 仓库：OrzAudioCore。

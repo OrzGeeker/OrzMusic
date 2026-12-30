@@ -95,7 +95,9 @@ jobs:
           ./script/package-deploy.sh
 
   macos-audio-core-smoke:
-    runs-on: macos-15
+    # 2026-12-30：macos-15 镜像（Xcode 26.0~26.3）已非默认 GA，排队经常被取消；
+    # macos-26 是当前 GA 的 arm64 镜像（默认 Xcode 26.6），同样保留 bash 3.2（脚本测试依赖）。
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
