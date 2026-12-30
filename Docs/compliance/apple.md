@@ -13,7 +13,7 @@
 | APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
-| APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ✅ 2026-12-30（macOS 沙盒不启用：Developer ID 直发而非 MAS） | — |
+| APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ✅ 2026-12-31（Developer ID 直发包不启用沙盒；Mac App Store 包启用 App Sandbox + network.client） | — |
 | APP-07 | Distribution 证书 + App Store profile | ✅ 2026-12-30（证书 + CI secrets 已配，本机/首次上传通过） | — |
 | APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（资料 + 内容版权 + iOS/macOS 截图全部已上传；缺 App Privacy 表单） | — |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ✅ 2026-12-30（iOS/macOS 两条版本均已写入 ASC） | — |
@@ -318,7 +318,7 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 | `CFBundleDisplayName` | `OrzMusic` | 桌面显示名 |
 | `NSHumanReadableCopyright` | `Copyright © 2026 Joker Hub. GPL-3.0-or-later.` | 商店与「关于」显示 |
 | `LSApplicationCategoryType` | `public.app-category.music` | 仅 macOS |
-| `com.apple.security.app-sandbox` | 未启用 | 当前 macOS 走 Developer ID 直发（非 Mac App Store）；若以后上 MAS 再加沙盒 + `network.client` |
+| `com.apple.security.app-sandbox` | MAS 包启用 | `Config/OrzMusic-macOS.entitlements`：Mac App Store 包启用 App Sandbox + `network.client`；Developer ID 直发包保持不启用 |
 
 **状态（2026-12-30）**：✅ 已落地。iOS 上架工程在 `clients/apple/project.yml` 用
 `INFOPLIST_KEY_*` 生成显示名/版权/出口合规；macOS 由 `clients/apple/scripts/bundle.sh`
@@ -342,9 +342,14 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
   （委托 EasyRelease `apple-profiles`；`--dry-run` 无需凭据，已验过 plan manifest）。
   真跑需要 `ASC_KEY_PATH/ASC_KEY_ID/ASC_ISSUER_ID` + `APPLE_SIGN_SHA1`；
 - CI 需要配置的 secrets（`apple-release.yml` 头部注释）：`APPLE_DISTRIBUTION_P12_BASE64` /
-  `APPLE_DISTRIBUTION_P12_PASSWORD`（iOS 归档签名）、`APPLE_CERTIFICATE_P12_BASE64` /
-  `APPLE_CERTIFICATE_P12_PASSWORD`（macOS Developer ID + 公证）、`APPLE_ASC_API_KEY` /
-  `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID`（公证 / 自动签名 / 上传）。
+  `APPLE_DISTRIBUTION_P12_PASSWORD`（iOS 归档 + macOS App Store app 签名）、
+  `APPLE_MAC_INSTALLER_P12_BASE64` / `APPLE_MAC_INSTALLER_P12_PASSWORD`（Mac App Store `.pkg` 签名）、
+  `APPLE_CERTIFICATE_P12_BASE64` / `APPLE_CERTIFICATE_P12_PASSWORD`（macOS Developer ID + 公证）、
+  `APPLE_ASC_API_KEY` / `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID`（公证 / profile / 上传）。
+- `apple-appstore.yml` 在 `apple-v*` tag 上构建 Mac App Store `.pkg`（`scripts/package-macos-appstore.sh`），
+  用 `apple-profiles` 生成 `MAC_APP_STORE` profile，并以 `apple-upload` 上传 ASC（平台 `osx`）。
+  `workflow_dispatch` 可指定 `version` + `release_tag` 补传已发布版本；ASC 的 iOS/macOS
+  `PREPARE_FOR_SUBMISSION` 版本草稿由 `scripts/asc-sync-version.mjs` 对齐到目标版本。
 
 **验收**：`security find-identity -v -p codesigning` 有 Distribution 身份；archive 用该身份签名。
 
