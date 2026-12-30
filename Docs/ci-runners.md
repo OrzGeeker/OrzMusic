@@ -97,3 +97,19 @@ Due to capacity constraints, jobs targeted ...
   `xcode-27`/`macos-26` 的等待时间并在 `Docs/ci-runners.md` 更新证据。
 - **容量会变化**：本策略基于 2026-12-30 的观测；若再次出现大量 `not acquired by Runner`，
   先看注解里的 "capacity constraints"，不要当作代码失败。
+
+## 验证结果（2026-12-30，PR #148 / #149 / #150）
+
+| run | job | runner | 等待 | 耗时 | 结果 |
+|:--|:--|:--|--:|--:|:--|
+| 52680152771 (#148) | `macos-audio-core-smoke` | `macos-26-intel` | 6s | 506s（含 SDK 下载 + 原生冒烟构建） | ✅ |
+| 52680152775 (#148) | `apple-client`（全量 13 步，含模拟器单测 + 3 轮快速切歌压测） | `macos-26-intel` | 4s | 1434s（23m54s） | ✅ |
+| 52683445233 (#149) | `apple-client`（全量） | `macos-26-intel` | 6s | 1564s（26m04s） | ✅ |
+| 52683488749 (#150) | `macos-audio-core-smoke` | `macos-26-intel` | 4s | 481s | ✅ |
+| 对照 52674237832 | `apple-client` | `xcode-27`（arm64） | 605s | 1036s（17m16s） | ✅ |
+| 对照 52674237804 / 52673075271 / 52671272878 | `macos-audio-core-smoke` | `macos-26` / `macos-15`（arm64） | — | 901s 后取消 | ❌ 注解：`capacity constraints`，`runner_name` 为空、`steps=[]` |
+
+结论：日常改走 `macos-26-intel` 后拿机等待从 300~22533s（或 15min 取消）降到 4~8s，
+完整回归在 Intel 上耗时 ~24–26min（arm64 ~17min，50min 超时余量足够），所有测试（host tests、
+iOS 模拟器单测、3 轮快速切歌压测、模拟器/macOS 构建、原生 SDK 冒烟）全部通过。
+并发突增时 Intel 池也会出现几分钟等待（已观测到 235s / 683s），但没有再出现 15min 未分配取消。
