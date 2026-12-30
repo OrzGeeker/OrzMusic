@@ -17,7 +17,7 @@
 
 | 端 | 上线形态 | 版本 | 最大阻塞 |
 |---|---|---|---|
-| Web | 已公网可访问 `https://music.jokerhub.cn` | 服务端 0.2.0 | 无许可/隐私页、无限流（备案号占位已就绪） |
+| Web | 已公网可访问 `https://music.jokerhub.cn` | 服务端 0.3.0 | 备案号（占位已就绪） |
 | Apple | 未分发 | 0.5.0（iOS/macOS 26.0+） | **GPLv3 与 App Store 冲突**、无归档/上传管线 |
 | Android | 未上架 | 0.9.0（versionCode 900） | 隐私政策未托管、表单未填、账号未注册 |
 
@@ -76,3 +76,5 @@
 | 2026-12-30 | 本批 | WEB-07（应用侧） | HTTPS 响应加 HSTS；80→443 301 仍待生产反代配置（示例已入 `Docs/deployment.md`） |
 | 2026-12-30 | 本批 | APP-06 | Info.plist 补齐项核对完成（iOS 走 project.yml `INFOPLIST_KEY_*`，macOS 走 `bundle.sh`；当前离线分发不启用 macOS 沙盒） |
 | 2026-12-30 | 本批 | APP-08 / APP-09 | ASC 已配：分类 MUSIC、年龄 4+、版权、三语应用/版本本地化、隐私 URL、支持/营销 URL；iOS/macOS 审核备注已写入；iPhone 6.9" 截图 2 张已生成（iPad/macOS 截图与内容版权声明待补） |
+| 2026-12-30 | `v0.3.0` | WEB-01/02/03/06/07/08/09 | 服务端 0.3.0 构建并部署生产 ECS（digest `sha256:886c6f40…b3df`）；`/license`、`/privacy`、`/robots.txt`、`/sitemap.xml` 均 200；nginx 80→443 301 + 单一 HSTS `includeSubDomains` 已验证；播放列表写保护 401 已验证 |
+| 2026-12-30 | 本批 | APP-08 | iPad 13" 截图（2064×2752）已生成；iPhone/iPad 截图已上传 ASC iOS 三个语言本地化；ASC 内容版权声明已设 `USES_THIRD_PARTY_CONTENT`；剩 macOS 截图（本机锁屏）与 App Privacy 表单（ASC API 不提供） |

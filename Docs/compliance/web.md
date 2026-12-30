@@ -1,18 +1,18 @@
 # Web 合规清单
 
-线上实例：`https://music.jokerhub.cn`（服务端 0.2.0）。这一端没有商店审核，但**分发 GPL 二进制**和**备案号展示**是硬性法规义务。
+线上实例：`https://music.jokerhub.cn`（服务端 0.3.0）。这一端没有商店审核，但**分发 GPL 二进制**和**备案号展示**是硬性法规义务。
 
 ## 总览
 
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
-| WEB-01 | 服务端版本已在生产（0.2.0） | ✅ | — |
-| WEB-02 | `/license` 许可与对应源码页 | ✅ 2026-12-30 | — |
-| WEB-03 | `/privacy` 隐私政策页 | ✅ 2026-12-30（文案已提升为三端共用） | I-03 只剩生产域名确认 |
+| WEB-01 | 服务端版本已在生产（0.3.0） | ✅ 2026-12-30 | — |
+| WEB-02 | `/license` 许可与对应源码页 | ✅ 2026-12-30（生产 0.3.0 上线，200） | — |
+| WEB-03 | `/privacy` 隐私政策页 | ✅ 2026-12-30（文案已提升为三端共用；生产 0.3.0 上线，200） | — |
 | WEB-04 | 页脚/侧栏入口（许可、隐私、源码） | ✅ 2026-12-30（侧栏底部 `legal-links`） | — |
 | WEB-05 | 备案号展示（占位，可缺省） | 🟡 **占位已落地**，等备案号 | I-01 / I-02 |
 | WEB-06 | 播放列表写保护 | ✅ 2026-12-30（写操作需 `ADMIN_API_TOKEN`，读公开） | — |
-| WEB-07 | 反向代理 HSTS + 80→443 | 🟡 2026-12-30（应用已输出 HSTS；生产反代 80→443 待部署机配置） | 生产反代配置 |
+| WEB-07 | 反向代理 HSTS + 80→443 | ✅ 2026-12-30（应用 + nginx 双层，生产已验证 301 与单一 HSTS） | — |
 | WEB-08 | 限流 | ✅ 2026-12-30（stream + 播放列表写操作按 IP 令牌桶） | — |
 | WEB-09 | robots / sitemap / OG 卡片 | ✅ 2026-12-30 | — |
 
@@ -20,7 +20,7 @@
 
 ## WEB-02 `/license` 许可与对应源码页
 
-**现状（2026-12-30）**：✅ 已实现 `/license`（`LegalController` + `Resources/Legal/`，由 `script/sync-legal.sh` 同步）。原状：`https://music.jokerhub.cn/license` → 404。而 `Resources/Public/audio/orz_audio.wasm`（2.8 MB）是 full profile，GPL-3.0-or-later，**每个访客浏览器都会下载**——这构成分发，GPLv3 §6 的对应源码提供义务现在就已经生效。
+**现状（2026-12-30）**：✅ 已在生产 `https://music.jokerhub.cn/license` 上线（服务端 0.3.0，200）。实现为 `LegalController` + `Resources/Legal/`，由 `script/sync-legal.sh` 同步。原状：`/license` → 404，而 `Resources/Public/audio/orz_audio.wasm`（2.8 MB）是 full profile，GPL-3.0-or-later，**每个访客浏览器都会下载**——这构成分发，GPLv3 §6 的对应源码提供义务已经生效。
 
 **要做**
 1. 新增路由 `/license`，页面内容：
@@ -38,7 +38,7 @@
 
 ## WEB-03 `/privacy` 隐私政策页
 
-**现状（2026-12-30）**：✅ 已上线到 `https://music.jokerhub.cn/privacy`。文案已提升为三端共用
+**现状（2026-12-30）**：✅ 已上线到 `https://music.jokerhub.cn/privacy`（服务端 0.3.0，200）。文案已提升为三端共用
 `Docs/compliance/privacy-policy.md`（并同步到 `Resources/Legal/privacy-policy.md`，`script/sync-legal.sh`）。
 
 **要做**
@@ -117,13 +117,13 @@
 
 ## WEB-07 反向代理 HSTS + 80→443
 
-**现状（2026-12-30）**：🟡 应用侧已加 `SecurityHeadersMiddleware`：当请求是 HTTPS
-（或反代传来 `X-Forwarded-Proto: https`）时响应带
-`Strict-Transport-Security: max-age=31536000; includeSubDomains`。
-80→443 301 仍由部署机的反向代理负责（配置不在本仓库），nginx/Caddy 示例见
-[`Docs/deployment.md`](../deployment.md#反向代理https-跳转--hstsweb-07)。
+**现状（2026-12-30）**：✅ 应用侧 `SecurityHeadersMiddleware` 对 HTTPS（含反代
+`X-Forwarded-Proto: https`）输出 `Strict-Transport-Security: max-age=31536000; includeSubDomains`；
+生产 ECS nginx（`/etc/nginx/conf.d/music.conf`）配置 80→443 301，并 `proxy_hide_header` 上游 HSTS
+后统一下发 `includeSubDomains`（避免响应出现两条）。生产实测：
+`curl -sI http://music.jokerhub.cn/license` → `301`；`https://` 只有一条 HSTS 且带 `includeSubDomains`。
 
-**上线后验收**：`curl -sI http://<host> | head -1` = `301`；`curl -sI https://<host> | grep -i strict-transport` 有值。
+**配置示例**：[`Docs/deployment.md`](../deployment.md#反向代理https-跳转--hstsweb-07)。
 
 ---
 

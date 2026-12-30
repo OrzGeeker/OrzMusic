@@ -1,20 +1,21 @@
 # Apple 合规清单
 
-版本 0.5.0，iOS / macOS **26.0 起**，bundle id `com.orzmusic.app`，Team `2N62934Y28`。
-当前只有**开发签名**（`Apple Development` + 真机 profile），没有归档/上传管线。
+版本 0.5.3（build 503），iOS / macOS **26.0 起**，bundle id `com.orzmusic.app`，Team `2N62934Y28`。
+归档 → IPA 导出 → ASC 校验上传链路已打通，首次 build 503 已上传到 App Store Connect（状态 `VALID`，
+已进 TestFlight 内测组）；提审资料见 APP-08/09。
 
 ## 总览
 
 | ID | 事项 | 状态 | 阻塞 |
 |---|---|---|---|
 | APP-01 | GPLv3 与 App Store 的冲突 | 🟡 **决策：知情接受风险，按 full profile 上架（2026-12-27，方案 B）** | LIC-01/02/03 仍等回信（不再阻塞上架） |
-| APP-02 | Xcode 工程 + archive/export 管线 | 🟡 工程与脚本就绪（2026-12-27），待真机签名归档 | APP-07 证书/profile |
+| APP-02 | Xcode 工程 + archive/export 管线 | ✅ 2026-12-30（签名归档 → IPA 导出 → 上传成功） | — |
 | APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
 | APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ✅ 2026-12-30（macOS 沙盒不启用：Developer ID 直发而非 MAS） | — |
-| APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`；`Config/profiles.json` + `scripts/profiles.sh` 已备（EasyRelease `apple-profiles`，dry-run ✅），差 CI secrets | I-05 |
-| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（分类/年龄分级/三语文案/隐私 URL 已配；缺 iPad/macOS 截图与内容版权声明） | D-02 内容版权 |
+| APP-07 | Distribution 证书 + App Store profile | ✅ 2026-12-30（证书 + CI secrets 已配，本机/首次上传通过） | — |
+| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（资料 + 内容版权 + iOS iPhone/iPad 截图已上传；缺 macOS 截图与 App Privacy 表单） | — |
 | APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ✅ 2026-12-30（iOS/macOS 两条版本均已写入 ASC） | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
 
@@ -363,13 +364,18 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 | 版本本地化 | 两条版本 × 三语：描述、关键词、支持/营销 URL、推广文案 |
 | 审核备注 | 两条版本均写入：默认服务器 `https://music.jokerhub.cn`、无需登录/无内购、首页点曲即播、23 种格式路径、设置可改服务器、审核期间服务器在线、隐私与许可 URL；联系人 `824219521@qq.com` |
 
-**已生成截图**（`clients/apple/store/screenshots/`，iPhone 18 Pro Max / iOS 27.2 模拟器 1320×2868）：
-`ios-6.9-home.png`、`ios-6.9-sidebar.png`。
+**截图（2026-12-30）**：
+- 本地源文件在 `clients/apple/store/screenshots/`：iPhone 18 Pro Max / iOS 27.2 模拟器
+  `ios-6.9-home.png`、`ios-6.9-sidebar.png`（1320×2868）；iPad Pro 13" / iOS 27.2 模拟器
+  `ipad-13-home.png`（2064×2752）。
+- 已上传到 ASC iOS 版本的三个语言本地化（zh-Hant / zh-Hans / en-US）：
+  `APP_IPHONE_67` 2 张 + `APP_IPAD_PRO_3GEN_129` 1 张（ASC API 的 `APP_IPHONE_67` 接受 1320×2868）。
+
+**内容版权声明**：已设 `contentRightsDeclaration = USES_THIRD_PARTY_CONTENT`（默认实例/自建服务器可访问第三方音乐内容）。
 
 **仍缺**：
-- 13" iPad（2064×2752）与 macOS 截图（本机 iPad 模拟器启动环节卡住，待补）；
-- **内容版权声明**（ASC `contentRightsDeclaration`）未填 —— 取决于 D-02 曲库版权立场（默认实例是否算使用第三方内容）；
-- App Privacy 表单（无账号/无广告/无分析，仍有服务端日志），需在网页端确认。
+- macOS App Store 截图（`APP_DESKTOP`，本机屏幕锁定时无法窗口截图，待解锁后补）；
+- App Privacy 表单（App Store Connect API 不提供该接口，需网页端填写：无账号/无广告/无分析 SDK；服务端会记录 IP/UA）。
 
 **审核期间保持服务器在线**（审核员会真的点播放）。
 
