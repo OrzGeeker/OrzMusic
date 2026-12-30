@@ -82,3 +82,20 @@ EasyApple / EasyAndroid 的 `tools/release.sh` 是 **Conventional Commits → Se
 
 - EasyRelease 的 Apple 侧能力是否覆盖我们「把 `.xcarchive` 从 `xcodebuild archive` 产出的 archive 交给 `apple-ios-export`」的流程（需要看 `docs/ios.md` 的输入契约，以及 `apple-ios-export` 是否接受未签名的 archive）。
 - 本仓库是 `OrzGeeker` 下的公开仓库，调用 `EasyIndie` 公共 action 不受限（EasyRelease 是 MIT），但 secrets 必须显式映射。
+
+## 2026-12-31：商店操作下沉落地
+
+`EasyRelease` 新增并发布（`apple-v0.10.0` / `android-v0.6.0` / `play-v0.1.0`）：
+
+- Google Play：`play-publish`（AAB 上传到轨道）、`play-store-listing`（listing + 图片上传）、`play-auth-check`（权限检查）
+- Apple：`apple-mas-pkg`（Mac App Store pkg 打包签名）、`asc-versions`（ASC 版本草稿同步）
+- `store-readiness` 增加 `tvBanner` 1280×720 与平板/TV 截图校验
+
+本仓库已迁移：
+
+- `clients/android/scripts/upload-play.sh` 委托 EasyRelease `play-publish`（不再依赖 fastlane）
+- `clients/apple/scripts/package-macos-appstore.sh` 委托 EasyRelease `apple-mas-pkg`
+- `apple-appstore.yml` 使用 EasyRelease `asc-versions`，自维护 `asc-sync-version.mjs` 已删除
+
+`EasyApple` 已有 `tools/easyrelease.sh` + `apple-mas-pkg.sh` / `asc-sync-version.sh` / `asc-upload.sh` 与多版本线 `release.sh` 参数；
+`EasyAndroid` 已有 `tools/play-publish.sh` / `play-listing.sh`；`EasyNet` Android release 已改为调用 EasyRelease `play-publish`。

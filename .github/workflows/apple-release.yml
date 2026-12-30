@@ -67,7 +67,7 @@ jobs:
 
       - name: Sign and notarize (EasyRelease)
         if: steps.creds.outputs.enabled == 'true'
-        uses: EasyIndie/EasyRelease/apple@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple@apple-v0.10.0
         with:
           artifact: clients/apple/.build/bundle/OrzMusic.app
           mode: developer-id
@@ -180,7 +180,7 @@ jobs:
 
       - name: Generate iOS App Store provisioning profile (EasyRelease)
         if: steps.creds.outputs.enabled == 'true'
-        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.10.0
         with:
           config: clients/apple/Config/profiles.json
           distribution: ios
@@ -228,7 +228,7 @@ jobs:
       - name: Export IPA (EasyRelease)
         id: export
         if: steps.creds.outputs.enabled == 'true'
-        uses: EasyIndie/EasyRelease/apple-ios-export@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-ios-export@apple-v0.10.0
         with:
           archive: clients/apple/.build/store/OrzMusic.xcarchive
           export_dir: clients/apple/.build/store/export
@@ -256,7 +256,7 @@ jobs:
 
       - name: Upload to App Store Connect (EasyRelease)
         if: steps.creds.outputs.enabled == 'true'
-        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.10.0
         with:
           artifact: dist/OrzMusic-ios-${{ needs.meta.outputs.version }}.ipa
           platform: ios

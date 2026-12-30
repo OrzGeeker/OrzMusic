@@ -5,7 +5,7 @@
 set -euo pipefail
 source "$(dirname "$0")/_common.sh"
 
-REF="${EASYRELEASE_REF:-apple-v0.9.0}"
+REF="${EASYRELEASE_REF:-apple-v0.10.0}"
 DEST="$APPLE_DIR/.build/easyrelease"
 if [ ! -d "$DEST/.git" ]; then
   command -v git >/dev/null || die "需要 git"

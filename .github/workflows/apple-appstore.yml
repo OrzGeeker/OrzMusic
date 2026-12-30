@@ -104,7 +104,7 @@ jobs:
           echo "installer identity: $INSTALLER_IDENTITY"
 
       - name: Generate Mac App Store provisioning profile
-        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.10.0
         with:
           config: clients/apple/Config/profiles.json
           distribution: appstore
@@ -115,11 +115,15 @@ jobs:
           out: clients/apple/.build/profiles
 
       - name: Sync App Store version draft
-        env:
-          ASC_KEY_ID: ${{ secrets.APPLE_ASC_API_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APPLE_ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.APPLE_ASC_API_KEY }}
-        run: node clients/apple/scripts/asc-sync-version.mjs "${{ steps.meta.outputs.version }}" IOS,MAC_OS
+        uses: EasyIndie/EasyRelease/asc-versions@apple-v0.10.0
+        with:
+          bundle_id: com.orzmusic.app
+          version: ${{ steps.meta.outputs.version }}
+          platforms: IOS,MAC_OS
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: dist/easyrelease-asc-versions
 
       - name: Build signed Mac App Store PKG
         env:
@@ -134,7 +138,7 @@ jobs:
 
       - name: Validate and upload to App Store Connect (osx)
         if: github.event_name == 'push' || inputs.upload_appstore == true
-        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.10.0
         with:
           artifact: clients/apple/.build/appstore/OrzMusic-macos-${{ steps.meta.outputs.version }}-appstore.pkg
           platform: osx
@@ -144,7 +148,7 @@ jobs:
           output_dir: dist/easyrelease-appstore-upload
 
       - name: List App Store Connect builds
-        uses: EasyIndie/EasyRelease/apple-store@apple-v0.9.0
+        uses: EasyIndie/EasyRelease/apple-store@apple-v0.10.0
         with:
           mode: builds
           bundle_id: com.orzmusic.app
