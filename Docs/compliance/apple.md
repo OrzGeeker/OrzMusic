@@ -12,10 +12,10 @@
 | APP-03 | AppIcon 改成 asset catalog（`Assets.car`） | ✅ 2026-12-27 | — |
 | APP-04 | `PrivacyInfo.xcprivacy`（UserDefaults 必需原因） | ✅ 已存在并随包拷贝 | — |
 | APP-05 | 出口合规声明 `ITSAppUsesNonExemptEncryption` | ✅ 已在 bundle.sh | — |
-| APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ⬜ | — |
+| APP-06 | Info.plist 补齐（DisplayName / 版权 / 分类 / macOS 沙盒） | ✅ 2026-12-30（macOS 沙盒不启用：Developer ID 直发而非 MAS） | — |
 | APP-07 | Distribution 证书 + App Store profile | 🟡 本机已有 `Apple Distribution: Zhizhou Wang (2N62934Y28)`；`Config/profiles.json` + `scripts/profiles.sh` 已备（EasyRelease `apple-profiles`，dry-run ✅），差 CI secrets | I-05 |
-| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | ⬜ | I-03 |
-| APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ⬜ | — |
+| APP-08 | App Store Connect 资料（截图/备注/隐私 URL） | 🟡 2026-12-30（分类/年龄分级/三语文案/隐私 URL 已配；缺 iPad/macOS 截图与内容版权声明） | D-02 内容版权 |
+| APP-09 | 审核备注：如何验证（默认服务器、首启说明） | ✅ 2026-12-30（iOS/macOS 两条版本均已写入 ASC） | — |
 | APP-10 | 最低系统版本决策（26.0 → 18/17？） | ⛔ | 决策 D-03 |
 
 ---
@@ -315,9 +315,13 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 | 键 | 值 | 说明 |
 |---|---|---|
 | `CFBundleDisplayName` | `OrzMusic` | 桌面显示名 |
-| `NSHumanReadableCopyright` | 你的版权行 | 商店与「关于」显示 |
+| `NSHumanReadableCopyright` | `Copyright © 2026 Joker Hub. GPL-3.0-or-later.` | 商店与「关于」显示 |
 | `LSApplicationCategoryType` | `public.app-category.music` | 仅 macOS |
-| `com.apple.security.app-sandbox` | `true` | 仅 macOS 上架时必需，配 `com.apple.security.network.client` |
+| `com.apple.security.app-sandbox` | 未启用 | 当前 macOS 走 Developer ID 直发（非 Mac App Store）；若以后上 MAS 再加沙盒 + `network.client` |
+
+**状态（2026-12-30）**：✅ 已落地。iOS 上架工程在 `clients/apple/project.yml` 用
+`INFOPLIST_KEY_*` 生成显示名/版权/出口合规；macOS 由 `clients/apple/scripts/bundle.sh`
+写入对应键。`clients/apple/scripts/test.sh` 守卫这些字段。
 
 **另需确认**：`MinimumOSVersion 26.0`（见 APP-10）、`NSAppTransportSecurity` 只有
 `NSAllowsLocalNetworking`（生产是 https，无需放开全局）。
@@ -347,15 +351,27 @@ Xcode 27 模板的 `AppIcon.appiconset/Contents.json` 是**单张 1024×1024 uni
 
 ## APP-08 / APP-09 商店资料与审核备注
 
-- 截图：6.9" iPhone（1320×2868）、13" iPad（2064×2752）各一套；macOS 视路线而定
-- 隐私政策 URL：与 [WEB-03](web.md#web-03-privacy-隐私政策页) 同一份
-- 审核备注要写清：
-  - 应用默认连 `https://music.jokerhub.cn`（无需登录、无内购），设置里可改服务器
-  - 23 种格式的播放路径（哪些原生解码、哪些服务端转码）
-  - 如果走 D-02 的「客户端定位」，明确说明曲库由用户配置的服务器提供
-- 审核期间保持服务器在线（审核员会真的点播放）
+**2026-12-30 ASC API 已配（App ID `6853846748`）**：
 
-**验收**：App Store Connect 全部必填项为绿；提审后无「缺少信息」退回。
+| 项 | 值 |
+|---|---|
+| 主分类 | `MUSIC`（音乐） |
+| 年龄分级 | **4+**（全部内容项 NONE/false，与 EasyNet 同口径） |
+| 版权 | `2026 Joker Hub`（iOS / macOS 两条版本） |
+| 隐私政策 URL | `https://music.jokerhub.cn/privacy` |
+| 应用信息本地化 | `zh-Hant` / `zh-Hans` / `en-US`（名称 OrzMusic + 副标题 + 隐私 URL） |
+| 版本本地化 | 两条版本 × 三语：描述、关键词、支持/营销 URL、推广文案 |
+| 审核备注 | 两条版本均写入：默认服务器 `https://music.jokerhub.cn`、无需登录/无内购、首页点曲即播、23 种格式路径、设置可改服务器、审核期间服务器在线、隐私与许可 URL；联系人 `824219521@qq.com` |
+
+**已生成截图**（`clients/apple/store/screenshots/`，iPhone 18 Pro Max / iOS 27.2 模拟器 1320×2868）：
+`ios-6.9-home.png`、`ios-6.9-sidebar.png`。
+
+**仍缺**：
+- 13" iPad（2064×2752）与 macOS 截图（本机 iPad 模拟器启动环节卡住，待补）；
+- **内容版权声明**（ASC `contentRightsDeclaration`）未填 —— 取决于 D-02 曲库版权立场（默认实例是否算使用第三方内容）；
+- App Privacy 表单（无账号/无广告/无分析，仍有服务端日志），需在网页端确认。
+
+**审核期间保持服务器在线**（审核员会真的点播放）。
 
 ---
 

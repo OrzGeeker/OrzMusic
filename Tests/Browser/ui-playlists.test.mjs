@@ -56,14 +56,16 @@ test('failed lazy load can retry and reports the existing error toast', async ()
     assert.equal(app.playlists[0].id, 'retry');
 });
 
-test('save and delete refresh the playlist collection', async () => {
+test('save and delete refresh the playlist collection with admin auth', async () => {
     const calls = [];
     const app = createApp(async (url, options = {}) => {
-        calls.push([url, options.method || 'GET']);
+        calls.push([url, options.method || 'GET', options.headers?.Authorization]);
         if (options.method === 'POST') return response({ id: 'new', songCount: 1 });
         if (options.method === 'DELETE') return response({});
         return response([{ id: calls.length > 2 ? 'after-delete' : 'after-save' }]);
     });
+    app.adminEnabled = true;
+    app.adminToken = 'token';
     app.queue = [{ id: 'song' }];
     app.newPlaylistName = 'Saved';
 
@@ -76,5 +78,32 @@ test('save and delete refresh the playlist collection', async () => {
         'DELETE /api/playlists/new',
         'GET /api/playlists',
     ]);
+    assert.equal(calls[0][2], 'Bearer token');
+    assert.equal(calls[2][2], 'Bearer token');
     assert.equal(app.playlists[0].id, 'after-delete');
+});
+
+test('playlist writes require an admin token and surface server errors', async () => {
+    let requests = 0;
+    const app = createApp(async () => {
+        requests += 1;
+        return response({ error: 'unauthorized', code: 401 }, false);
+    });
+    app.adminEnabled = true;
+    app.queue = [{ id: 'song' }];
+    app.newPlaylistName = 'Saved';
+
+    await app.saveAsPlaylist();
+    assert.equal(requests, 0);
+    assert.match(app.toasts.at(-1).message, /管理令牌/);
+
+    app.adminToken = 'wrong';
+    await app.saveAsPlaylist();
+    assert.equal(requests, 1);
+    assert.match(app.toasts.at(-1).message, /管理令牌不正确/);
+
+    app.adminEnabled = false;
+    await app.deletePlaylist('new');
+    assert.equal(requests, 1);
+    assert.match(app.toasts.at(-1).message, /未启用管理 API/);
 });

@@ -13,10 +13,13 @@ struct FrontendController: RouteCollection {
             let playbackDiagnosticsEnabled: Bool
             /// 备案号 / 源码地址；三项都没配时模板不输出任何合规内容。
             let compliance: SiteCompliance
+            /// OG/canonical 需要绝对地址（WEB-09）。
+            let baseURL: String
         }
         return try await req.view.render("player", Context(
             playbackDiagnosticsEnabled: Environment.get("PLAYBACK_DIAGNOSTICS_ENABLED") == "true",
-            compliance: SiteCompliance.resolve()
+            compliance: SiteCompliance.resolve(),
+            baseURL: PublicBaseURL.resolve(req: req)
         ))
     }
 }

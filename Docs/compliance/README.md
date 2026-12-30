@@ -72,3 +72,7 @@
 | 2026-12-11 | 本批 | LIC-04 | 找到渠道 `info@wothke.ch`（About 页）并**发出**（用户手动）；核实他的代码**已在原生 libsc68.a 里**（`-DEMSCRIPTEN=1`），不是可绕过的形式问题 |
 | 2026-12-13 | `v0.2.0` | LIC-04 | Jürgen 回复 "Fine by me" → LIC-04 ✅ 获批（附条件：Benjamin 也要同意），原文存 `license-exceptions/approvals/webaudio68.md`；LIC-03 增加邮件通道 `benjihan@users.sourceforge.net` 并已发出 |
 | 2026-12-13 | `v0.2.0` | — | 服务端 0.2.0 已发布（外链分享页 `/s/:id`、嵌入版 `/embed/:id`、四种播放模式），镜像 digest `sha256:075a2323…3e2517`，**已部署生产**（`/api/health` 返回 `version=0.2.0`、`commit=8ef386a`） |
+| 2026-12-30 | 本批 | WEB-06 / WEB-08 / WEB-09 | 播放列表写保护（写操作需 `ADMIN_API_TOKEN`，前端附带令牌）；stream 与写操作按 IP 令牌桶限流；`/robots.txt`、`/sitemap.xml` 与首页 OG/Twitter 元数据 |
+| 2026-12-30 | 本批 | WEB-07（应用侧） | HTTPS 响应加 HSTS；80→443 301 仍待生产反代配置（示例已入 `Docs/deployment.md`） |
+| 2026-12-30 | 本批 | APP-06 | Info.plist 补齐项核对完成（iOS 走 project.yml `INFOPLIST_KEY_*`，macOS 走 `bundle.sh`；当前离线分发不启用 macOS 沙盒） |
+| 2026-12-30 | 本批 | APP-08 / APP-09 | ASC 已配：分类 MUSIC、年龄 4+、版权、三语应用/版本本地化、隐私 URL、支持/营销 URL；iOS/macOS 审核备注已写入；iPhone 6.9" 截图 2 张已生成（iPad/macOS 截图与内容版权声明待补） |

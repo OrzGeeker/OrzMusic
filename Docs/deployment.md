@@ -255,6 +255,59 @@ curl -s https://<host>/s/<song-id> | grep -o 'og:url" content="[^"]*"'
 # 期望输出对外域名，而不是容器内网 Host
 ```
 
+## 反向代理：HTTPS 跳转 + HSTS（WEB-07）
+
+应用只在 HTTPS 请求（含反代传来的 `X-Forwarded-Proto: https`）上输出
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`。
+**80→443 的 301 跳转与证书终止由反向代理完成**，并且反代必须传递
+`X-Forwarded-Proto: https` 与覆盖 `X-Forwarded-For`（限流按它识别客户端 IP）：
+
+```nginx
+server {
+    listen 80;
+    server_name music.jokerhub.cn;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name music.jokerhub.cn;
+    # ssl_certificate / ssl_certificate_key ...（略）
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+```
+
+Caddy 默认自带 80→443 跳转与 HSTS，只需要确认 `reverse_proxy 127.0.0.1:8080` 且
+`X-Forwarded-*` 已传递。
+
+验收：
+
+```bash
+curl -sI http://music.jokerhub.cn | head -1          # HTTP/1.1 301 Moved Permanently
+curl -sI https://music.jokerhub.cn | grep -i strict-transport
+# strict-transport-security: max-age=31536000; includeSubDomains
+```
+
+## 限流（WEB-08）
+
+默认按客户端 IP 令牌桶限制：
+
+| 范围 | 环境变量 | 默认 |
+|---|---|---|
+| `GET /api/songs/:id/stream` | `RATE_LIMIT_STREAM_BURST` / `RATE_LIMIT_STREAM_REFILL_PER_SECOND` | `30` / `0.5`（30 次/分） |
+| 播放列表写操作（POST/PUT/DELETE） | `RATE_LIMIT_PLAYLIST_WRITE_BURST` / `RATE_LIMIT_PLAYLIST_WRITE_REFILL_PER_SECOND` | `10` / `0.2`（12 次/分） |
+
+客户端 IP 取 `X-Forwarded-For` 第一个地址（反代应覆盖该头），否则取 TCP 对端地址。
+超限返回 `429 Too Many Requests`、`Retry-After` 与 `{"error":"rate_limited"}`。
+计数在进程内存中，**多实例或需要严格配额时应在反向代理层限流**。
+
 ## 站点合规信息（可选）
 
 前端的备案号与"对应源码"入口由三个环境变量控制，**全部可缺省**：

@@ -121,3 +121,5 @@ button svg{flex:none}
 .legal-links{margin:18px 10px 4px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10.5px;line-height:1.5}
 .legal-links a{color:#6d766f;text-decoration:none;white-space:nowrap}
 .legal-links a:hover{color:var(--accent)}
+
+.playlist-write-hint{margin:0;color:var(--muted);font-size:11px;line-height:1.45}

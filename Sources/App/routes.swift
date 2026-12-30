@@ -8,12 +8,14 @@ func routes(_ app: Application) throws {
     try app.register(collection: ShareController())
     // 许可与源码 / 隐私政策（WEB-02 / WEB-03）
     try app.register(collection: LegalController())
+    // robots.txt / sitemap.xml（WEB-09）
+    try app.register(collection: SeoController())
 
     // API
     try app.register(collection: SongController())
     try app.register(collection: ArtistController())
     try app.register(collection: AlbumController())
-    try app.register(collection: PlaylistController())
+    try app.register(collection: PlaylistController(adminAPIToken: app.adminAPIToken))
     try app.register(collection: ScannerController(
         adminAPIToken: app.adminAPIToken,
         scanRoot: app.scanRoot

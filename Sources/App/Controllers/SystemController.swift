@@ -230,6 +230,7 @@ struct SystemController: RouteCollection {
                     ] as [String: Any],
                     "post": [
                         "summary": "Create playlist",
+                        "security": [["AdminBearer": []]],
                         "requestBody": [
                             "content": [
                                 "application/json": [
@@ -261,6 +262,7 @@ struct SystemController: RouteCollection {
                     ] as [String: Any],
                     "put": [
                         "summary": "Update playlist",
+                        "security": [["AdminBearer": []]],
                         "parameters": [
                             ["name": "id", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]]
                         ],
@@ -270,6 +272,7 @@ struct SystemController: RouteCollection {
                     ] as [String: Any],
                     "delete": [
                         "summary": "Delete playlist",
+                        "security": [["AdminBearer": []]],
                         "parameters": [
                             ["name": "id", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]]
                         ],
@@ -281,6 +284,7 @@ struct SystemController: RouteCollection {
                 "/api/playlists/{id}/songs": [
                     "post": [
                         "summary": "Add song to playlist",
+                        "security": [["AdminBearer": []]],
                         "parameters": [
                             ["name": "id", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]]
                         ],
@@ -303,6 +307,7 @@ struct SystemController: RouteCollection {
                 "/api/playlists/{id}/songs/{songId}": [
                     "delete": [
                         "summary": "Remove song from playlist",
+                        "security": [["AdminBearer": []]],
                         "parameters": [
                             ["name": "id", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]],
                             ["name": "songId", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]]
@@ -315,6 +320,7 @@ struct SystemController: RouteCollection {
                 "/api/playlists/{id}/songs/reorder": [
                     "put": [
                         "summary": "Reorder songs in playlist",
+                        "security": [["AdminBearer": []]],
                         "parameters": [
                             ["name": "id", "in": "path", "required": true, "schema": ["type": "string", "format": "uuid"]]
                         ],

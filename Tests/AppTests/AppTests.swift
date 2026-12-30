@@ -435,6 +435,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
 
         // Create playlist with explicit struct
         try await app.test(.POST, "/api/playlists", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(CreateBody(name: "My Favorites", description: "Test playlist"))
             req.headers.contentType = .json
         }) { res in
@@ -470,6 +471,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         for song in songs { try await song.create(on: app.db) }
 
         try await app.test(.POST, "/api/playlists", beforeRequest: { request in
+            request.headers.bearerAuthorization = .init(token: "test-admin-token")
             request.body = jsonBuffer(CreateBody(name: "Atomic", songIds: songs.compactMap(\.id)))
             request.headers.contentType = .json
         }) { response in
@@ -502,6 +504,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         try await song.create(on: app.db)
 
         try await app.test(.POST, "/api/playlists", beforeRequest: { request in
+            request.headers.bearerAuthorization = .init(token: "test-admin-token")
             request.body = jsonBuffer(CreateBody(
                 name: "Must Roll Back", songIds: [song.id!, UUID()]
             ))
@@ -534,6 +537,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         var playlistId: UUID?
 
         try await app.test(.POST, "/api/playlists", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(CreateBody(name: "Test"))
             req.headers.contentType = .json
         }) { res in
@@ -545,6 +549,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
 
         // Update
         try await app.test(.PUT, "/api/playlists/\(plId)", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(UpdateBody(name: "Updated", description: "Changed"))
             req.headers.contentType = .json
         }) { res2 in
@@ -565,6 +570,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
 
         var playlistId: UUID?
         try await app.test(.POST, "/api/playlists", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(CreateBody(name: "ToDelete"))
             req.headers.contentType = .json
         }) { res in
@@ -575,7 +581,9 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         guard let plId = playlistId else { Issue.record("Failed to create playlist"); return }
 
         // Delete
-        try await app.test(.DELETE, "/api/playlists/\(plId)") { res2 in
+        try await app.test(.DELETE, "/api/playlists/\(plId)", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
+        }) { res2 in
             #expect(res2.status == .noContent)
         }
 
@@ -700,6 +708,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         // Create playlist
         var playlistId: UUID!
         try await app.test(.POST, "/api/playlists", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(CreateBody(name: "Test PL"))
             req.headers.contentType = .json
         }) { res in
@@ -709,6 +718,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
 
         // Add song1
         try await app.test(.POST, "/api/playlists/\(playlistId!)/songs", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(AddSongBody(songId: song1.id!))
             req.headers.contentType = .json
         }) { res in
@@ -717,6 +727,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
 
         // Add song2
         try await app.test(.POST, "/api/playlists/\(playlistId!)/songs", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(AddSongBody(songId: song2.id!))
             req.headers.contentType = .json
         }) { res in
@@ -731,7 +742,9 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         }
 
         // Remove song1
-        try await app.test(.DELETE, "/api/playlists/\(playlistId!)/songs/\(song1.id!)") { res in
+        try await app.test(.DELETE, "/api/playlists/\(playlistId!)/songs/\(song1.id!)", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
+        }) { res in
             #expect(res.status == .noContent)
         }
 
@@ -1605,6 +1618,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         // Create playlist
         var playlistId: UUID!
         try await app.test(.POST, "/api/playlists", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(CreateBody(name: "Reorder PL"))
             req.headers.contentType = .json
         }) { res in
@@ -1615,6 +1629,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         // Add songs in order S1, S2, S3
         for song in songs {
             try await app.test(.POST, "/api/playlists/\(playlistId!)/songs", beforeRequest: { req in
+                req.headers.bearerAuthorization = .init(token: "test-admin-token")
                 req.body = jsonBuffer(AddSongBody(songId: song.id!))
                 req.headers.contentType = .json
             }) { res in
@@ -1625,6 +1640,7 @@ final class RecordingLogHandler: LogHandler, @unchecked Sendable {
         // Reorder: S3, S1, S2
         let reorderIds = [songs[2].id!, songs[0].id!, songs[1].id!]
         try await app.test(.PUT, "/api/playlists/\(playlistId!)/songs/reorder", beforeRequest: { req in
+            req.headers.bearerAuthorization = .init(token: "test-admin-token")
             req.body = jsonBuffer(ReorderBody(songIds: reorderIds))
             req.headers.contentType = .json
         }) { res in
