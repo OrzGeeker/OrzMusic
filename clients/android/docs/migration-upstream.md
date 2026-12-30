@@ -52,7 +52,7 @@ OrzGeeker/OrzMusic/
 │       ├── core/                 # :core(纯 Kotlin;后续 KMP 见 §9)
 │       ├── audio-kit/            # :audio-kit(JNI + jniLibs + native/)
 │       ├── docs/                 # 客户端内文档:architecture / playback / ui-parity / 本文件
-│       ├── store/                # play / cn / privacy-policy / assets/
+│       ├── store/                # play / cn / assets/（隐私政策已提升到 Docs/compliance/privacy-policy.md）
 │       ├── script/               # 客户端自己的脚本:build-native / store-assets / release
 │       └── THIRD_PARTY_NOTICES.md
 └── .github/workflows/

@@ -1,20 +1,9 @@
-# 隐私政策(草稿)
 
-> 这是给商店后台填的**文案**,不是自动上线的东西。
-> 填之前要:① 补上联系方式;② 放到一个可公开访问的 HTTPS 地址
-> (GitHub Pages / 自建站点都可以);③ 把那个 URL 填回 [play.md](play.md) / [cn.md](cn.md)。
->
-> 改代码里任何「会往外发数据」的行为(搜索、统计、崩溃上报、账号),都要同步改这份文案。
-> 当前实现见 `app/src/main/AndroidManifest.xml` 与 `core/` 的 API 客户端 ——
-> 权限只有 INTERNET / 前台服务 / 通知 / WAKE_LOCK,没有录音、定位、存储。
+# OrzMusic 隐私政策
 
----
+最后更新：2026-12-30
 
-## OrzMusic 隐私政策
-
-最后更新:2026-11-20
-
-OrzMusic(以下称「本应用」)是一个音乐播放客户端。本政策说明本应用会处理哪些数据。
+OrzMusic(以下称「本应用」)是一个音乐播放客户端(Apple 客户端、Android 客户端与 Web 播放器通用)。本政策说明本应用会处理哪些数据。
 
 ### 1. 我们不收集什么
 
@@ -53,7 +42,14 @@ OrzMusic(以下称「本应用」)是一个音乐播放客户端。本政策说�
 
 这些数据不会上传,卸载应用即删除。
 
-### 4. 权限用途
+### 4. Cookie 与浏览器本地存储
+
+- **不使用 Cookie**：本应用的 Web 播放器不设置也不读取 Cookie。
+- Web 播放器使用浏览器本地存储保存播放偏好（如播放模式 `orz.playMode`）；
+  管理员令牌只存在 `sessionStorage`，关闭标签页即失效。
+- 这些数据只保存在你的浏览器里，不会上传。
+
+### 5. 权限用途（移动客户端）
 
 | 权限 | 用途 |
 |---|---|
@@ -62,23 +58,23 @@ OrzMusic(以下称「本应用」)是一个音乐播放客户端。本政策说�
 | `POST_NOTIFICATIONS` | 显示播放控制通知(可拒绝,只影响通知栏控制) |
 | `WAKE_LOCK` | 播放期间保持唤醒,避免被系统休眠打断 |
 
-### 5. 儿童
+### 6. 儿童
 
 本应用不面向 13 岁以下儿童,也不会有意收集儿童的个人信息。
 
-### 6. 数据删除
+### 7. 数据删除
 
 本应用没有账号,服务器端不保存属于「你」的资料。要清除本地数据:
 系统设置 → 应用 → OrzMusic → 清除数据 / 卸载。
 如需服务器端日志的删除,请联系你所使用实例的运营方。
 
-### 7. 变更
+### 8. 变更
 
 本政策更新后,会随应用版本一起发布在本页面。
 
-### 8. 联系方式
+### 9. 联系方式
 
-TODO:填一个可收信的联系邮箱(例如 `support@example.com`)。
+如有隐私相关问题，请发邮件至 `824219521@qq.com`。
 
 ---
 
@@ -95,4 +91,4 @@ configure — by default `https://music.jokerhub.cn`. That server may log IP
 addresses and requests under its own policy. Settings and playback caches are
 stored locally and removed when you clear app data or uninstall.
 
-Contact: TODO
+Contact: `824219521@qq.com`

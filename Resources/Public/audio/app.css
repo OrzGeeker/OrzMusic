@@ -115,3 +115,9 @@
 
 /* 图标一律用内联 SVG：避免 emoji/字体字形在不同平台被渲染成不同的样子。 */
 button svg{flex:none}
+
+/* 侧栏底部固定的法律入口（WEB-04）：许可与源码 / 隐私政策。与备案号块（site-legal）分开，
+   后者由环境变量控制是否渲染。 */
+.legal-links{margin:18px 10px 4px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10.5px;line-height:1.5}
+.legal-links a{color:#6d766f;text-decoration:none;white-space:nowrap}
+.legal-links a:hover{color:var(--accent)}

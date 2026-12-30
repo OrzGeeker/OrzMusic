@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d0c">
+    <title>#(pageTitle) · OrzMusic</title>
+    <link rel="icon" href="/brand/favicon.ico?v=20260727-rounded-v5" sizes="any">
+    <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
+    <link rel="stylesheet" href="/audio/legal.css?v=20261230-legal-v1">
+</head>
+<body>
+    <header class="legal-nav">
+        <a class="legal-brand" href="/">
+            <img src="/brand/orz-logo.svg" alt="">
+            <span><strong>Orz<span>Music</span></strong></span>
+        </a>
+        <nav aria-label="法律文档">
+            <a href="/license">许可与源码</a>
+            <a href="/privacy">隐私政策</a>
+            <a href="/">返回播放器</a>
+        </nav>
+    </header>
+    <main class="legal-page">
+        <h1>#(pageTitle)</h1>
+        #unsafeHTML(content)
+    </main>
+</body>
+</html>

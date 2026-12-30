@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### 新增
+
+- **`/license` 与 `/privacy` 页面**（WEB-02 / WEB-03）：`LegalController` 渲染 GPLv3 全文、
+  第三方组件声明、对应源码链接（应用 tag 取 `AppVersion`，OrzAudioCore tag 取 lock 文件）
+  与隐私政策；内容来自 `Resources/Legal/`（由 `script/sync-legal.sh` 从
+  `clients/android/LICENSE`、`clients/apple/THIRD_PARTY_NOTICES.md`、
+  `Docs/compliance/privacy-policy.md` 同步，测试会校验一致性）。
+- 隐私政策提升为三端共用唯一来源 `Docs/compliance/privacy-policy.md`，补齐 Cookie / 浏览器本地存储
+  小节与联系邮箱。新增 `MarkdownLite`（只渲染两份文档用到的语法子集）与 `LegalControllerTests`（4 例）。
+- 侧栏底部新增固定的 `legal-links`（许可与源码 / 隐私政策）（WEB-04）。
+
 ## [0.2.0] — 2026-12-13
 
 ### 新增
