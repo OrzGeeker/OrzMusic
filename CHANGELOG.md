@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0] — 2026-12-30
+
+### 变更
+
+- 见下方各 PR / commit。
+
 ## [Unreleased]
 
 ### 新增
