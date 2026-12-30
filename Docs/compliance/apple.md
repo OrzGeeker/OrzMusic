@@ -199,7 +199,14 @@ Apple 用 `com.jokerhub.orzmusic.apple`）：
 - CI secrets（`APPLE_CERTIFICATE_P12_*` / `APPLE_DISTRIBUTION_P12_*` / `APPLE_ASC_*` +
   var `MACOS_SIGNING_IDENTITY`）已写入 `OrzGeeker/OrzMusic`，后续 `apple-v*` tag 可直接跑同一流程。
 
-**还差**：正式提审（截图/隐私政策/审核备注等 APP-08/09 项）。
+**2026-12-30 TestFlight 内部测试已配置**（ASC API）：
+- Test Information：`betaAppLocalizations` zh-Hans / en-US（feedbackEmail `824219521@qq.com`、
+  privacyPolicyUrl `https://music.jokerhub.cn/privacy`、测试说明）；
+- 内部测试组「内测」（`isInternalGroup=true`，id `71fd938a-0cc9-484f-99ee-2385617e47df`），
+  已挂 build `503`；内部测试员 2 人（`824219521@qq.com`、`wangzhizhou2015@qq.com`，状态 INVITED）。
+- 注：跨 app 复用旧 `betaTester` 记录会 409，需用 `POST /v1/betaTesters` 建新的并挂组。
+
+**还差**：正式提审（截图/年龄分级/内容版权/审核备注等 APP-08/09 项）。
 
 ### 2026-12-27 现代做法调研（依据：本机 Xcode 27.3 自带模板 + XcodeGen 2.46 实测）
 
