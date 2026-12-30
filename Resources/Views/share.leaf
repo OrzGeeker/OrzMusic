@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b0d0c">
+    <meta name="orzmusic-version" content="#(appVersion)">
     <title>#(songTitle) · #(artistText) | OrzMusic</title>
     <meta name="description" content="#(description)">
     <link rel="canonical" href="#(canonicalURL)">
@@ -115,7 +116,7 @@
 
         <div class="share-bottom">
             <p class="share-foot">
-                由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码
+                由 <a href="/">OrzMusic</a> 解码播放 · 芯片音乐在设备端渲染，不走服务端转码 · <span class="share-version">v#(appVersion)</span>
             </p>
             <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
         </div>

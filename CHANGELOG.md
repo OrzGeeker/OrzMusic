@@ -10,6 +10,9 @@
 
 ### 新增
 
+- **Web 版本可辨识**：所有 HTTP 响应新增 `X-OrzMusic-Version`（及配置了 `GIT_COMMIT` 时的
+  `X-OrzMusic-Commit`）响应头；首页侧栏底部、`/license` `/privacy` 页头与分享页底部显示
+  `服务端 v<版本>`，页面 `<meta name="orzmusic-version">` 同步输出；`/api/health` 保持既有版本字段。
 - **WEB-06 播放列表写保护**：`POST/PUT/DELETE /api/playlists*` 挂 `AdminAPITokenMiddleware`
   （未配置 `ADMIN_API_TOKEN` 时返回 503，缺少/错误 token 返回 401），读接口保持公开；
   前端保存/删除播放列表时附带会话令牌，并在队列面板显示只读/缺令牌提示。

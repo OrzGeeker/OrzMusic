@@ -19,6 +19,7 @@ struct LegalController: RouteCollection {
     struct Context: Encodable {
         let pageTitle: String
         let content: String
+        let appVersion: String
     }
 
     @Sendable
@@ -49,7 +50,11 @@ struct LegalController: RouteCollection {
         <pre class="legal-text">\(escape(gpl))</pre>
         """
 
-        return try await req.view.render("legal", Context(pageTitle: "许可与源码", content: html))
+        return try await req.view.render("legal", Context(
+            pageTitle: "许可与源码",
+            content: html,
+            appVersion: AppVersion.current
+        ))
     }
 
     @Sendable
@@ -58,7 +63,8 @@ struct LegalController: RouteCollection {
         let markdown = try read(dir + "privacy-policy.md")
         return try await req.view.render("legal", Context(
             pageTitle: "隐私政策",
-            content: MarkdownLite.render(markdown)
+            content: MarkdownLite.render(markdown),
+            appVersion: AppVersion.current
         ))
     }
 

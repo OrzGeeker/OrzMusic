@@ -35,3 +35,5 @@ a:hover { text-decoration: underline; }
     .legal-nav { padding: 14px 16px; }
     .legal-page { padding: 20px 16px 48px; }
 }
+
+.legal-version { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }

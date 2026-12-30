@@ -22,6 +22,8 @@ import VaporTesting
             let body = response.body.string
             #expect(body.contains("GNU GENERAL PUBLIC LICENSE"))
             #expect(body.contains("GPL-3.0-or-later"))
+            #expect(body.contains("<meta name=\"orzmusic-version\" content=\"\(AppVersion.current)\">"))
+            #expect(body.contains("服务端 v\(AppVersion.current)"))
             let version = AppVersion.current
             let tag = version == "development" ? "main" : "v\(version)"
             #expect(body.contains("https://github.com/OrzGeeker/OrzMusic/tree/\(tag)"))
