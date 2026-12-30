@@ -6,11 +6,13 @@
       "capabilities": [],
       "profile_names": {
         "developer-id": "OrzMusic Developer ID",
-        "ios": "OrzMusic iOS App Store"
+        "ios": "OrzMusic iOS App Store",
+        "appstore": "OrzMusic Mac App Store"
       },
       "file_names": {
         "developer-id": "OrzMusic-macos-developer-id.provisionprofile",
-        "ios": "OrzMusic-ios-appstore.mobileprovision"
+        "ios": "OrzMusic-ios-appstore.mobileprovision",
+        "appstore": "OrzMusic-macos-appstore.provisionprofile"
       }
     }
   ]

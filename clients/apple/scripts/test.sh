@@ -55,7 +55,12 @@ grep -q 'apple-upload' scripts/upload.sh || { echo "upload.sh 未委托 EasyRele
 grep -q 'EASYRELEASE_REF:-apple-v' scripts/easyrelease.sh || { echo "easyrelease.sh 未 pin EasyRelease tag" >&2; exit 1; }
 python3 -c "import json,sys; d=json.load(open('$APPLE_DIR/Config/profiles.json')); assert any(b['identifier']=='com.orzmusic.app' for b in d['bundles'])" \
   || { echo "Config/profiles.json 不合法或缺少 bundle id" >&2; exit 1; }
-for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh scripts/easyrelease.sh scripts/profiles.sh; do
+for s in scripts/gen-project.sh scripts/archive.sh scripts/upload.sh scripts/easyrelease.sh scripts/profiles.sh scripts/package-macos-appstore.sh; do
   [ -x "$APPLE_DIR/$s" ] || { echo "缺少可执行脚本: $s" >&2; exit 1; }
 done
+python3 -c "import json; d=json.load(open('$APPLE_DIR/Config/profiles.json')); b=[x for x in d['bundles'] if x['identifier']=='com.orzmusic.app'][0]; assert 'appstore' in b['profile_names'] and 'appstore' in b['file_names']" \
+  || { echo "Config/profiles.json 缺少 macos appstore profile 配置" >&2; exit 1; }
+[ -f "$APPLE_DIR/Config/OrzMusic-macOS.entitlements" ] || { echo "缺少 macOS App Store entitlements" >&2; exit 1; }
+grep -q 'com.apple.security.app-sandbox' "$APPLE_DIR/Config/OrzMusic-macOS.entitlements" \
+  || { echo "macOS entitlements 缺少 app-sandbox" >&2; exit 1; }
 ok "Xcode 上架工程配置齐全"
