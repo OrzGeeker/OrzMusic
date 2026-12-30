@@ -11,10 +11,10 @@
 | WEB-03 | `/privacy` 隐私政策页 | ✅ 2026-12-30（文案已提升为三端共用） | I-03 只剩生产域名确认 |
 | WEB-04 | 页脚/侧栏入口（许可、隐私、源码） | ✅ 2026-12-30（侧栏底部 `legal-links`） | — |
 | WEB-05 | 备案号展示（占位，可缺省） | 🟡 **占位已落地**，等备案号 | I-01 / I-02 |
-| WEB-06 | 播放列表写保护 | ⬜ | — |
-| WEB-07 | 反向代理 HSTS + 80→443 | ⬜ | — |
-| WEB-08 | 限流 | ⬜ | — |
-| WEB-09 | robots / sitemap / OG 卡片 | ⬜ | — |
+| WEB-06 | 播放列表写保护 | ✅ 2026-12-30（写操作需 `ADMIN_API_TOKEN`，读公开） | — |
+| WEB-07 | 反向代理 HSTS + 80→443 | 🟡 2026-12-30（应用已输出 HSTS；生产反代 80→443 待部署机配置） | 生产反代配置 |
+| WEB-08 | 限流 | ✅ 2026-12-30（stream + 播放列表写操作按 IP 令牌桶） | — |
+| WEB-09 | robots / sitemap / OG 卡片 | ✅ 2026-12-30 | — |
 
 ---
 
@@ -105,40 +105,48 @@
 
 ## WEB-06 播放列表写保护
 
-**现状**：`PlaylistController` 全部路由无鉴权（`Sources/App/Controllers/PlaylistController.swift:6`），且**无用户隔离**——公网任何人都能创建/改/删全局播放列表、清空别人的内容。
+**现状（2026-12-30）**：✅ 采用方案 A —— `PlaylistController` 的 POST/PUT/DELETE 全部挂
+`AdminAPITokenMiddleware`（未配置 `ADMIN_API_TOKEN` 时 fail-closed 返回 503），读操作保持公开。
+前端在播放队列面板里对保存/删除附带 `Authorization: Bearer <sessionStorage 令牌>`，
+未配置令牌时提示去「导入」面板填写，并明确显示只读状态。
 
-**要做**（二选一，建议 A）
-- A. 写操作（POST/PUT/DELETE）挂 `AdminAPITokenMiddleware`，读操作保持公开
-- B. 在 UI 明确"公开共享"，接受任意访客可编辑
-
-**验收**：不带 token 的 `POST /api/playlists` 返回 401；`GET /api/playlists` 仍 200。
+**验收**：不带 token 的 `POST /api/playlists` 返回 401；`GET /api/playlists` 仍 200
+（`Tests/AppTests/WebComplianceTests.swift` 覆盖）。
 
 ---
 
 ## WEB-07 反向代理 HSTS + 80→443
 
-**现状**：`https://` 正常（HTTP/2），**无 `Strict-Transport-Security`**；`http://music.jokerhub.cn` 直接连接失败（未监听 80，也没有 301）。
+**现状（2026-12-30）**：🟡 应用侧已加 `SecurityHeadersMiddleware`：当请求是 HTTPS
+（或反代传来 `X-Forwarded-Proto: https`）时响应带
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`。
+80→443 301 仍由部署机的反向代理负责（配置不在本仓库），nginx/Caddy 示例见
+[`Docs/deployment.md`](../deployment.md#反向代理https-跳转--hstsweb-07)。
 
-**要做**：反向代理（nginx/Caddy，配置不在本仓库）加 80→443 301、`Strict-Transport-Security: max-age=31536000; includeSubDomains`。若用 Caddy 则默认自带，只需确认。
-
-**验收**：`curl -sI http://<host> | head -1` = `301`；`curl -sI https://<host> | grep -i strict-transport` 有值。
+**上线后验收**：`curl -sI http://<host> | head -1` = `301`；`curl -sI https://<host> | grep -i strict-transport` 有值。
 
 ---
 
 ## WEB-08 限流
 
-**现状**：无。`/api/songs` 分页、`/api/songs/:id/stream` 转码都是可被打的量（转码会占 CPU 且落缓存盘）。
+**现状（2026-12-30）**：✅ 新增 `RateLimitMiddleware`（进程内按客户端 IP 的令牌桶），
+覆盖 `GET/HEAD /api/songs/:id/stream`（独立桶，默认 burst 30 / 0.5 个每秒 = 30/min）
+与 `/api/playlists` 写操作（独立桶，默认 burst 10 / 0.2 个每秒 = 12/min）；超限返回
+`429`、`Retry-After` 头与 `{"error":"rate_limited"}`。普通读接口不限流。
+客户端 IP 取 `X-Forwarded-For` 第一个地址（反代应覆盖该头），否则取 TCP 对端地址；
+阈值可用环境变量调整（见 `Docs/deployment.md`）。多实例部署时需把限流移到反向代理层。
 
-**要做**：按 IP 的令牌桶（Vapor 中间件或反代层），至少覆盖 `/api/songs/*/stream`、`/api/playlists` 写操作。给出 429。
-
-**验收**：连打 100 次 stream 出现 429；正常播放不受影响。
+**验收**：连打 100 次 stream 出现 429；正常播放不受影响
+（`WebComplianceTests` 覆盖分 IP、独立桶、拒绝与补充）。
 
 ---
 
 ## WEB-09 robots / sitemap / OG 卡片
 
-**现状**：无 `robots.txt`、无 `sitemap.xml`、无 `og:` / `twitter:` 元信息。
+**现状（2026-12-30）**：✅ `SeoController` 提供 `GET /robots.txt`（允许 `/`，
+`Disallow: /api/admin`、`/api/diagnostics`，带 `Sitemap:` 绝对地址）与
+`GET /sitemap.xml`（首页 + 全部曲目分享页 `/s/:id`）；首页 `player.leaf` 补齐
+canonical、`og:*`（绝对 URL/图片）与 `twitter:*` 元信息。
 
-**要做**：纯 SEO/分享体验，非合规硬性。`robots.txt` 允许抓 `/`，屏蔽 `/api/admin`、`/api/diagnostics`。
-
-**验收**：`curl -s /robots.txt` 200 且不含 admin 路径放行。
+**验收**：`curl -s /robots.txt` 200 且 admin/admin 路径被 Disallow
+（`WebComplianceTests` 覆盖）。

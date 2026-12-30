@@ -20,6 +20,10 @@ public func configure(_ app: Application) throws {
 
     // 统一错误响应格式
     app.middleware.use(ErrorResponseMiddleware())
+    // HTTPS 响应加 HSTS（WEB-07）；80→443 跳转与证书终止在反向代理层。
+    app.middleware.use(SecurityHeadersMiddleware())
+    // 按 IP 限制 stream 与播放列表写操作（WEB-08）。
+    app.middleware.use(RateLimitMiddleware())
 
     // 静态文件 — Public 目录（用于前端 JS/CSS，不再用于音乐文件）
     app.directory.publicDirectory = "\(app.directory.resourcesDirectory)Public/"

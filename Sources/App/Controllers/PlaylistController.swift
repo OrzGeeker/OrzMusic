@@ -2,18 +2,25 @@ import Vapor
 import FluentSQL
 
 struct PlaylistController: RouteCollection {
+    /// 读接口公开；所有写接口要求 `ADMIN_API_TOKEN`（WEB-06，方案 A）。
+    private let writeAuth: AdminAPITokenMiddleware
+
+    init(adminAPIToken: String?) {
+        self.writeAuth = AdminAPITokenMiddleware(token: adminAPIToken)
+    }
 
     func boot(routes: any RoutesBuilder) throws {
         let playlists = routes.grouped("api", "playlists")
         playlists.get(use: index)
-        playlists.post(use: create)
+        playlists.grouped(writeAuth).post(use: create)
         playlists.group(":id") { pl in
             pl.get(use: show)
-            pl.put(use: update)
-            pl.delete(use: delete)
-            pl.post("songs", use: addSong)
-            pl.delete("songs", ":songId", use: removeSong)
-            pl.put("songs", "reorder", use: reorderSongs)
+            let write = pl.grouped(writeAuth)
+            write.put(use: update)
+            write.delete(use: delete)
+            write.post("songs", use: addSong)
+            write.delete("songs", ":songId", use: removeSong)
+            write.put("songs", "reorder", use: reorderSongs)
         }
     }
 

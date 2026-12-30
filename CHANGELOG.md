@@ -4,6 +4,23 @@
 
 ### 新增
 
+- **WEB-06 播放列表写保护**：`POST/PUT/DELETE /api/playlists*` 挂 `AdminAPITokenMiddleware`
+  （未配置 `ADMIN_API_TOKEN` 时返回 503，缺少/错误 token 返回 401），读接口保持公开；
+  前端保存/删除播放列表时附带会话令牌，并在队列面板显示只读/缺令牌提示。
+- **WEB-08 限流**：`RateLimitMiddleware` 按客户端 IP 令牌桶限制 `/api/songs/:id/stream`
+  与播放列表写操作，超限返回 `429` + `Retry-After` + `{"error":"rate_limited"}`；
+  默认 stream 30 次突发 / 0.5 每秒补充，写操作 10 次突发 / 0.2 每秒补充，可用环境变量覆盖。
+- **WEB-07 应用侧 HSTS**：HTTPS（含反代 `X-Forwarded-Proto: https`）响应带
+  `Strict-Transport-Security: max-age=31536000; includeSubDomains`；80→443 反代示例写入
+  `Docs/deployment.md`。
+- **WEB-09 robots / sitemap / OG**：新增 `/robots.txt`（Disallow `/api/admin`、`/api/diagnostics`）、
+  `/sitemap.xml`（首页 + 全部曲目分享页），首页补齐 canonical、`og:*` 与 `twitter:*` 元信息。
+- **APP-08 / APP-09 App Store 资料**：ASC 已配置分类 MUSIC、年龄分级 4+、版权、
+  三语（zh-Hant / zh-Hans / en-US）应用与版本本地化、隐私政策/支持/营销 URL、iOS 与 macOS 审核备注；
+  新增 iPhone 6.9" 截图 `clients/apple/store/screenshots/ios-6.9-{home,sidebar}.png`。
+- 新增测试 `Tests/AppTests/WebComplianceTests.swift`（7 例：播放列表鉴权/503 fail-closed、
+  HSTS、限流与补充、robots/sitemap、首页 OG），浏览器测试 `ui-playlists.test.mjs` 覆盖令牌与错误提示。
+
 - **`/license` 与 `/privacy` 页面**（WEB-02 / WEB-03）：`LegalController` 渲染 GPLv3 全文、
   第三方组件声明、对应源码链接（应用 tag 取 `AppVersion`，OrzAudioCore tag 取 lock 文件）
   与隐私政策；内容来自 `Resources/Legal/`（由 `script/sync-legal.sh` 从

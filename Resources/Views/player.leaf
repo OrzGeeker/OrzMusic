@@ -5,16 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b0d0c">
     <title>OrzMusic · 芯片音乐播放器</title>
+    <meta name="description" content="OrzMusic · 开源的芯片音乐播放器，支持 SID、XM、MOD、SC68 等 23 种格式，三端原生解码。">
+    <link rel="canonical" href="#(baseURL)/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="OrzMusic">
+    <meta property="og:title" content="OrzMusic · 芯片音乐播放器">
+    <meta property="og:description" content="开源的芯片音乐播放器，支持 SID、XM、MOD、SC68 等 23 种格式，三端原生解码。">
+    <meta property="og:url" content="#(baseURL)/">
+    <meta property="og:image" content="#(baseURL)/brand/orz-og-1200x630.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="OrzMusic · 芯片音乐播放器">
+    <meta name="twitter:description" content="开源的芯片音乐播放器，支持 SID、XM、MOD、SC68 等 23 种格式，三端原生解码。">
+    <meta name="twitter:image" content="#(baseURL)/brand/orz-og-1200x630.png">
     <link rel="icon" href="/brand/favicon.ico?v=20260727-rounded-v5" sizes="any">
     <link rel="icon" href="/brand/orz-logo.svg?v=20260727-rounded-v5" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/brand/orz-logo-192.png?v=20260727-rounded-v5">
     <style>[x-cloak]{display:none!important}</style>
-    <link rel="stylesheet" href="/audio/app.css?v=20261230-legal-v1">
+    <link rel="stylesheet" href="/audio/app.css?v=20261231-compliance-v1">
     <script>window.ORZ_PLAYBACK_DIAGNOSTICS_ENABLED = #(playbackDiagnosticsEnabled);</script>
     <script defer src="/audio/player.js?v=20261202-seek-drag-v1"></script>
     <script defer src="/audio/decoder-manifest.generated.js?v=20260718-sdk-v1"></script>
     <script defer src="/audio/visualizer.js?v=20260723b"></script>
-    <script defer src="/audio/app.js?v=20261213-icons-v4"></script>
+    <script defer src="/audio/app.js?v=20261231-compliance-v1"></script>
     <script defer src="/vendor/alpinejs/alpine-3.15.12.min.js"></script>
 </head>
 <body x-data="playerApp()" @keydown.window="handleShortcut($event)"
@@ -173,6 +187,8 @@
         <div class="playlist-tools">
             <input type="text" x-model="newPlaylistName" placeholder="播放列表名称" @keydown.enter="saveAsPlaylist">
             <button @click="saveAsPlaylist" :disabled="!newPlaylistName.trim() || !queue.length">保存当前队列</button>
+            <p class="playlist-write-hint" x-cloak x-show="!adminEnabled">播放列表当前只读：服务端未启用管理 API</p>
+            <p class="playlist-write-hint" x-cloak x-show="adminEnabled && !adminToken.trim()">保存 / 删除播放列表需要先填写管理令牌（右上角“导入”面板）</p>
             <template x-for="pl in playlists" :key="pl.id"><div class="saved-list"><button @click="loadPlaylist(pl.id)"><span x-text="pl.name"></span><small x-text="`${pl.songCount || 0} 首`"></small></button><button @click="deletePlaylist(pl.id)" aria-label="删除播放列表"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></template>
         </div>
     </aside>
