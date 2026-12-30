@@ -168,30 +168,51 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN" | grep -q 'Apple Distribution' \
             || { echo "导入的 .p12 里没有 Apple Distribution 身份" >&2; security find-identity -v -p codesigning "$KEYCHAIN" >&2 || true; exit 1; }
 
+      - name: Resolve Apple Distribution certificate SHA-1
+        if: steps.creds.outputs.enabled == 'true'
+        id: cert
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/ios-signing.keychain-db"
+          SHA1="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Apple Distribution/ {print $2; exit}')"
+          [ -n "$SHA1" ] || { echo "导入的 keychain 里没有 Apple Distribution 身份" >&2; exit 1; }
+          echo "sha1=$SHA1" >> "$GITHUB_OUTPUT"
+
+      - name: Generate iOS App Store provisioning profile (EasyRelease)
+        if: steps.creds.outputs.enabled == 'true'
+        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.9.0
+        with:
+          config: clients/apple/Config/profiles.json
+          distribution: ios
+          sign_sha1: ${{ steps.cert.outputs.sha1 }}
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          out: clients/apple/.build/profiles
+
+      - name: Install iOS provisioning profile
+        if: steps.creds.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          PROFILE="clients/apple/.build/profiles/OrzMusic-ios-appstore.mobileprovision"
+          test -s "$PROFILE" || { echo "没有生成 iOS App Store profile" >&2; exit 1; }
+          UUID="$(security cms -D -i "$PROFILE" | plutil -extract UUID raw - -o -)"
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$PROFILE" "$dir/$UUID.mobileprovision"
+          done
+          echo "installed iOS App Store profile $UUID"
+
       - name: Generate Xcode project
         if: steps.creds.outputs.enabled == 'true'
         working-directory: clients/apple
         run: ./scripts/gen-project.sh
 
-      - name: Archive (automatic signing + App Store Connect API key)
+      - name: Archive (manual distribution profile)
         if: steps.creds.outputs.enabled == 'true'
         working-directory: clients/apple
-        env:
-          ASC_KEY: ${{ secrets.APPLE_ASC_API_KEY }}
-          ASC_KEY_ID: ${{ secrets.APPLE_ASC_API_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.APPLE_ASC_ISSUER_ID }}
         run: |
           set -euo pipefail
-          umask 077
-          KEY_DIR="$RUNNER_TEMP/asc"
-          mkdir -p "$KEY_DIR"
-          KEY="$KEY_DIR/AuthKey_${ASC_KEY_ID}.p8"
-          if [[ "$ASC_KEY" == *"BEGIN PRIVATE KEY"* ]]; then
-            printf '%s\n' "$ASC_KEY" > "$KEY"
-          else
-            printf '%s' "$ASC_KEY" | base64 -D > "$KEY"
-          fi
-          chmod 600 "$KEY"
           mkdir -p .build/store
           xcodebuild archive \
             -project OrzMusic.xcodeproj \
@@ -199,10 +220,10 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath .build/store/OrzMusic.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="OrzMusic iOS App Store" \
+            DEVELOPMENT_TEAM=2N62934Y28
 
       - name: Export IPA (EasyRelease)
         id: export
@@ -213,7 +234,8 @@ jobs:
           export_dir: clients/apple/.build/store/export
           method: app-store-connect
           team_id: "2N62934Y28"
-          signing_style: automatic
+          signing_style: manual
+          provisioning_profiles: com.orzmusic.app=OrzMusic iOS App Store
           asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
           asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
           asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
