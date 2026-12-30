@@ -4,6 +4,10 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
+## [0.6.0] - 2026-12-30
+
+- Apple 客户端 0.6.0。
+
 ## [0.5.3] - 2026-12-03
 
 ### 修复
