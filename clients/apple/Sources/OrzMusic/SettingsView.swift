@@ -30,6 +30,9 @@ struct SettingsView: View {
         }
         .background(OrzTheme.bg)
         .task { serverDraft = model.serverURL }
+        #if os(macOS)
+        .frame(minWidth: 560, minHeight: 640)
+        #endif
     }
 
     private var header: some View {
@@ -61,14 +64,18 @@ struct SettingsView: View {
 
     private var serverSection: some View {
         Section {
-            TextField("https://music.jokerhub.cn", text: $serverDraft)
-                .textContentType(.URL)
-                #if os(iOS)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                #endif
-                .autocorrectionDisabled()
-                .submitLabel(.done)
+            LabeledContent("服务器地址") {
+                TextField("服务器地址", text: $serverDraft, prompt: Text("https://music.jokerhub.cn"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .textContentType(.URL)
+                    #if os(iOS)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+            }
 
             LabeledContent("状态") {
                 ServerStatusLabel(online: model.isServerOnline, text: model.statusLabel)
@@ -97,8 +104,14 @@ struct SettingsView: View {
                     Task { await probe() }
                 } label: {
                     Label("测试连接", systemImage: "bolt.horizontal")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(OrzTheme.text)
+                        .padding(.horizontal, 13)
+                        .frame(height: 36)
+                        .background(Capsule().fill(OrzTheme.panel3))
+                        .overlay(Capsule().strokeBorder(OrzTheme.lineStrong, lineWidth: 1))
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.plain)
                 .disabled(isProbing)
 
                 if isApplying || isProbing {

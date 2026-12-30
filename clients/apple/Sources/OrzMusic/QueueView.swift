@@ -22,6 +22,10 @@ struct QueueView: View {
         }
         .background(OrzTheme.bg)
         .task { await model.loadPlaylists() }
+        #if os(macOS)
+        // macOS sheet 没有手机 detent，不加尺寸时会被内容压成只有 header 的一条窄窗。
+        .frame(minWidth: 540, minHeight: 520)
+        #endif
     }
 
     private var header: some View {

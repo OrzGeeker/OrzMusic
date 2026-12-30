@@ -265,12 +265,16 @@ private struct LibraryHeader: View {
             .accessibilityLabel("设置")
         }
 
-        Button(action: onRefresh) {
-            Image(systemName: "arrow.clockwise")
+        // 宽屏侧栏展开时，侧栏底部已经有刷新入口；顶栏只在侧栏收起后补一个，
+        // 避免同一屏出现两个重复的刷新按钮。
+        if !wide || onShowSidebar != nil {
+            Button(action: onRefresh) {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(HeaderPillStyle())
+            .disabled(model.isLoading)
+            .accessibilityLabel("刷新曲库")
         }
-        .buttonStyle(HeaderPillStyle())
-        .disabled(model.isLoading)
-        .accessibilityLabel("刷新曲库")
     }
 
     private var searchField: some View {
