@@ -1,0 +1,182 @@
+name: Apple App Store (macOS)
+
+# apple-vX.Y.Z tag 自动构建 Mac App Store .pkg 并上传 App Store Connect / TestFlight。
+# workflow_dispatch 可用于补传某个已发布版本（指定 version + release_tag）。
+on:
+  push:
+    tags:
+      - "apple-v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string (e.g. 0.6.0)"
+        required: true
+        default: "0.6.0"
+      release_tag:
+        description: "GitHub Release tag to attach the PKG to (e.g. apple-v0.6.0)"
+        required: false
+        default: "apple-v0.6.0"
+      ref:
+        description: "Branch or commit to build (default main for manual backfill)"
+        required: false
+        default: "main"
+      runner:
+        description: "macOS runner label"
+        required: false
+        default: "xcode-27"
+      upload_appstore:
+        description: "Validate and upload the PKG to App Store Connect"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  macos-appstore:
+    runs-on: ${{ inputs.runner || vars.APPLE_RELEASE_RUNNER || 'xcode-27' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Resolve version and release tag
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            TAG="${{ inputs.release_tag }}"
+          else
+            VERSION="${GITHUB_REF_NAME#apple-v}"
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          FILE_VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' clients/apple/version.properties | tr -d '[:space:]' | head -1)"
+          [ "$VERSION" = "$FILE_VERSION" ] || { echo "version ${VERSION} != clients/apple/version.properties ${FILE_VERSION}" >&2; exit 1; }
+          IFS=. read -r MA MI PA <<< "$VERSION"
+          BUILD="$((MA * 10000 + MI * 100 + PA))"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION build=$BUILD tag=$TAG"
+
+      - name: Import App Store signing identities
+        env:
+          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_MAC_INSTALLER_P12_BASE64: ${{ secrets.APPLE_MAC_INSTALLER_P12_BASE64 }}
+          APPLE_MAC_INSTALLER_P12_PASSWORD: ${{ secrets.APPLE_MAC_INSTALLER_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "${APPLE_DISTRIBUTION_P12_BASE64:-}" ] && [ -n "${APPLE_DISTRIBUTION_P12_PASSWORD:-}" ] || { echo "missing APPLE_DISTRIBUTION_P12_*" >&2; exit 1; }
+          [ -n "${APPLE_MAC_INSTALLER_P12_BASE64:-}" ] && [ -n "${APPLE_MAC_INSTALLER_P12_PASSWORD:-}" ] || { echo "missing APPLE_MAC_INSTALLER_P12_*" >&2; exit 1; }
+          umask 077
+          KEYCHAIN="$RUNNER_TEMP/appstore-signing.keychain-db"
+          KPW="$(openssl rand -hex 24)"
+          security create-keychain -p "$KPW" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KPW" "$KEYCHAIN"
+          security default-keychain -d user -s "$KEYCHAIN"
+          keychains=("$KEYCHAIN")
+          while IFS= read -r path; do
+            [ -z "$path" ] || keychains+=("$path")
+          done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"//; s/"$//')
+          security list-keychains -d user -s "${keychains[@]}"
+          printf '%s' "$APPLE_DISTRIBUTION_P12_BASE64" | base64 -D > "$RUNNER_TEMP/appstore-app.p12"
+          security import "$RUNNER_TEMP/appstore-app.p12" -k "$KEYCHAIN" -P "$APPLE_DISTRIBUTION_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productsign
+          rm -f "$RUNNER_TEMP/appstore-app.p12"
+          printf '%s' "$APPLE_MAC_INSTALLER_P12_BASE64" | base64 -D > "$RUNNER_TEMP/appstore-installer.p12"
+          security import "$RUNNER_TEMP/appstore-installer.p12" -k "$KEYCHAIN" -P "$APPLE_MAC_INSTALLER_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productsign
+          rm -f "$RUNNER_TEMP/appstore-installer.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KPW" "$KEYCHAIN" >/dev/null
+          APP_IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F '"' '/Apple Distribution/ { print $2; exit }')"
+          [ -n "$APP_IDENTITY" ] || { echo "Apple Distribution identity not found" >&2; exit 1; }
+          APP_SHA1="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Apple Distribution/ { print $2; exit }')"
+          INSTALLER_IDENTITY="$(security find-identity -v "$KEYCHAIN" | awk -F '"' '/Mac Installer Distribution|3rd Party Mac Developer Installer/ { print $2; exit }')"
+          [ -n "$INSTALLER_IDENTITY" ] || { echo "Mac Installer Distribution identity not found" >&2; exit 1; }
+          echo "APP_IDENTITY=$APP_IDENTITY" >> "$GITHUB_ENV"
+          echo "APP_SHA1=$APP_SHA1" >> "$GITHUB_ENV"
+          echo "INSTALLER_IDENTITY=$INSTALLER_IDENTITY" >> "$GITHUB_ENV"
+          echo "app identity: $APP_IDENTITY"
+          echo "installer identity: $INSTALLER_IDENTITY"
+
+      - name: Generate Mac App Store provisioning profile
+        uses: EasyIndie/EasyRelease/apple-profiles@apple-v0.9.0
+        with:
+          config: clients/apple/Config/profiles.json
+          distribution: appstore
+          sign_sha1: ${{ env.APP_SHA1 }}
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          out: clients/apple/.build/profiles
+
+      - name: Sync App Store version draft
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APPLE_ASC_API_KEY }}
+        run: node clients/apple/scripts/asc-sync-version.mjs "${{ steps.meta.outputs.version }}" IOS,MAC_OS
+
+      - name: Build signed Mac App Store PKG
+        env:
+          APPLE_DISTRIBUTION_IDENTITY: ${{ env.APP_IDENTITY }}
+          APPLE_MAC_INSTALLER_IDENTITY: ${{ env.INSTALLER_IDENTITY }}
+          APPLE_MACOS_PROFILE: ${{ github.workspace }}/clients/apple/.build/profiles/OrzMusic-macos-appstore.provisionprofile
+        run: |
+          set -euo pipefail
+          test -f "$APPLE_MACOS_PROFILE"
+          cd clients/apple
+          ./scripts/package-macos-appstore.sh
+
+      - name: Validate and upload to App Store Connect (osx)
+        if: github.event_name == 'push' || inputs.upload_appstore == true
+        uses: EasyIndie/EasyRelease/apple-upload@apple-v0.9.0
+        with:
+          artifact: clients/apple/.build/appstore/OrzMusic-macos-${{ steps.meta.outputs.version }}-appstore.pkg
+          platform: osx
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: dist/easyrelease-appstore-upload
+
+      - name: List App Store Connect builds
+        if: github.event_name == 'push' || inputs.upload_appstore == true
+        uses: EasyIndie/EasyRelease/apple-store@apple-v0.9.0
+        with:
+          mode: builds
+          bundle_id: com.orzmusic.app
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: dist/easyrelease-store
+
+      - name: Attach PKG to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.release_tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$TAG" ] || { echo "no release tag specified; skip attach"; exit 0; }
+          for _ in $(seq 1 60); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            sleep 10
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" \
+            "clients/apple/.build/appstore/OrzMusic-macos-${VERSION}-appstore.pkg" \
+            "clients/apple/.build/appstore/OrzMusic-macos-${VERSION}-appstore.pkg.sha256" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-macos-appstore-pkg
+          path: |
+            clients/apple/.build/appstore/OrzMusic-macos-${{ steps.meta.outputs.version }}-appstore.pkg
+            clients/apple/.build/appstore/OrzMusic-macos-${{ steps.meta.outputs.version }}-appstore.pkg.sha256
+          if-no-files-found: error
