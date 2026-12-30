@@ -39,7 +39,7 @@ APP="$APPLE_DIR/.build/bundle/$APP_NAME.app"
 [ -x "$APP/Contents/MacOS/$APP_NAME" ] || die "找不到 macOS 可执行文件: $APP"
 
 # Prov profile 必须对应当前 bundle id。
-PROFILE_APPID="$(security cms -D -i "$PROFILE" 2>/dev/null | plutil -extract Entitlements.com.apple.application-identifier raw - -o - 2>/dev/null || true)"
+PROFILE_APPID="$(security cms -D -i "$PROFILE" 2>/dev/null | python3 -c 'import plistlib,sys; print(plistlib.loads(sys.stdin.buffer.read()).get("Entitlements", {}).get("com.apple.application-identifier", ""))' 2>/dev/null || true)"
 case "$PROFILE_APPID" in
   *."$BUNDLE_ID") ;;
   *) die "profile 的 application-identifier=$PROFILE_APPID 与 bundle id=$BUNDLE_ID 不一致" ;;
