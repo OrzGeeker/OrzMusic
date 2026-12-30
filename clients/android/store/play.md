@@ -102,8 +102,13 @@ Play 对音乐/流媒体类会关注版权。提交前确认:
 1. `./gradlew :app:assembleRelease :app:bundleRelease`(本地签名包)
 2. `bash scripts/store-check.sh --target play`
 3. `bash scripts/android-release.sh --version <version>`(打 `android-v<version>` tag,CI 出 Release)
-3. Play Console → 创建应用 → 填资料 → 上传 `.aab` 到**内部测试**
-4. 内部测试装一遍:手机 + TV 各验一次(曲库 / 搜索 / mp3 或 ogg 播放)
-5. 逐级 promoted:closed → open → production
+4. 上传内部测试（CLI，不经浏览器）：
+   ```bash
+   # 凭据：~/Downloads/Credentials/Projects/OrzMusic/GooglePlay/play-service-account.json
+   ./scripts/upload-play.sh /path/to/OrzMusic-android-<version>.aab --track internal --status completed
+   ```
+   该服务账号只授权 `com.orzmusic.app` 的测试轨道权限；Play Console 内部测试测试人员列表「内测」已配置。
+5. 内部测试装一遍:手机 + TV 各验一次(曲库 / 搜索 / mp3 或 ogg 播放)
+6. 逐级 promoted:closed → open → production
 
 > ⚠️ Play **没有 VR 轨道**。Pico 用同一个 APK,走 Pico 自己的商店/侧载。
