@@ -24,11 +24,8 @@ struct NowPlayingView: View {
                                 spectrum(wide: true, side: layout.side)
                             }
                             VStack(spacing: 8) {
-                                HStack {
-                                    Eyebrow(text: "正在播放")
-                                    Spacer()
-                                    closeButton
-                                }
+                                Eyebrow(text: "正在播放")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 controls(song)
                                     .frame(maxWidth: 440)
                             }
@@ -39,6 +36,13 @@ struct NowPlayingView: View {
                         .padding(.horizontal, layout.padding)
                         .padding(.vertical, layout.verticalPadding)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // 关闭按钮固定在 sheet 右上角（与设置/队列 sheet 一致），
+                        // 不跟着右侧控制列垂直居中。
+                        .overlay(alignment: .topTrailing) {
+                            closeButton
+                                .padding(.top, max(16, layout.verticalPadding * 0.55))
+                                .padding(.trailing, max(20, layout.padding * 0.65))
+                        }
                     } else {
                         // 小屏（iPhone SE）高度不够时整页可滚动，否则音量行会被裁掉。
                         ScrollView(.vertical) {
@@ -96,6 +100,7 @@ struct NowPlayingView: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .accessibilityLabel("关闭正在播放")
     }
 
@@ -315,6 +320,7 @@ struct NowPlayingView: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .disabled(model.isPreparing)
         .accessibilityLabel(model.isPreparing ? "正在解码" : (model.isPlaying ? "暂停" : "播放"))
     }
@@ -409,6 +415,7 @@ struct NowPlayingView: View {
             .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .accessibilityLabel(label)
     }
 

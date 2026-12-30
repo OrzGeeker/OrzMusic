@@ -88,6 +88,9 @@ struct RootView: View {
             // 系统导航栏在 iPadOS 上会占掉一整条高度、又没有任何内容
             // （2026-12-02 反馈：「顶部空白区域较多」）。侧栏开关改由我们自己画。
             .modifier(HideNavigationBar())
+            #if os(macOS)
+            .toolbar(removing: .sidebarToggle)
+            #endif
         } detail: {
             VStack(spacing: 0) {
                 LibraryScreen(
@@ -106,6 +109,9 @@ struct RootView: View {
             }
             .background(OrzTheme.bg)
             .modifier(HideNavigationBar())
+            #if os(macOS)
+            .toolbar(removing: .sidebarToggle)
+            #endif
         }
         .navigationSplitViewStyle(.balanced)
     }

@@ -26,6 +26,7 @@ struct FormatSidebar: View {
                                 .contentShape(.circle)
                         }
                         .buttonStyle(.plain)
+                        .focusEffectDisabled()
                         .accessibilityLabel("收起格式侧栏")
                     }
                 }
@@ -106,12 +107,14 @@ struct FormatSidebar: View {
                         }
                     }
                     .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                     .accessibilityLabel("播放队列，\(model.queue.count) 首")
 
                     Button(action: onOpenSettings) {
                         Image(systemName: "gearshape")
                     }
                     .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                     .accessibilityLabel("设置")
 
                     Spacer(minLength: 0)
@@ -122,6 +125,7 @@ struct FormatSidebar: View {
                         Image(systemName: "arrow.clockwise")
                     }
                     .buttonStyle(HeaderPillStyle())
+.focusEffectDisabled()
                     .disabled(model.isLoading)
                     .accessibilityLabel("刷新曲库")
                 }
