@@ -5,6 +5,18 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.11.0](https://github.com/OrzGeeker/OrzMusic/compare/android-v0.10.0...android-v0.11.0) - 2026-12-30
+
+### 新增
+
+- feat(web): /license 与 /privacy 页面 + 隐私政策三端统一（WEB-02/03/04） (#150) ([7cc8af4](https://github.com/OrzGeeker/OrzMusic/commit/7cc8af4))
+- feat(release): Apple 发布链路接入 EasyRelease + 服务端发版脚本 (#148) ([409294f](https://github.com/OrzGeeker/OrzMusic/commit/409294f))
+
+### 其他
+
+- chore: 升级 OrzAudioCore 到 1.6.1（asap 8.0.1） (#160) ([8318c72](https://github.com/OrzGeeker/OrzMusic/commit/8318c72))
+- refactor(ids): 各端 bundle id 统一为 com.orzmusic.app (#149) ([9e1e6fc](https://github.com/OrzGeeker/OrzMusic/commit/9e1e6fc))
+
 ## [0.10.0] - 2026-12-03
 
 这一版把「列表行」和「切歌」两件事收口：三端交互完全一致（`Docs/row-states.md`），
