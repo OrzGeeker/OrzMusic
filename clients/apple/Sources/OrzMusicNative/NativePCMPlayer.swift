@@ -462,12 +462,8 @@ extension NativePCMPlayer {
                 UInt32(MemoryLayout<AudioDeviceID>.size)
             )
         }
-        let setStatus: OSStatus
-        if #available(macOS 27.0, *) {
-            setStatus = engine.outputNode.withAudioUnit { apply($0) }
-        } else {
-            setStatus = apply(engine.outputNode.audioUnit)
-        }
+        // 用旧属性保持对 macOS 26 SDK 的兼容；macOS 27 SDK 仅有弃用警告。
+        let setStatus = apply(engine.outputNode.audioUnit)
         guard setStatus == noErr else {
             throw NativeDecodeError.status(setStatus, "无法把 AVAudioEngine 绑定到默认音频输出设备")
         }
