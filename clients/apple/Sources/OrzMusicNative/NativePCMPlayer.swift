@@ -3,6 +3,10 @@ import Foundation
 import OrzAudioCoreStream
 import OrzMusicCore
 import os.lock
+#if os(macOS)
+import AudioToolbox
+import CoreAudio
+#endif
 
 /// 原生流式播放的诊断指标（`-OrzStressSeek` 与压测用）。
 public struct NativePlaybackDiagnostics: Sendable {
@@ -195,6 +199,9 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         engine.mainMixerNode.outputVolume = volumeValue
         if !engine.isRunning {
             do {
+                #if os(macOS)
+                try configureMacOutputDevice(engine)
+                #endif
                 try engine.start()
             } catch {
                 stateLock.withLock { paused = true }
@@ -230,7 +237,13 @@ public final class NativePCMPlayer: OrzAudioPlayer {
         engine.connect(source, to: engine.mainMixerNode, format: format)
         engine.mainMixerNode.outputVolume = volumeValue
 
-        #if os(iOS)
+        #if os(macOS)
+        // macOS 26/27 的 AVAudioEngine 会受默认输入设备影响：若默认输入是
+        // aggregate / 虚拟输入（例如 Omi Recorder），输出 AUHAL 会被切到
+        // 输入设备并报 -10875（FailedInitialization / outputHWFormat 无效）。
+        // 显式把输出节点绑定到默认输出设备，避免引擎去猜路由。
+        try configureMacOutputDevice(engine)
+        #elseif os(iOS)
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .default)
         try? session.setActive(true)
@@ -412,6 +425,51 @@ extension NativePCMPlayer {
         }
     }
 }
+
+
+#if os(macOS)
+extension NativePCMPlayer {
+    /// 把 AVAudioEngine 的输出 AUHAL 显式绑定到系统默认输出设备。
+    ///
+    /// 不绑定的话，macOS 27 在默认输入为 aggregate/virtual 设备时会让
+    /// outputNode 的硬件格式变成 0ch/0Hz，`engine.start()` 抛 -10875。
+    private func configureMacOutputDevice(_ engine: AVAudioEngine) throws {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var deviceID = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address, 0, nil, &size, &deviceID
+        )
+        guard status == noErr, deviceID != kAudioObjectUnknown else {
+            throw NativeDecodeError.status(status == noErr ? Int32(kAudioUnitErr_FailedInitialization) : status,
+                                           "找不到默认音频输出设备")
+        }
+
+        var device = deviceID
+        let apply: (AudioUnit?) -> OSStatus = { unit in
+            guard let unit else { return kAudioUnitErr_InvalidProperty }
+            return AudioUnitSetProperty(
+                unit,
+                kAudioOutputUnitProperty_CurrentDevice,
+                kAudioUnitScope_Global,
+                0,
+                &device,
+                UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+        }
+        // 用旧属性保持对 macOS 26 SDK 的兼容；macOS 27 SDK 仅有弃用警告。
+        let setStatus = apply(engine.outputNode.audioUnit)
+        guard setStatus == noErr else {
+            throw NativeDecodeError.status(setStatus, "无法把 AVAudioEngine 绑定到默认音频输出设备")
+        }
+    }
+}
+#endif
 
 /// 用一个临时解码句柄读子歌元数据（播放器本身只持有 `PCMStream`）。
 ///
