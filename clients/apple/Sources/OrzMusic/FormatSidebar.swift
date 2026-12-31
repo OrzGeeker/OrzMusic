@@ -10,12 +10,15 @@ struct FormatSidebar: View {
     var onCollapseSidebar: (() -> Void)? = nil
     /// 窄屏把侧栏当抽屉时，选中任意一项后自动收起（宽屏传 nil）。
     var onNavigate: (() -> Void)? = nil
+    /// 侧栏被用户拖窄时按可用宽度降级品牌/底部操作，避免字标逐字换行。
+    @State private var headerWidth: CGFloat = 0
+    @State private var footerWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
-                    OrzBrandLockup()
+                    sidebarBrand(for: headerWidth)
                     Spacer(minLength: 4)
                     if let onCollapseSidebar {
                         Button(action: onCollapseSidebar) {
@@ -30,12 +33,16 @@ struct FormatSidebar: View {
                         .accessibilityLabel("收起格式侧栏")
                     }
                 }
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
                 HStack(spacing: 6) {
                     Eyebrow(text: "音乐资料库")
                     Spacer(minLength: 4)
                     Text("\(model.stats?.totalSongs ?? model.total)")
                         .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(OrzTheme.mutedDim)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
             .padding(.horizontal, 16)
@@ -97,43 +104,80 @@ struct FormatSidebar: View {
             VStack(alignment: .leading, spacing: 9) {
                 ServerStatusLabel(online: model.isServerOnline, text: model.statusLabel)
 
-                HStack(spacing: 6) {
-                    Button(action: onOpenQueue) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "list.bullet")
-                            Text("\(model.queue.count)")
-                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(OrzTheme.accent)
+                Group {
+                    if footerWidth > 0, footerWidth < 132 {
+                        VStack(alignment: .leading, spacing: 6) {
+                            queueButton
+                            HStack(spacing: 6) {
+                                settingsButton
+                                refreshButton
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            queueButton
+                            settingsButton
+                            Spacer(minLength: 0)
+                            refreshButton
                         }
                     }
-                    .buttonStyle(HeaderPillStyle())
-.focusEffectDisabled()
-                    .accessibilityLabel("播放队列，\(model.queue.count) 首")
-
-                    Button(action: onOpenSettings) {
-                        Image(systemName: "gearshape")
-                    }
-                    .buttonStyle(HeaderPillStyle())
-.focusEffectDisabled()
-                    .accessibilityLabel("设置")
-
-                    Spacer(minLength: 0)
-
-                    Button {
-                        Task { await model.reloadAll() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .buttonStyle(HeaderPillStyle())
-.focusEffectDisabled()
-                    .disabled(model.isLoading)
-                    .accessibilityLabel("刷新曲库")
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { footerWidth = $0 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
         .background(OrzTheme.bg.opacity(0.55))
+    }
+
+    @ViewBuilder
+    private func sidebarBrand(for width: CGFloat) -> some View {
+        if width >= 172 {
+            OrzBrandLockup()
+        } else if width >= 140 {
+            OrzBrandLockup(compact: true)
+        } else {
+            OrzMark(size: 24)
+        }
+    }
+
+    private var queueButton: some View {
+        Button(action: onOpenQueue) {
+            HStack(spacing: 4) {
+                Image(systemName: "list.bullet")
+                Text("\(model.queue.count)")
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(OrzTheme.accent)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .buttonStyle(HeaderPillStyle())
+        .focusEffectDisabled()
+        .accessibilityLabel("播放队列，\(model.queue.count) 首")
+    }
+
+    private var settingsButton: some View {
+        Button(action: onOpenSettings) {
+            Image(systemName: "gearshape")
+        }
+        .buttonStyle(HeaderPillStyle())
+        .focusEffectDisabled()
+        .accessibilityLabel("设置")
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await model.reloadAll() }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+        }
+        .buttonStyle(HeaderPillStyle())
+        .focusEffectDisabled()
+        .disabled(model.isLoading)
+        .accessibilityLabel("刷新曲库")
     }
 }
 
@@ -160,6 +204,8 @@ private struct SidebarRow: View {
                 Text("\(count)")
                     .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                     .foregroundStyle(selected ? OrzTheme.accent : OrzTheme.mutedDim)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 10)
             .padding(.leading, indented ? 4 : 0)
@@ -190,9 +236,12 @@ private struct SidebarGroupHeader: View {
                 Text(title)
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.1)
+                    .lineLimit(1)
                 Spacer(minLength: 4)
                 Text("\(count)")
                     .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .foregroundStyle(selected ? tint : OrzTheme.mutedDim)
             .padding(.horizontal, 10)
