@@ -4,6 +4,10 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
+## [0.7.1] - 2026-12-31
+
+- 修复侧栏宽度压缩时 OrzMusic 字标逐字换行、底部按钮溢出的布局问题。
+
 ## [0.7.0] - 2026-12-31
 
 - 修复 macOS 默认输入为虚拟/aggregate 设备时原生格式无法播放（AVAudioEngine -10875）。
