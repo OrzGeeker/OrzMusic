@@ -86,15 +86,21 @@ struct OrzBrandLockup: View {
                 }
                 .font(.system(size: compact ? 17 : 20, weight: .bold, design: .default))
                 .tracking(-0.4)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
                 if !compact {
                     Text("CHIP AUDIO")
                         .font(.system(size: 7.5, weight: .bold))
                         .tracking(1.6)
                         .foregroundStyle(OrzTheme.mutedDim)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("OrzMusic，CHIP AUDIO")
     }
@@ -108,6 +114,7 @@ struct Eyebrow: View {
             .font(.system(size: 9.5, weight: .bold))
             .tracking(1.4)
             .foregroundStyle(OrzTheme.accent)
+            .lineLimit(1)
     }
 }
 
