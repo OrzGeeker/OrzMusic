@@ -41,6 +41,11 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 
 ### 修复
 
+- **macOS 原生格式无法播放（AVAudioEngine -10875）**：默认输入设备是 aggregate /
+  虚拟输入（如 Omi Recorder）时，macOS 27 的 `AVAudioEngine` 会把输出 AUHAL 切到
+  输入设备，`outputNode` 硬件格式变成 0ch/0Hz，`engine.start()` 报
+  `com.apple.coreaudio.avfaudio error -10875`（XM/MOD/IT 等模块格式全部失败）。
+  现在启动/恢复前显式把输出节点绑定到系统默认输出设备。
 - **macOS「正在播放」详情页右侧被裁切**：宽屏双栏原来固定封面 420 + 间距 44 + 控制区 440
   加内边距，超过 macOS sheet 最小宽度 760，标题/进度条/音量条右侧直接出界。
   现在按实际 sheet 尺寸计算封面/间距/内边距（560→420 自适应），sheet 最小宽度提到 860，
