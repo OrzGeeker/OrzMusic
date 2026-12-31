@@ -4,6 +4,12 @@ Apple 客户端版本独立于服务端和 Android。版本唯一来源是
 [`version.properties`](version.properties)，发版入口是
 `bash scripts/apple-release.sh`。
 
+## [0.7.0] - 2026-12-31
+
+- 修复 macOS 默认输入为虚拟/aggregate 设备时原生格式无法播放（AVAudioEngine -10875）。
+- 补齐 macOS App Store `.pkg` 打包与上传链路。
+- 修复 macOS 正在播放/队列/设置页布局与键盘焦点样式问题。
+
 ## [0.6.0] - 2026-12-30
 
 - Apple 客户端 0.6.0。
