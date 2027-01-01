@@ -29,7 +29,7 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate tag and version
         id: meta
@@ -47,7 +47,7 @@ jobs:
     runs-on: ${{ vars.APPLE_RELEASE_RUNNER || 'xcode-27' }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build macOS app
         working-directory: clients/apple
@@ -100,7 +100,7 @@ jobs:
           ls -lh dist
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: OrzMusic Apple ${{ needs.meta.outputs.version }}
           body: |
@@ -121,7 +121,7 @@ jobs:
     runs-on: ${{ vars.APPLE_RELEASE_RUNNER || 'xcode-27' }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install xcodegen
         run: brew install xcodegen
