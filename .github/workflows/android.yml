@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 改动范围
         id: scope
@@ -64,7 +64,7 @@ jobs:
       # 的 `sdk=35` 对上(sdk=35 → 15-robolectric-13954326-i7)。
       - name: 缓存 Robolectric android-all
         if: steps.scope.outputs.android == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-15-robolectric-13954326-i7
@@ -119,7 +119,7 @@ jobs:
 
       - name: 上传截图
         if: always() && steps.scope.outputs.android == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-screenshots
           path: clients/android/app/build/outputs/roborazzi
@@ -127,7 +127,7 @@ jobs:
 
       - name: 上传 lint 报告
         if: always() && steps.scope.outputs.android == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-lint
           path: clients/android/app/build/reports/lint-results-debug.*

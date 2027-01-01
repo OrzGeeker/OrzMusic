@@ -40,7 +40,7 @@ jobs:
     env:
       LD_LIBRARY_PATH: ${{ github.workspace }}/.audio-core-sdk/server/native/lib
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {submodules: recursive}
 
       - name: 改动范围
@@ -58,7 +58,7 @@ jobs:
           echo "要强制全量：workflow_dispatch 勾选 full。"
 
       # ---- 服务端：Swift 测试（需要原生 SDK + ffmpeg）----
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.scope.outputs.web == 'true'
         with: {node-version: 22}
 
@@ -107,7 +107,7 @@ jobs:
     runs-on: ${{ inputs.runner || (github.event_name == 'schedule' && 'macos-26' || 'macos-26-intel') }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 改动范围
         id: scope
